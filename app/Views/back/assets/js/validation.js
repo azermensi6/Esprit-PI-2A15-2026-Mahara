@@ -170,9 +170,44 @@
     maj();
   }
 
+  /* ---------- Catégorie de formation (back office) ---------- */
+  valider('form-categorie', function (val, brut, erreur) {
+    var nom = val('nom');
+    erreur('nom', nom === '' ? 'Le nom est obligatoire.' : longueur(nom, 3, 80) ? '' : 'Le nom doit contenir entre 3 et 80 caractères.');
+    erreur('description', val('description').length <= 255 ? '' : 'La description ne doit pas dépasser 255 caractères.');
+  });
+
+  /* ---------- Formation (back office) ---------- */
+  valider('form-formation', function (val, brut, erreur, form) {
+    var titre = val('titre');
+    erreur('titre', titre === '' ? 'Le titre est obligatoire.' : longueur(titre, 3, 150) ? '' : 'Le titre doit contenir entre 3 et 150 caractères.');
+    erreur('id_categorie_formation', val('id_categorie_formation') !== '' ? '' : 'Choisissez une catégorie.');
+    var duree = val('duree_heures');
+    erreur('duree_heures', /^\d+$/.test(duree) && +duree >= 1 && +duree <= 500 ? '' : 'La durée doit être un nombre entier entre 1 et 500 heures.');
+    var prix = val('prix');
+    erreur('prix', prix !== '' && !isNaN(prix) && +prix >= 0 ? '' : 'Le prix doit être un nombre positif ou nul.');
+    var debut = val('date_debut'), aujourdhui = new Date().toISOString().slice(0, 10);
+    erreur('date_debut', form.dataset.mode === 'ajout' && debut !== '' && debut < aujourdhui ? 'La date de début ne peut pas être dans le passé.' : '');
+    erreur('description', val('description').length <= 2000 ? '' : 'La description ne doit pas dépasser 2000 caractères.');
+  });
+
   /* ---------- Listes déroulantes de filtre : envoi automatique du formulaire ---------- */
   document.querySelectorAll('.js-autosubmit').forEach(function (select) {
     select.addEventListener('change', function () { select.form.submit(); });
   });
 
+  /* ---------- Recherche instantanée dans un tableau (+ filtre par catégorie) ---------- */
+  var recherche = document.querySelector('.js-filtre-table');
+  var filtreCategorie = document.querySelector('.js-filtre-categorie');
+  function filtrerTable() {
+    var q = recherche ? recherche.value.toLowerCase() : '';
+    var cat = filtreCategorie ? filtreCategorie.value : '';
+    document.querySelectorAll('tr[data-filtre]').forEach(function (tr) {
+      var okTexte = tr.textContent.toLowerCase().indexOf(q) !== -1;
+      var okCat = cat === '' || tr.getAttribute('data-categorie') === cat;
+      tr.style.display = okTexte && okCat ? '' : 'none';
+    });
+  }
+  if (recherche) recherche.addEventListener('input', filtrerTable);
+  if (filtreCategorie) filtreCategorie.addEventListener('change', filtrerTable);
 })();

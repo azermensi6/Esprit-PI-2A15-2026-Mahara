@@ -41,8 +41,8 @@ return [
     'facture'                 => 'FactureController',
 
     // ---------- P5 : Formations ----------
-    'formations'              => 'PageController@formations',
-    'formation-detail'        => 'PageController@formationDetail',
+    'formations'              => 'FormationController@catalogue',
+    'formation-detail'        => 'FormationController@detail',
 
     // ---------- Back office ----------
     'dashboard'               => 'AdminController@dashboard',
@@ -79,8 +79,8 @@ return [
     'admin-paiement-form'     => 'AdminPaiementFormController',
 
     // ---------- Back office : P5 : Formations ----------
-    'admin-categories-formation'     => 'AdminController@categoriesFormation',
-    'admin-categorie-formation-form' => 'AdminController@categorieFormationForm',
-    'admin-formations'               => 'AdminController@formations',
-    'admin-formation-form'           => 'AdminController@formationForm',
+    'admin-categories-formation'     => 'CategorieFormationController@liste',
+    'admin-categorie-formation-form' => 'CategorieFormationController@formulaire',
+    'admin-formations'               => 'FormationController@liste',
+    'admin-formation-form'           => 'FormationController@formulaire',
 ];

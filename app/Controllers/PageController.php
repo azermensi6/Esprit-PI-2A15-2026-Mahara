@@ -102,15 +102,4 @@ class PageController extends Controller
         $this->afficherMembre('payer');
     }
 
-    // ---------- P5 · Formations ----------
-
-    public function formations(): void
-    {
-        $this->afficherMembre('formations');
-    }
-
-    public function formationDetail(): void
-    {
-        $this->afficherMembre('formation-detail');
-    }
 }

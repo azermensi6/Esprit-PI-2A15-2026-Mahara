@@ -96,25 +96,4 @@ class AdminController extends Controller
         $this->afficher('admin-paiement-form', 'Modifier un paiement', 'paiement-form');
     }
 
-    // ---------- P5 · Formations ----------
-
-    public function categoriesFormation(): void
-    {
-        $this->afficher('admin-categories-formation', 'Catégories de formation', 'categories-formation');
-    }
-
-    public function categorieFormationForm(): void
-    {
-        $this->afficher('admin-categorie-formation-form', 'Ajouter une catégorie de formation', 'categorie-formation-form');
-    }
-
-    public function formations(): void
-    {
-        $this->afficher('admin-formations', 'Formations', 'formations');
-    }
-
-    public function formationForm(): void
-    {
-        $this->afficher('admin-formation-form', 'Ajouter une formation', 'formation-form');
-    }
 }
