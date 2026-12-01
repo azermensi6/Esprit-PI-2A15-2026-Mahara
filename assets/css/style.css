@@ -1,0 +1,129 @@
+
+/* ===== STYLE GENERAL DE MAHARA ===== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f6fb;
+    color: #263238;
+    padding: 30px;
+}
+
+/* ===== TITRE PRINCIPAL ===== */
+
+h1 {
+    text-align: center;
+    color: #253b80;
+    margin-bottom: 30px;
+    font-size: 32px;
+}
+
+/* ===== FORMULAIRE DE RECHERCHE ===== */
+
+form {
+    max-width: 600px;
+    margin: 0 auto 35px;
+    display: flex;
+    gap: 10px;
+}
+
+form input {
+    flex: 1;
+    padding: 13px 15px;
+    border: 1px solid #d5dbea;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+}
+
+form input:focus {
+    border-color: #435fc5;
+}
+
+form button {
+    padding: 13px 22px;
+    background-color: #435fc5;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+form button:hover {
+    background-color: #30489f;
+}
+
+/* ===== CONTENEUR DES MISSIONS ===== */
+
+.missions-container {
+    max-width: 1100px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+}
+
+/* ===== CARTE D'UNE MISSION ===== */
+
+.mission-card {
+    background-color: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e8ebf3;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.mission-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
+}
+
+.mission-card h2 {
+    color: #253b80;
+    font-size: 21px;
+    margin-bottom: 15px;
+}
+
+.mission-card p {
+    color: #596579;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 10px;
+}
+
+/* ===== MESSAGE AUCUNE MISSION ===== */
+
+.missions-container > p {
+    text-align: center;
+    grid-column: 1 / -1;
+    background-color: white;
+    padding: 25px;
+    border-radius: 10px;
+}
+
+/* ===== ADAPTATION AUX TELEPHONES ===== */
+
+@media (max-width: 600px) {
+    body {
+        padding: 18px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    form {
+        flex-direction: column;
+    }
+
+    form button {
+        width: 100%;
+    }
+}
