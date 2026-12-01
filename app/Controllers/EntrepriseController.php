@@ -474,7 +474,7 @@ class EntrepriseController extends Controller
 
     public function fiche(): void
     {
-        $this->requireLogin('offres');
+        $this->requireLogin('entreprise', $_GET);
 
         $entreprise = $this->findById((int) input($_GET, 'id'));
 

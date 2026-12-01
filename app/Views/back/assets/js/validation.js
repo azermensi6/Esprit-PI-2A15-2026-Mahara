@@ -177,6 +177,38 @@
     erreur('description', val('description').length <= 255 ? '' : 'La description ne doit pas dépasser 255 caractères.');
   });
 
+  /* ---------- P1 compétence / P2 catégorie de mission (back office) ---------- */
+  valider('form-referentiel', function (val, brut, erreur, form) {
+    var max = parseInt(form.dataset.max || '60', 10);
+    erreur('nom', longueur(val('nom'), 2, max) ? '' : 'Le nom doit contenir entre 2 et ' + max + ' caractères.');
+    erreur('description', val('description').length <= 255 ? '' : 'La description ne doit pas dépasser 255 caractères.');
+  });
+
+  /* ---------- P1 réalisation (back office) ---------- */
+  valider('form-realisation-admin', function (val, brut, erreur) {
+    erreur('titre', longueur(val('titre'), 3, 120) ? '' : 'Le titre doit contenir entre 3 et 120 caractères.');
+    erreur('id_competence', val('id_competence') !== '' ? '' : 'Choisissez une compétence.');
+    var lien = val('lien');
+    erreur('lien', lien === '' || /^https?:\/\/\S+\.\S+/.test(lien) ? '' : 'Le lien doit commencer par http:// ou https://.');
+    var date = val('date_realisation'), aujourdhui = new Date().toISOString().slice(0, 10);
+    erreur('date_realisation', date === '' || date <= aujourdhui ? '' : 'La date ne peut pas être dans le futur.');
+    erreur('description', val('description').length <= 2000 ? '' : 'La description ne doit pas dépasser 2000 caractères.');
+  });
+
+  /* ---------- P2 mission (back office) ---------- */
+  valider('form-mission-admin', function (val, brut, erreur) {
+    erreur('titre', longueur(val('titre'), 5, 120) ? '' : 'Le titre doit contenir entre 5 et 120 caractères.');
+    erreur('id_categorie', val('id_categorie') !== '' ? '' : 'Choisissez une catégorie.');
+    erreur('id_client', val('id_client') !== '' ? '' : 'Choisissez un client.');
+    var budget = val('budget');
+    erreur('budget', budget !== '' && !isNaN(budget) && +budget >= 10 && +budget <= 100000 ? '' : 'Le budget doit être compris entre 10 et 100 000 TND.');
+    var delai = val('delai_jours');
+    erreur('delai_jours', /^\d+$/.test(delai) && +delai >= 1 && +delai <= 365 ? '' : 'Le délai doit être compris entre 1 et 365 jours.');
+    var ville = val('ville');
+    erreur('ville', ville === '' || /^[\p{L} '-]{2,60}$/u.test(ville) ? '' : 'La ville ne doit contenir que des lettres (2 à 60).');
+    erreur('description', val('description').length >= 20 ? '' : 'La description doit contenir au moins 20 caractères.');
+  });
+
   /* ---------- Formation (back office) ---------- */
   valider('form-formation', function (val, brut, erreur, form) {
     var titre = val('titre');

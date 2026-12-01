@@ -9,3 +9,7 @@ Thumbs.db
 # Configuration locale (mots de passe de la base)
 config.local.php
 .env
+
+# Cartes étudiantes envoyées (données personnelles) : jamais dans git, seul le .htaccess de protection est suivi
+uploads/cartes/*
+!uploads/cartes/.htaccess

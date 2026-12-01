@@ -29,34 +29,46 @@ $currentPage = 'ajouter-realisation';
     <!-- Form Start -->
     <section class="section">
         <div class="container">
-            <form class="card form-card" action="#" method="post">
-                <h3 style="margin-bottom:20px">Ta réalisation</h3>
+            <form id="form-realisation" class="card form-card" action="index.php?page=ajouter-realisation<?= $edition ? '&amp;id=' . (int) $id : '' ?>" method="post" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <h3 style="margin-bottom:20px"><?= $edition ? 'Modifier ta réalisation' : 'Ta réalisation' ?></h3>
+<?php if ($errors !== []): ?>
+                <div class="alert alert-danger" role="alert">Corrige les champs signalés ci-dessous.</div>
+<?php endif; ?>
                 <div class="form-grid">
                     <div class="form-group full">
                         <label for="titre">Titre</label>
-                        <input id="titre" name="titre" type="text" class="form-control" placeholder="Ex. Logo pour un club universitaire" required>
+                        <input id="titre" name="titre" type="text" class="form-control" maxlength="120" placeholder="Ex. Logo pour un club universitaire" value="<?= e($old['titre']) ?>">
+                        <small class="form-error" data-erreur="titre"><?= e($errors['titre'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
                         <label for="competence">Compétence</label>
-                        <select id="competence" name="id_competence" class="form-control" required>
-                            <option value="">Choisir…</option><option value="1">Design graphique</option><option value="2">Développement web</option><option value="3">Réseaux sociaux</option><option value="4">Traduction</option>
+                        <select id="competence" name="id_competence" class="form-control">
+                            <option value="">Choisir…</option>
+<?php foreach ($competences as $c): ?>
+                            <option value="<?= (int) $c['id_competence'] ?>" <?= (string) $c['id_competence'] === $old['id_competence'] ? 'selected' : '' ?>><?= e($c['nom']) ?></option>
+<?php endforeach; ?>
                         </select>
+                        <small class="form-error" data-erreur="id_competence"><?= e($errors['id_competence'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
                         <label for="date">Date de réalisation</label>
-                        <input id="date" name="date_realisation" type="date" class="form-control">
+                        <input id="date" name="date_realisation" type="date" class="form-control" max="<?= date('Y-m-d') ?>" value="<?= e($old['date_realisation']) ?>">
+                        <small class="form-error" data-erreur="date_realisation"><?= e($errors['date_realisation'] ?? '') ?></small>
                     </div>
                     <div class="form-group full">
                         <label for="lien">Lien (Behance, GitHub, Drive…)</label>
-                        <input id="lien" name="lien" type="url" class="form-control" placeholder="https://">
+                        <input id="lien" name="lien" type="url" class="form-control" maxlength="255" placeholder="https://" value="<?= e($old['lien']) ?>">
+                        <small class="form-error" data-erreur="lien"><?= e($errors['lien'] ?? '') ?></small>
                     </div>
                     <div class="form-group full">
                         <label for="description">Description</label>
-                        <textarea id="description" name="description" class="form-control" placeholder="Le contexte, ce que tu as fait, les outils utilisés…"></textarea>
+                        <textarea id="description" name="description" class="form-control" maxlength="2000" placeholder="Le contexte, ce que tu as fait, les outils utilisés…"><?= e($old['description']) ?></textarea>
+                        <small class="form-error" data-erreur="description"><?= e($errors['description'] ?? '') ?></small>
                     </div>
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Publier la réalisation</button>
+                    <button type="submit" class="btn btn-primary"><?= $edition ? 'Enregistrer les modifications' : 'Publier la réalisation' ?></button>
                     <a href="index.php?page=portfolio" class="btn btn-outline">Annuler</a>
                 </div>
             </form>

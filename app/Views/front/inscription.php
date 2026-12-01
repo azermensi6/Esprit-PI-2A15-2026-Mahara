@@ -32,6 +32,10 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
             </div>
             <form id="form-inscription" action="index.php?page=inscription" method="post" novalidate data-mdp-min="<?= (int) $mdpMin ?>">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="redirect" value="<?= e($redirect ?? 'accueil') ?>">
+<?php foreach ($retourParams ?? [] as $cle => $valeur): ?>
+                <input type="hidden" name="retour[<?= e($cle) ?>]" value="<?= e($valeur) ?>">
+<?php endforeach; ?>
                 <fieldset class="role-choice" style="border:0;padding:0;margin:0 0 24px">
                     <legend style="position:absolute;left:-9999px">Type de compte</legend>
                     <label class="role-option<?= $old['role'] === 'etudiant' ? ' selected' : '' ?>" data-label="compte étudiant">
@@ -70,7 +74,7 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
                     </div>
                     <p class="form-help" style="margin-top:14px">Le client indique à la place le nom de son commerce ou de son activité, et le recruteur le nom de son entreprise.</p>
                     <div class="form-actions"><button type="submit" class="btn btn-primary">Créer mon compte</button></div>
-                    <p class="text-muted" style="margin-top:16px">Déjà un compte ? <a href="index.php?page=connexion" style="font-weight:800">Connexion</a></p>
+                    <p class="text-muted" style="margin-top:16px">Déjà un compte ? <a href="index.php?<?= e(http_build_query(['page' => 'connexion'] + (($redirect ?? 'accueil') !== 'accueil' ? ['redirect' => $redirect] + ($retourParams ?? []) : []))) ?>" style="font-weight:800">Connexion</a></p>
                 </div>
             </form>
         </div>

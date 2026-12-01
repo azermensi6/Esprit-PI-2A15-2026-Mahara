@@ -62,6 +62,26 @@ function safeRedirectPage(?string $page): string
     return ($page !== null && isset($routes[$page])) ? $page : 'accueil';
 }
 
+/**
+ * Paramètres à conserver dans l'URL de retour après connexion (ex : mot-clé de recherche, mission choisie).
+ * Liste blanche : seuls q (texte court) et id / id_mission (entiers positifs) sont gardés.
+ */
+function safeRedirectParams(array $source): array
+{
+    $params = [];
+    $q = $source['q'] ?? null;
+    if (is_string($q) && trim($q) !== '') {
+        $params['q'] = mb_substr(trim($q), 0, 80);
+    }
+    foreach (['id', 'id_mission'] as $cle) {
+        $id = filter_var($source[$cle] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id !== false) {
+            $params[$cle] = $id;
+        }
+    }
+    return $params;
+}
+
 /* ---------- Saisie et affichage ---------- */
 
 /**

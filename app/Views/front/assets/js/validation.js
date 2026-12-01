@@ -191,6 +191,30 @@
     erreur('description', val('description').length <= 2000 ? '' : 'La description ne doit pas dépasser 2000 caractères.');
   });
 
+  /* ---------- P2 · Publier une mission (client) ---------- */
+  valider('form-mission', function (val, brut, erreur) {
+    erreur('titre', longueur(val('titre'), 5, 120) ? '' : 'Le titre doit contenir entre 5 et 120 caractères.');
+    erreur('id_categorie', val('id_categorie') !== '' ? '' : 'Choisis une catégorie.');
+    var ville = val('ville');
+    erreur('ville', ville === '' || /^[\p{L} '-]{2,60}$/u.test(ville) ? '' : 'La ville ne doit contenir que des lettres (2 à 60).');
+    var budget = val('budget');
+    erreur('budget', budget !== '' && !isNaN(budget) && +budget >= 10 && +budget <= 100000 ? '' : 'Le budget doit être compris entre 10 et 100 000 TND.');
+    var delai = val('delai_jours');
+    erreur('delai_jours', /^\d+$/.test(delai) && +delai >= 1 && +delai <= 365 ? '' : 'Le délai doit être un nombre de jours entre 1 et 365.');
+    erreur('description', val('description').length >= 20 ? '' : 'Décris ton besoin en au moins 20 caractères.');
+  });
+
+  /* ---------- P1 · Ajouter une réalisation (étudiant) ---------- */
+  valider('form-realisation', function (val, brut, erreur) {
+    erreur('titre', longueur(val('titre'), 3, 120) ? '' : 'Le titre doit contenir entre 3 et 120 caractères.');
+    erreur('id_competence', val('id_competence') !== '' ? '' : 'Choisis une compétence.');
+    var lien = val('lien');
+    erreur('lien', lien === '' || /^https?:\/\/\S+\.\S+/.test(lien) ? '' : 'Le lien doit commencer par http:// ou https://.');
+    var date = val('date_realisation'), aujourdhui = new Date().toISOString().slice(0, 10);
+    erreur('date_realisation', date === '' || date <= aujourdhui ? '' : 'La date ne peut pas être dans le futur.');
+    erreur('description', val('description').length <= 2000 ? '' : 'La description ne doit pas dépasser 2000 caractères.');
+  });
+
   /* ---------- Listes déroulantes de filtre : envoi automatique du formulaire ---------- */
   document.querySelectorAll('.js-autosubmit').forEach(function (select) {
     select.addEventListener('change', function () { select.form.submit(); });

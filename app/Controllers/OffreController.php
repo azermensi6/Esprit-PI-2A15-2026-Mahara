@@ -431,7 +431,7 @@ class OffreController extends Controller
 
     public function liste(): void
     {
-        $this->requireLogin('offres');
+        $this->requireLogin('offres', $_GET);
 
         $filtres = [
             'q'          => input($_GET, 'q'),
@@ -463,7 +463,7 @@ class OffreController extends Controller
 
     public function detail(): void
     {
-        $this->requireLogin('offres');
+        $this->requireLogin('offre-detail', $_GET);
 
         $offre = $this->findById((int) input($_GET, 'id'));
 
@@ -490,7 +490,7 @@ class OffreController extends Controller
 
     public function formulaire(): void
     {
-        $this->requireLogin('publier-offre');
+        $this->requireLogin('publier-offre', $_GET);
         if (($_SESSION['role'] ?? '') !== 'recruteur') {
             setFlash('danger', 'La publication d\'offres est réservée aux recruteurs.');
             $this->redirect('offres');

@@ -36,8 +36,21 @@ class CandidaturesRecuesController extends Controller
 
         $candidatures = Candidature::candidaturesRecues((int) $user['id']);
 
+        // P1 · métier avancé : le client voit si le candidat est vérifié et son niveau sur Mahara
+        $portfolio = new PortfolioController();
+        $profils   = [];
+        foreach (array_unique(array_column($candidatures, 'id_etudiant')) as $idEtudiant) {
+            $r = $portfolio->recompenses((int) $idEtudiant);
+            $profils[$idEtudiant] = [
+                'verifie' => in_array('verifie', array_keys(\App\Models\Recompense::codesObtenus($r)), true),
+                'niveau'  => $r['niveau'],
+                'points'  => $r['points'],
+            ];
+        }
+
         $this->renderFront('candidatures-recues', compact(
             'candidatures',
+            'profils',
             'message'
         ));
     }

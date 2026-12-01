@@ -29,38 +29,48 @@ $currentPage = 'mes-missions';
     <!-- Table Start -->
     <section class="section">
         <div class="container">
-            <div class="section-head"><div><h2>4 missions publiées</h2><p>2 ouvertes · 1 en cours · 1 terminée</p></div><a href="index.php?page=publier-mission" class="btn btn-primary"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Publier une mission</a></div>
+<?php if (!empty($flash)): ?>
+            <div class="alert alert-<?= $flash['type'] === 'success' ? 'success' : 'danger' ?>" role="alert"><?= e($flash['message']) ?></div>
+<?php endif; ?>
+<?php $nb = count($missions); ?>
+            <div class="section-head"><div><h2><?= $nb ?> mission<?= $nb > 1 ? 's' : '' ?> publiée<?= $nb > 1 ? 's' : '' ?></h2><p><?= (int) ($compte['ouverte'] ?? 0) ?> ouverte(s) · <?= (int) ($compte['en_cours'] ?? 0) ?> en cours · <?= (int) ($compte['terminee'] ?? 0) ?> terminée(s)</p></div><a href="index.php?page=publier-mission" class="btn btn-primary"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Publier une mission</a></div>
+<?php if ($missions === []): ?>
+            <div class="card empty-state">
+                <h3>Tu n'as encore publié aucune mission</h3>
+                <p class="text-muted">Décris ton besoin en deux minutes : les étudiants intéressés t'enverront leur proposition.</p>
+                <a href="index.php?page=publier-mission" class="btn btn-primary">Publier ma première mission</a>
+            </div>
+<?php else: ?>
             <div class="card table-card">
                 <table class="data-table">
                     <thead><tr><th>Mission</th><th>Catégorie</th><th>Budget</th><th>Candidatures</th><th>Statut</th><th></th></tr></thead>
                     <tbody>
+<?php $badges = ['ouverte' => '', 'en_cours' => 'badge-orange', 'terminee' => 'badge-green', 'annulee' => 'badge-red']; ?>
+<?php foreach ($missions as $m): ?>
                         <tr>
-                            <td><strong>Site vitrine pour un cabinet</strong><small>Tunis · 15 jours · publiée le 12/11/2026</small></td>
-                            <td>Développement web</td><td class="nowrap"><strong>600 TND</strong></td><td>1</td>
-                            <td><span class="badge">Ouverte</span></td>
-                            <td><div class="card-actions"><a href="index.php?page=candidatures-recues" class="btn btn-blue btn-sm">Candidatures</a><a href="index.php?page=publier-mission" class="btn btn-outline btn-sm">Modifier</a></div></td>
+                            <td><strong><?= e($m['titre']) ?></strong><small><?= e($m['ville'] ?: 'À distance') ?> · <?= (int) $m['delai_jours'] ?> jours · publiée le <?= dateFr($m['date_publication']) ?></small></td>
+                            <td><?= e($m['categorie']) ?></td><td class="nowrap"><strong><?= e(0 + $m['budget']) ?> TND</strong></td><td><?= (int) $m['nb_candidatures'] ?></td>
+                            <td><span class="badge <?= $badges[$m['statut']] ?? '' ?>"><?= e($statuts[$m['statut']] ?? $m['statut']) ?></span></td>
+                            <td><div class="card-actions">
+                                <a href="index.php?page=candidatures-recues" class="btn btn-blue btn-sm">Candidatures</a>
+<?php if ($m['statut'] === 'ouverte'): ?>
+                                <a href="index.php?page=publier-mission&amp;id=<?= (int) $m['id_mission'] ?>" class="btn btn-outline btn-sm">Modifier</a>
+<?php endif; ?>
+<?php foreach (['ouverte' => [['demarrer', 'Démarrer', ''], ['annuler', 'Annuler', 'Annuler cette mission ?']], 'en_cours' => [['terminer', 'Terminer', 'Marquer cette mission comme terminée ?']]][$m['statut']] ?? [] as [$action, $libelle, $confirm]): ?>
+                                <form method="post" action="index.php?page=mes-missions" style="display:inline">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                                    <input type="hidden" name="id_mission" value="<?= (int) $m['id_mission'] ?>">
+                                    <input type="hidden" name="action" value="<?= $action ?>">
+                                    <button type="submit" class="btn btn-outline btn-sm <?= $action === 'annuler' ? 'btn-danger' : '' ?>" <?= $confirm ? 'data-confirm="' . e($confirm) . '"' : '' ?>><?= $libelle ?></button>
+                                </form>
+<?php endforeach; ?>
+                            </div></td>
                         </tr>
-                        <tr>
-                            <td><strong>Traduire une plaquette</strong><small>Tunis · 4 jours · publiée le 13/11/2026</small></td>
-                            <td>Traduction</td><td class="nowrap"><strong>80 TND</strong></td><td>1</td>
-                            <td><span class="badge">Ouverte</span></td>
-                            <td><div class="card-actions"><a href="index.php?page=candidatures-recues" class="btn btn-blue btn-sm">Candidatures</a><a href="index.php?page=publier-mission" class="btn btn-outline btn-sm">Modifier</a></div></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Créer la page Facebook d'une pâtisserie</strong><small>La Marsa · 3 jours · publiée le 08/11/2026</small></td>
-                            <td>Réseaux sociaux</td><td class="nowrap"><strong>120 TND</strong></td><td>2</td>
-                            <td><span class="badge badge-orange">En cours</span></td>
-                            <td><div class="card-actions"><a href="index.php?page=candidatures-recues" class="btn btn-outline btn-sm">Voir</a></div></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Logo pour une pâtisserie</strong><small>La Marsa · 5 jours · publiée le 20/10/2026</small></td>
-                            <td>Design</td><td class="nowrap"><strong>90 TND</strong></td><td>1</td>
-                            <td><span class="badge badge-green">Terminée</span></td>
-                            <td><div class="card-actions"><a href="index.php?page=candidatures-recues" class="btn btn-outline btn-sm">Voir</a></div></td>
-                        </tr>
+<?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
+<?php endif; ?>
         </div>
     </section>
     <!-- Table End -->

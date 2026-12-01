@@ -18,13 +18,15 @@ return [
     'reclamation-form'        => 'ReclamationController@formulaire',
 
     // ---------- P1 : Portfolio ----------
-    'portfolio'               => 'PageController@portfolio',
-    'ajouter-realisation'     => 'PageController@ajouterRealisation',
+    'portfolio'               => 'PortfolioController@index',
+    'ajouter-realisation'     => 'PortfolioController@formulaire',
+    'verification-etudiant'   => 'VerificationController@formulaire',   // métier avancé : carte étudiante (OCR)
+    'carte-etudiant'          => 'VerificationController@image',        // image protégée (propriétaire ou admin)
 
     // ---------- P2 : Missions ----------
-    'missions'                => 'PageController@missions',
-    'publier-mission'         => 'PageController@publierMission',
-    'mes-missions'            => 'PageController@mesMissions',
+    'missions'                => 'MissionController@liste',
+    'publier-mission'         => 'MissionController@publier',
+    'mes-missions'            => 'MissionController@mesMissions',
 
     // ---------- P3 · Recrutement ----------
     'offres'                  => 'OffreController@liste',
@@ -47,7 +49,6 @@ return [
     // ---------- Back office ----------
     'dashboard'               => 'AdminController@dashboard',
     'signin'                  => 'AuthController@signin',
-    'blank-page'              => 'AdminController@blankPage',
 
     // ---------- Back office : Commun ----------
     'admin-utilisateurs'      => 'UtilisateurController@liste',
@@ -60,6 +61,8 @@ return [
     'admin-competence-form'   => 'AdminController@competenceForm',
     'admin-realisations'      => 'AdminController@realisations',
     'admin-realisation-form'  => 'AdminController@realisationForm',
+    'admin-verifications'     => 'VerificationController@liste',
+    'admin-verification-form' => 'VerificationController@traitement',
 
     // ---------- Back office : P2 ----------
     'admin-categories'        => 'AdminController@categories',

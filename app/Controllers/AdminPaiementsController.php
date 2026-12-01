@@ -14,6 +14,8 @@ class AdminPaiementsController extends Controller
     {
         // Vérifier les droits d'accès (AuthController::requireRole('admin'))
         $this->requireAdmin();
+        $this->page  = 'admin-paiements';
+        $this->title = 'Paiements | Mahara Admin';
 
         $message = null;
 

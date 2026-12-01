@@ -58,10 +58,10 @@ $labelsStatut = [
                     <article class="card candidate-card">
 
                         <span class="avatar">
-                            <?= strtoupper(
-                                substr($c['prenom_etudiant'], 0, 1) .
-                                substr($c['nom_etudiant'], 0, 1)
-                            ) ?>
+                            <?= e(mb_strtoupper(
+                                mb_substr($c['prenom_etudiant'], 0, 1) .
+                                mb_substr($c['nom_etudiant'], 0, 1)
+                            )) ?>
                         </span>
 
                         <div class="candidate-body">
@@ -75,6 +75,13 @@ $labelsStatut = [
                                     ) ?>
                                 </h3>
 
+<?php $profil = $profils[$c['id_etudiant']] ?? null; ?>
+<?php if ($profil && $profil['verifie']): ?>
+                                <span class="verified-tag" title="Carte étudiante vérifiée">✓ Étudiant vérifié</span>
+<?php endif; ?>
+<?php if ($profil): ?>
+                                <span class="badge badge-outline" title="Niveau Mahara (<?= (int) $profil['points'] ?> points)"><?= e($profil['niveau']) ?> · <?= (int) $profil['points'] ?> pts</span>
+<?php endif; ?>
                                 <span class="badge">
                                     <?= htmlspecialchars(
                                         $labelsStatut[$c['statut']] ?? $c['statut'],

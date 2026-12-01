@@ -1,7 +1,7 @@
 <?php
 /**
  * Vue : connexion (front office).
- * Reçoit : $errors (string[]), $email, $redirect, $registered (bool), $csrfToken
+ * Reçoit : $errors (string[]), $email, $redirect, $retourParams (q, id, id_mission), $registered (bool), $csrfToken
  */
 $pageTitle   = 'Mahara | Connexion';
 $currentPage = 'connexion';
@@ -25,6 +25,9 @@ $currentPage = 'connexion';
             <form id="form-connexion" class="card auth-card" style="margin:0 auto" action="index.php?page=connexion" method="post" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
+<?php foreach ($retourParams ?? [] as $cle => $valeur): ?>
+                <input type="hidden" name="retour[<?= e($cle) ?>]" value="<?= e($valeur) ?>">
+<?php endforeach; ?>
                 <h2 style="margin-bottom:6px">Connexion</h2>
                 <p class="text-muted" style="margin-bottom:22px">Content de te revoir sur Mahara.</p>
 
@@ -49,7 +52,7 @@ $currentPage = 'connexion';
                     <small data-erreur="mot_de_passe" style="color:#a61b1b;font-weight:600"></small>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
-                <p class="text-muted" style="margin-top:18px;text-align:center">Pas encore de compte ? <a href="index.php?page=inscription" style="font-weight:800">Inscris-toi</a></p>
+                <p class="text-muted" style="margin-top:18px;text-align:center">Pas encore de compte ? <a href="index.php?<?= e(http_build_query(['page' => 'inscription'] + (in_array($redirect, ['postuler', 'missions'], true) ? ['role' => 'etudiant'] : []) + ($redirect !== 'accueil' ? ['redirect' => $redirect] + ($retourParams ?? []) : []))) ?>" style="font-weight:800">Inscris-toi</a></p>
             </form>
         </div>
     </section>

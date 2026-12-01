@@ -41,8 +41,22 @@ abstract class Controller
 
         $title       = $this->title;
         $currentPage = $this->page;
+        $aTraiter    = $this->elementsATraiter();
 
         require_once __DIR__ . '/../Views/back/layout.php';
+    }
+
+    /** Pastilles du menu du back office : nombre d'éléments en attente par page */
+    private function elementsATraiter(): array
+    {
+        $compter = fn(string $sql): int => (int) $this->db->query($sql)->fetchColumn();
+        return [
+            'admin-utilisateurs' => $compter("SELECT COUNT(*) FROM utilisateur WHERE statut = 'en_attente'"),
+            'admin-reclamations' => $compter("SELECT COUNT(*) FROM reclamation WHERE statut = 'en_attente'"),
+            'admin-entreprises'  => $compter("SELECT COUNT(*) FROM entreprise WHERE statut = 'en_attente'"),
+            'admin-paiements'    => $compter("SELECT COUNT(*) FROM paiement WHERE statut = 'bloque'"),
+            'admin-verifications' => $compter("SELECT COUNT(*) FROM verification_etudiant WHERE statut = 'en_attente'"),
+        ];
     }
 
     /** Back office : page complète sans layout (ex : connexion admin) */
@@ -68,9 +82,22 @@ abstract class Controller
     }
 
     /** Front office : réservé aux utilisateurs connectés (raccourci vers AuthController::requireAuth) */
-    protected function requireLogin(string $page): void
+    protected function requireLogin(string $page, array $params = []): void
     {
-        AuthController::requireAuth($page);
+        AuthController::requireAuth($page, 'connexion', $params);
+    }
+
+    /**
+     * Front office : page réservée à certains rôles (ex : ['client']).
+     * Connecté avec un autre rôle -> retour à l'accueil avec un message (pas de page blanche).
+     */
+    protected function requireFrontRole(array $roles, string $page, array $params = []): void
+    {
+        AuthController::requireAuth($page, 'connexion', $params);
+        if (!in_array($_SESSION['role'] ?? '', $roles, true)) {
+            setFlash('danger', 'Cette page n\'est pas disponible pour ton type de compte.');
+            $this->redirect('accueil');
+        }
     }
 
     /** Back office : réservé aux administrateurs. À appeler AVANT tout traitement. */

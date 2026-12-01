@@ -36,7 +36,7 @@ class AuthController extends Controller
      * Relit aussi le compte dans la base à CHAQUE page protégée :
      * un compte supprimé ou suspendu est déconnecté, un changement de rôle est pris en compte.
      */
-    public static function requireAuth(string $retour = 'accueil', string $pageConnexion = 'connexion'): void
+    public static function requireAuth(string $retour = 'accueil', string $pageConnexion = 'connexion', array $params = []): void
     {
         if (self::isAuthenticated()) {
             $stmt = Database::getConnexion()->prepare('SELECT * FROM utilisateur WHERE id_utilisateur = :id LIMIT 1');
@@ -50,7 +50,8 @@ class AuthController extends Controller
             self::detruireSession();
             session_start();
         }
-        header('Location: index.php?' . http_build_query(['page' => $pageConnexion, 'redirect' => $retour]));
+        // Les paramètres utiles (mission choisie, recherche…) suivent jusqu'à la connexion puis au retour
+        header('Location: index.php?' . http_build_query(['page' => $pageConnexion, 'redirect' => $retour] + safeRedirectParams($params)));
         exit;
     }
 
@@ -281,9 +282,12 @@ class AuthController extends Controller
     }
 
     /** Après connexion : l'admin va au back office, les autres au front office */
-    private function redirigerSelonRole(string $retour): never
+    private function redirigerSelonRole(string $retour, array $params = []): never
     {
-        $this->redirect(self::hasRole('admin') ? 'dashboard' : $retour);
+        if (self::hasRole('admin')) {
+            $this->redirect('dashboard');
+        }
+        $this->redirect($retour, $retour === 'accueil' ? [] : $params);
     }
 
     // ==============================================================
@@ -294,9 +298,12 @@ class AuthController extends Controller
     public function connexion(): void
     {
         $redirect = safeRedirectPage(input($_POST, 'redirect') ?: input($_GET, 'redirect') ?: null);
+        // Paramètres de la page de retour (q, id, id_mission), relus depuis le formulaire après envoi
+        $retourSource = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['retour'] ?? []) : $_GET;
+        $retourParams = safeRedirectParams(is_array($retourSource) ? $retourSource : []);
 
         if (self::isAuthenticated()) {
-            $this->redirigerSelonRole($redirect);
+            $this->redirigerSelonRole($redirect, $retourParams);
         }
 
         $errors = [];
@@ -306,9 +313,9 @@ class AuthController extends Controller
             $email  = input($_POST, 'email');
             $errors = $this->login($_POST);
             if ($errors === []) {
-                $this->redirigerSelonRole($redirect);
+                $this->redirigerSelonRole($redirect, $retourParams);
             }
-        } elseif (isset($_GET['redirect'])) {
+        } elseif (isset($_GET['redirect']) && !isset($_GET['registered'])) {
             $errors[] = 'Connecte-toi ou crée un compte pour accéder à cette page.';
         }
 
@@ -316,6 +323,7 @@ class AuthController extends Controller
             'errors'     => $errors,
             'email'      => $email,
             'redirect'   => $redirect,
+            'retourParams' => $retourParams,
             'registered' => isset($_GET['registered']),
         ]);
     }
@@ -330,13 +338,24 @@ class AuthController extends Controller
         $errors = [];
         $old    = ['role' => 'etudiant', 'nom' => '', 'prenom' => '', 'email' => '', 'telephone' => ''];
 
+        // Lien de l'accueil « Je suis client » -> index.php?page=inscription&role=client : type de compte présélectionné
+        if (isset(self::ROLES_INSCRIPTION[input($_GET, 'role')])) {
+            $old['role'] = input($_GET, 'role');
+        }
+
+        // Page à ouvrir après la première connexion (ex : la mission sur laquelle le visiteur a cliqué « Postuler »)
+        $redirect     = safeRedirectPage(input($_POST, 'redirect') ?: input($_GET, 'redirect') ?: null);
+        $retourSource = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['retour'] ?? []) : $_GET;
+        $retourParams = safeRedirectParams(is_array($retourSource) ? $retourSource : []);
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($old as $champ => $_) {
                 $old[$champ] = input($_POST, $champ);
             }
             $errors = $this->register($_POST);
             if ($errors === []) {
-                $this->redirect('connexion', ['registered' => 1]);
+                $suite = $redirect !== 'accueil' ? ['redirect' => $redirect] + $retourParams : [];
+                $this->redirect('connexion', ['registered' => 1] + $suite);
             }
         }
 
@@ -344,6 +363,8 @@ class AuthController extends Controller
             'errors' => $errors,
             'old'    => $old,
             'roles'  => self::ROLES_INSCRIPTION,
+            'redirect'     => $redirect,
+            'retourParams' => $retourParams,
             'mdpMin' => self::MDP_MIN,
         ]);
     }

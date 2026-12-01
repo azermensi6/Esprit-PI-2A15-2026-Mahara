@@ -14,6 +14,8 @@ class AdminPaiementFormController extends Controller
     {
         // Vérifier les droits d'accès (AuthController::requireRole('admin'))
         $this->requireAdmin();
+        $this->page  = 'admin-paiement-form';
+        $this->title = 'Modifier un paiement | Mahara Admin';
 
         $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
 

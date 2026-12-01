@@ -95,6 +95,8 @@ WHERE m.statut = 'ouverte';
 
 * Ouvrez [http://localhost/phpmyadmin](http://localhost/phpmyadmin), cliquez sur **Importer** et choisissez le fichier `database/mahara.sql`.
 
+* Base déjà importée avant les dernières mises à jour ? Exécutez une seule fois, dans l'onglet **SQL** de phpMyAdmin, les scripts qui manquent : `database/p3-logo-entreprise.sql`, `database/p3-poste-accessible.sql` et `database/p1-verification-etudiant.sql` (vérification de la carte étudiante par OCR).
+
 * Accédez au projet via [http://localhost/Projet_Mahara_devs_2A15](http://localhost/Projet_Mahara_devs_2A15).
 
 ## Utilisation

@@ -1,0 +1,136 @@
+/* =====================================================================
+   MAHARA · Section « vidéo » animée + barre flottante « 2 min »
+   Animation 100 % CSS (pas de fichier vidéo) : boucle de 12 secondes.
+   ===================================================================== */
+
+/* ---------- Section ---------- */
+.demo-video { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; }
+.demo-video h2 { font-family: var(--font-title); font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.15; margin: 0 0 14px; color: var(--navy); }
+.demo-video h2 span { color: var(--orange); }
+.demo-liste { list-style: none; padding: 0; margin: 22px 0 28px; display: grid; gap: 16px; }
+.demo-liste li { display: flex; gap: 14px; align-items: flex-start; }
+.demo-liste .step-num { flex: none; }
+.demo-liste strong { display: block; color: var(--navy); }
+.demo-liste p { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
+
+/* ---------- Écran (cadre façon lecteur vidéo) ---------- */
+.demo-ecran { --duree: 12s; position: relative; background: linear-gradient(145deg, var(--blue-light), var(--orange-light)); border-radius: 26px; padding: 26px; box-shadow: var(--shadow); overflow: hidden; min-height: 420px; }
+.demo-ecran::before, .demo-ecran::after { content: ""; position: absolute; border-radius: 50%; filter: blur(2px); opacity: .5; }
+.demo-ecran::before { width: 180px; height: 180px; background: var(--orange); top: -60px; right: -50px; opacity: .18; }
+.demo-ecran::after { width: 140px; height: 140px; background: var(--blue); bottom: -50px; left: -40px; opacity: .15; }
+.demo-fenetre { position: relative; z-index: 1; background: var(--white); border-radius: 18px; box-shadow: 0 14px 40px rgba(28,51,95,.12); overflow: hidden; }
+.demo-barre { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: .8rem; color: var(--muted); }
+.demo-barre i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+.demo-barre i:nth-child(1) { background: #F3852C; } .demo-barre i:nth-child(2) { background: #F7C04A; } .demo-barre i:nth-child(3) { background: #49B67A; }
+.demo-barre span { margin-left: 10px; background: var(--bg); padding: 3px 12px; border-radius: 99px; }
+.demo-corps { padding: 18px; display: grid; gap: 14px; min-height: 300px; }
+
+/* Carte « Ma mission » */
+.demo-mission { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; animation: demo-mission var(--duree) infinite; }
+.demo-mission small { color: var(--orange); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: .7rem; }
+.demo-mission h4 { margin: 4px 0 8px; font-family: var(--font-title); color: var(--navy); font-size: 1.15rem; white-space: nowrap; overflow: hidden; width: 0; animation: demo-ecrit var(--duree) steps(26) infinite; }
+.demo-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-tags span { background: var(--bg); color: var(--navy); font-size: .78rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; opacity: 0; animation: demo-tag var(--duree) infinite; }
+.demo-tags span:nth-child(2) { animation-delay: .25s; } .demo-tags span:nth-child(3) { animation-delay: .5s; }
+
+/* Propositions des étudiants */
+.demo-titre-props { font-size: .8rem; font-weight: 800; color: var(--muted); opacity: 0; animation: demo-props-titre var(--duree) infinite; }
+.demo-prop { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; opacity: 0; transform: translateX(40px); animation: demo-prop var(--duree) infinite; }
+.demo-p2 { animation-delay: .6s; }
+.demo-p3 { animation-delay: 1.2s; }
+.demo-avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--white); background: var(--blue); flex: none; font-size: .85rem; }
+.demo-p2 .demo-avatar { background: var(--orange); color: var(--navy); }
+.demo-p3 .demo-avatar { background: var(--navy); }
+.demo-prop div { flex: 1; line-height: 1.2; }
+.demo-prop strong { color: var(--navy); font-size: .92rem; }
+.demo-prop small { display: block; color: var(--muted); font-size: .76rem; }
+.demo-prix { font-weight: 800; color: var(--navy); white-space: nowrap; }
+.demo-choisi { position: relative; animation-name: demo-prop, demo-choisi; animation-duration: var(--duree), var(--duree); animation-iteration-count: infinite, infinite; }
+.demo-choisi::after { content: "Choisi ✓"; position: absolute; top: -10px; right: 12px; background: #49B67A; color: #fff; font-size: .7rem; font-weight: 800; padding: 2px 9px; border-radius: 99px; opacity: 0; animation: demo-badge var(--duree) infinite; }
+
+/* Badge paiement sécurisé */
+.demo-paiement { position: absolute; z-index: 2; right: 18px; bottom: 86px; display: flex; align-items: center; gap: 10px; background: var(--navy); color: var(--white); padding: 12px 16px; border-radius: 16px; box-shadow: 0 12px 30px rgba(28,51,95,.3); opacity: 0; transform: scale(.6); animation: demo-paiement var(--duree) infinite; }
+.demo-paiement svg { width: 26px; height: 26px; stroke: var(--orange); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.demo-paiement strong { display: block; font-size: .9rem; } .demo-paiement small { font-size: .74rem; opacity: .8; }
+
+/* Curseur de souris qui « clique » */
+.demo-curseur { position: absolute; z-index: 3; width: 22px; height: 22px; left: 70%; top: 30%; animation: demo-curseur var(--duree) infinite; pointer-events: none; }
+.demo-curseur svg { width: 100%; height: 100%; fill: var(--navy); stroke: #fff; stroke-width: 1.5; }
+
+/* Contrôles façon lecteur vidéo */
+.demo-controles { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.demo-play { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--navy); color: var(--white); cursor: pointer; display: grid; place-items: center; flex: none; }
+.demo-play:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.demo-play svg { width: 16px; height: 16px; fill: currentColor; }
+.demo-play .ic-play { display: none; }
+.demo-ecran.is-paused .demo-play .ic-play { display: block; }
+.demo-ecran.is-paused .demo-play .ic-pause { display: none; }
+.demo-progression { flex: 1; height: 6px; background: rgba(28,51,95,.12); border-radius: 99px; overflow: hidden; }
+.demo-progression span { display: block; height: 100%; width: 100%; background: var(--orange); transform-origin: left; animation: demo-progress var(--duree) linear infinite; }
+.demo-temps { font-size: .8rem; font-weight: 700; color: var(--muted); }
+
+.demo-ecran.is-paused *, .demo-ecran.is-paused *::after { animation-play-state: paused !important; }
+
+/* ---------- Images clés (12 s) ---------- */
+@keyframes demo-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes demo-mission  { 0% { opacity: 0; transform: translateY(16px); } 5%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes demo-ecrit    { 0%, 5% { width: 0; } 22%, 100% { width: 26ch; } }
+@keyframes demo-tag      { 0%, 22% { opacity: 0; transform: translateY(6px); } 27%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes demo-props-titre { 0%, 28% { opacity: 0; } 32%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes demo-prop     { 0%, 30% { opacity: 0; transform: translateX(40px); } 36%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes demo-choisi   { 0%, 58% { border-color: var(--border); box-shadow: none; } 62%, 92% { border-color: #49B67A; box-shadow: 0 0 0 4px rgba(73,182,122,.15); } 100% { border-color: var(--border); } }
+@keyframes demo-badge    { 0%, 59% { opacity: 0; transform: scale(.5); } 63%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes demo-paiement { 0%, 70% { opacity: 0; transform: scale(.6); } 75%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes demo-curseur  {
+    0%, 40% { left: 80%; top: 20%; opacity: 0; }
+    45%     { opacity: 1; }
+    56%     { left: 60%; top: 64%; transform: scale(1); }
+    59%     { transform: scale(.75); }
+    62%     { transform: scale(1); }
+    68%     { left: 60%; top: 64%; opacity: 1; }
+    74%, 100% { left: 90%; top: 95%; opacity: 0; }
+}
+
+/* ---------- Barre flottante « Trouve un freelance en 2 min » ---------- */
+.barre-cta { position: fixed; z-index: 900; left: 50%; bottom: 22px; transform: translate(-50%, 140%); display: flex; align-items: center; gap: 6px; background: var(--white); border: 1px solid var(--border); border-radius: 99px; padding: 6px 6px 6px 8px; box-shadow: 0 16px 40px rgba(28,51,95,.22); transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .45s; opacity: 0; }
+.barre-cta.visible { transform: translate(-50%, 0); opacity: 1; }
+.barre-cta[hidden] { display: none; }
+.barre-cta-lien { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--navy); font-weight: 800; padding-right: 4px; }
+.barre-cta-avatars { display: flex; }
+.barre-cta-avatars span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 800; color: #fff; border: 2px solid var(--white); background: var(--blue); }
+.barre-cta-avatars span + span { margin-left: -10px; }
+.barre-cta-avatars span:nth-child(2) { background: var(--orange); color: var(--navy); }
+.barre-cta-avatars span:nth-child(3) { background: var(--navy); }
+.barre-cta-texte { white-space: nowrap; font-size: 1rem; }
+.barre-cta-texte em { font-style: normal; color: var(--orange); }
+.barre-cta-fleche { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; transition: transform .25s; }
+.barre-cta-fleche svg { width: 18px; height: 18px; stroke: var(--navy); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.barre-cta-lien:hover .barre-cta-fleche, .barre-cta-lien:focus-visible .barre-cta-fleche { transform: translateX(4px); }
+.barre-cta-lien:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; border-radius: 99px; }
+.barre-cta-fermer { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--bg); color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; }
+.barre-cta-fermer:hover { background: var(--border); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+    .demo-video { grid-template-columns: 1fr; gap: 28px; }
+}
+@media (max-width: 520px) {
+    .demo-ecran { padding: 14px; min-height: 0; }
+    .demo-paiement { right: 10px; bottom: 76px; }
+    .barre-cta { bottom: 12px; width: calc(100% - 24px); justify-content: space-between; }
+    .barre-cta-texte { font-size: .88rem; }
+    .barre-cta-avatars span:nth-child(3) { display: none; }
+}
+
+/* ---------- Moins d'animations demandées : image fixe, tout visible ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .demo-ecran *, .demo-ecran *::after { animation: none !important; }
+    .demo-mission h4 { width: auto; }
+    .demo-tags span, .demo-titre-props, .demo-prop, .demo-choisi::after, .demo-paiement { opacity: 1; transform: none; }
+    .demo-choisi { border-color: #49B67A; }
+    .demo-curseur, .demo-controles { display: none; }
+    .barre-cta { transition: none; }
+}
+
+/* Texte lu uniquement par les lecteurs d'écran */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

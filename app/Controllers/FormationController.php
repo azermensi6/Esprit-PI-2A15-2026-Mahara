@@ -341,7 +341,7 @@ class FormationController extends Controller
 
     public function detail(): void
     {
-        $this->requireLogin('formation-detail');
+        $this->requireLogin('formation-detail', $_GET);
 
         $formation = $this->findById((int) input($_GET, 'id'));
         if ($formation === null) {
