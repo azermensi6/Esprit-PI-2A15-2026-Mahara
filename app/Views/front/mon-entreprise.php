@@ -26,6 +26,7 @@ $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color
     <!-- ========== Contenu spécifique de la page : début ========== -->
 
     <!-- Header Start -->
+    <?php if ($entreprise === null): ?>
     <section class="page-header">
         <div class="container">
             <ol class="breadcrumb"><li><a href="index.php?page=accueil">Accueil</a></li><li>Mon entreprise</li></ol>
@@ -33,6 +34,26 @@ $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color
             <p>Les informations de ton entreprise, affichées sur chacune de tes offres.</p>
         </div>
     </section>
+    <?php else: ?>
+    <!-- Bandeau profil : mêmes couleurs que la fiche publique de l'entreprise (entreprise.php) -->
+    <section class="page-header bandeau-entreprise">
+        <div class="container">
+            <ol class="breadcrumb"><li><a href="index.php?page=accueil">Accueil</a></li><li>Mon entreprise</li></ol>
+            <div class="entete-entreprise">
+                <?php $logoNom = $entreprise->getNom(); $logoFichier = $entreprise->getLogo(); $logoTaille = 104; require __DIR__ . '/logo-entreprise.php'; ?>
+                <div>
+                    <span class="surtitre">Mon entreprise</span>
+                    <h1><?= e($entreprise->getNom()) ?></h1>
+                    <p><?= e($entreprise->getSecteur() ?? 'Secteur non précisé') ?><?= $entreprise->getVille() !== null ? ' · ' . e($entreprise->getVille()) : '' ?></p>
+                    <div class="entete-actions">
+                        <span class="badge <?= $badges[$entreprise->getStatut()] ?? '' ?>"><?= $entreprise->getStatut() === 'verifiee' ? '&#10003; ' : '' ?><?= e($statuts[$entreprise->getStatut()] ?? $entreprise->getStatut()) ?></span>
+                        <a href="index.php?page=entreprise&amp;id=<?= $entreprise->getId() ?>" class="btn btn-sm btn-bandeau">Voir ma fiche publique <span class="fleche" aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
     <!-- Header End -->
 
 
@@ -45,11 +66,8 @@ $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color
 
             <form id="form-entreprise" class="card form-card" action="index.php?page=mon-entreprise" method="post" enctype="multipart/form-data" novalidate style="margin-bottom:28px">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px">
-                    <h3><?= $entreprise === null ? 'Enregistrer mon entreprise' : 'Informations de l\'entreprise' ?></h3>
-                    <?php if ($entreprise !== null): ?>
-                        <span class="badge <?= $badges[$entreprise->getStatut()] ?? '' ?>"><?= e($statuts[$entreprise->getStatut()] ?? $entreprise->getStatut()) ?></span>
-                    <?php endif; ?>
+                <div style="margin-bottom:20px">
+                    <h3><?= $entreprise === null ? 'Enregistrer mon entreprise' : 'Modifier les informations' ?></h3>
                 </div>
                 <?php if ($entreprise === null): ?>
                     <p class="text-muted" style="margin-bottom:16px">Tu n'as pas encore d'entreprise. Enregistre-la : l'équipe Mahara la vérifie, puis tes offres deviennent visibles.</p>
@@ -103,9 +121,21 @@ $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color
                 <div class="form-actions"><button type="submit" class="btn btn-primary"><?= $entreprise === null ? 'Enregistrer mon entreprise' : 'Enregistrer' ?></button></div>
             </form>
 
-            <?php if ($entreprise !== null): ?>
-            <div class="section-head" style="max-width:820px;margin-left:auto;margin-right:auto"><div><h2>Mes offres</h2><p><?= count($offres) ?> offre(s) publiée(s) · <strong><?= count(array_filter($offres, fn($o) => !$o->estExpiree())) ?> / <?= App\Controllers\OffreController::MAX_OFFRES_ACTIVES ?></strong> offres actives</p></div><a href="index.php?page=publier-offre" class="btn btn-primary"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Publier une offre</a></div>
-            <div class="card table-card" style="max-width:820px;margin:0 auto">
+            <?php if ($entreprise !== null):
+                // Règle métier : au maximum MAX_OFFRES_ACTIVES offres actives par entreprise
+                $maxActives = App\Controllers\OffreController::MAX_OFFRES_ACTIVES;
+                $nbActives  = count(array_filter($offres, fn($o) => !$o->estExpiree()));
+                $restantes  = max(0, $maxActives - $nbActives);
+            ?>
+            <div class="section-head bloc-offres">
+                <div><h2>Mes offres</h2><p><?= count($offres) ?> offre(s) publiée(s)</p></div>
+                <!-- Places disponibles : une case par offre active possible, remplie quand elle est prise -->
+                <div class="quota-offres<?= $restantes === 0 ? ' complet' : '' ?>">
+                    <span class="quota-cases" aria-hidden="true"><?php for ($i = 0; $i < $maxActives; $i++): ?><span<?= $i < $nbActives ? ' class="prise"' : '' ?>></span><?php endfor; ?></span>
+                    <span><strong><?= $nbActives ?> / <?= $maxActives ?></strong> offres actives</span>
+                </div>
+            </div>
+            <div class="card table-card bloc-offres">
                 <table class="data-table">
                     <thead><tr><th>Offre</th><th>Type</th><th>Date limite</th><th></th></tr></thead>
                     <tbody>
@@ -114,9 +144,9 @@ $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color
                         <?php endif; ?>
                         <?php foreach ($offres as $o): /** @var App\Models\OffreEmploi $o */ ?>
                         <tr>
-                            <td><strong><a href="index.php?page=offre-detail&amp;id=<?= $o->getId() ?>"><?= e($o->getTitre()) ?></a></strong><?= $o->isAccessible() ? ' <span title="Poste accessible">&#9855;</span>' : '' ?><small><?= e($o->getVille() ?? '—') ?> · <?= e($o->getSalaireTexte()) ?></small></td>
+                            <td><strong><a href="index.php?page=offre-detail&amp;id=<?= $o->getId() ?>"><?= e($o->getTitre()) ?></a></strong><small><?= e($o->getVille() ?? '—') ?> · <?= e($o->getSalaireTexte()) ?></small><?php if ($o->isAccessible()): ?><span class="badge badge-accessible badge-mini" title="Poste accessible aux personnes en situation de handicap">&#9855; Poste accessible</span><?php endif; ?></td>
                             <td><span class="badge <?= $o->getTypeOffre() === 'stage' ? 'badge-orange' : '' ?>"><?= e($types[$o->getTypeOffre()] ?? $o->getTypeOffre()) ?></span></td>
-                            <td class="nowrap"><?= e(dateFr($o->getDateLimite())) ?><?= $o->estExpiree() ? '<small>Expirée</small>' : '' ?></td>
+                            <td class="nowrap"><?= e(dateFr($o->getDateLimite())) ?><?= $o->estExpiree() ? '<br><span class="badge badge-red badge-mini">Expirée</span>' : '' ?></td>
                             <td>
                                 <div class="card-actions">
                                     <a href="index.php?page=publier-offre&amp;id=<?= $o->getId() ?>" class="btn btn-outline btn-sm">Modifier</a>
@@ -132,6 +162,19 @@ $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color
                         <?php endforeach; ?>
                     </tbody>
                 </table>
+                <!-- Ajouter une offre : à la fin de la liste, là où la nouvelle offre apparaîtra -->
+                <?php if ($restantes > 0): ?>
+                    <a href="index.php?page=publier-offre" class="ajout-offre">
+                        <span class="ajout-plus" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
+                        <span class="ajout-texte"><strong><?= $offres === [] ? 'Ajouter ta première offre' : 'Ajouter une offre' ?></strong><small>Il te reste <?= $restantes ?> place<?= $restantes > 1 ? 's' : '' ?> sur <?= $maxActives ?>.</small></span>
+                        <span class="fleche" aria-hidden="true">&rarr;</span>
+                    </a>
+                <?php else: ?>
+                    <p class="ajout-offre complet">
+                        <span class="ajout-plus" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+                        <span class="ajout-texte"><strong>Tes <?= $maxActives ?> places sont prises</strong><small>Supprime une offre ou attends qu'une offre expire pour en ajouter une autre.</small></span>
+                    </p>
+                <?php endif; ?>
             </div>
 
             <form method="post" action="index.php?page=mon-entreprise" style="max-width:820px;margin:28px auto 0;text-align:right">
