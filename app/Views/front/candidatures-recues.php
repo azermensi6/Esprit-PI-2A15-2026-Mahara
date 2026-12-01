@@ -1,199 +1,75 @@
 <?php
-$pageTitle = 'Mahara | Candidatures reçues';
+$pageTitle   = 'Mahara | Candidatures reçues';
 $currentPage = 'candidatures-recues';
-
-$candidatures = $candidatures ?? [];
-$message = $message ?? null;
-
-$labelsStatut = [
-    'en_attente' => 'En attente',
-    'acceptee' => 'Acceptée',
-    'refusee' => 'Refusée',
-    'livree' => 'Livrée'
-];
 ?>
 <!DOCTYPE html>
 <html lang="fr">
-<head>
-    <?php require_once __DIR__ . '/includes/head.php'; ?>
-</head>
-<body>
 
+<head>
+<?php require_once __DIR__ . '/includes/head.php'; ?>
+</head>
+
+<body>
 <?php require_once __DIR__ . '/includes/spinner.php'; ?>
 <?php require_once __DIR__ . '/includes/navbar.php'; ?>
 
-<section class="page-header">
-    <div class="container">
-        <ol class="breadcrumb">
-            <li><a href="index.php?page=accueil">Accueil</a></li>
-            <li>Candidatures reçues</li>
-        </ol>
+    <!-- ========== Contenu spécifique de la page : début ========== -->
 
-        <h1>Candidatures reçues</h1>
-        <p>Consulte les propositions des étudiants et gère les candidatures.</p>
-    </div>
-</section>
-
-<section class="section">
-    <div class="container">
-
-        <?php if ($message): ?>
-            <div class="alert alert-info">
-                <?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?>
-            </div>
-        <?php endif; ?>
-
-        <div class="stack">
-
-            <?php if (empty($candidatures)): ?>
-
-                <div class="card">
-                    <p>Aucune candidature reçue pour le moment.</p>
-                </div>
-
-            <?php else: ?>
-
-                <?php foreach ($candidatures as $c): ?>
-
-                    <article class="card candidate-card">
-
-                        <span class="avatar">
-                            <?= strtoupper(
-                                substr($c['prenom_etudiant'], 0, 1) .
-                                substr($c['nom_etudiant'], 0, 1)
-                            ) ?>
-                        </span>
-
-                        <div class="candidate-body">
-
-                            <div class="top">
-                                <h3>
-                                    <?= htmlspecialchars(
-                                        $c['prenom_etudiant'] . ' ' . $c['nom_etudiant'],
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ) ?>
-                                </h3>
-
-                                <span class="badge">
-                                    <?= htmlspecialchars(
-                                        $labelsStatut[$c['statut']] ?? $c['statut'],
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ) ?>
-                                </span>
-                            </div>
-
-                            <p class="text-muted">
-                                <?= nl2br(htmlspecialchars(
-                                    $c['message'] ?? 'Aucun message',
-                                    ENT_QUOTES,
-                                    'UTF-8'
-                                )) ?>
-                            </p>
-
-                            <div class="meta">
-
-                                <span>
-                                    Mission :
-                                    <strong>
-                                        <?= htmlspecialchars(
-                                            $c['mission'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
-                                    </strong>
-                                </span>
-
-                                <span>
-                                    Prix proposé :
-                                    <strong>
-                                        <?= number_format(
-                                            (float) $c['prix_propose'],
-                                            2,
-                                            ',',
-                                            ' '
-                                        ) ?> TND
-                                    </strong>
-                                </span>
-
-                                <span>
-                                    <?= date(
-                                        'd/m/Y',
-                                        strtotime($c['date_candidature'])
-                                    ) ?>
-                                </span>
-
-                            </div>
-                        </div>
-
-                        <?php if ($c['statut'] === 'en_attente'): ?>
-
-                            <div class="card-actions">
-
-                                <form method="post"
-                                      action="index.php?page=candidatures-recues">
-
-                                    <input type="hidden"
-                                           name="id_candidature"
-                                           value="<?= (int) $c['id_candidature'] ?>">
-
-                                    <input type="hidden"
-                                           name="statut"
-                                           value="acceptee">
-
-                                    <button type="submit"
-                                            name="changer_statut"
-                                            class="btn btn-primary btn-sm">
-                                        Accepter
-                                    </button>
-                                </form>
-
-                                <form method="post"
-                                      action="index.php?page=candidatures-recues">
-
-                                    <input type="hidden"
-                                           name="id_candidature"
-                                           value="<?= (int) $c['id_candidature'] ?>">
-
-                                    <input type="hidden"
-                                           name="statut"
-                                           value="refusee">
-
-                                    <button type="submit"
-                                            name="changer_statut"
-                                            class="btn btn-outline btn-sm">
-                                        Refuser
-                                    </button>
-                                </form>
-
-                            </div>
-
-                        <?php elseif ($c['statut'] === 'acceptee'): ?>
-
-                            <div class="card-actions">
-
-                                <a href="index.php?page=payer&id_candidature=<?= (int) $c['id_candidature'] ?>"
-                                   class="btn btn-primary btn-sm">
-                                    Payer
-                                </a>
-
-                            </div>
-
-                        <?php endif; ?>
-
-                    </article>
-
-                <?php endforeach; ?>
-
-            <?php endif; ?>
-
+    <!-- Header Start -->
+    <section class="page-header">
+        <div class="container">
+            <ol class="breadcrumb"><li><a href="index.php?page=accueil">Accueil</a></li><li><a href="index.php?page=mes-missions">Mes missions</a></li><li>Candidatures reçues</li></ol>
+            <h1>Candidatures reçues</h1>
+            <p>Mission : Créer la page Facebook d'une pâtisserie · budget 120 TND</p>
         </div>
-    </div>
-</section>
+    </section>
+    <!-- Header End -->
+
+
+    <!-- List Start -->
+    <section class="section">
+        <div class="container" style="max-width:920px">
+            <div class="result-bar"><span>2 candidatures</span>
+                <label for="f-mission" style="position:absolute;left:-9999px">Mission</label>
+                <select id="f-mission" class="form-control" style="width:auto"><option>Créer la page Facebook d'une pâtisserie</option><option>Logo pour une pâtisserie</option><option>Site vitrine pour un cabinet</option><option>Traduire une plaquette</option></select>
+            </div>
+            <div class="stack">
+                <article class="card candidate-card">
+                    <span class="avatar">OM</span>
+                    <div class="candidate-body">
+                        <div class="top"><h3>Omar Mansour</h3><span class="badge badge-green">Acceptée</span></div>
+                        <p class="text-muted">« Je gère déjà la page d'une boutique, voir mon portfolio. »</p>
+                        <div class="meta"><span>Prix proposé : <strong>120 TND</strong></span><span>09/11/2026</span><a href="index.php?page=portfolio">Voir le portfolio</a></div>
+                    </div>
+                    <div class="card-actions"><span class="badge badge-orange">Paiement bloqué</span></div>
+                </article>
+                <article class="card candidate-card">
+                    <span class="avatar">YB</span>
+                    <div class="candidate-body">
+                        <div class="top"><h3>Yasmine Ben Ali</h3><span class="badge badge-red">Refusée</span></div>
+                        <p class="text-muted">« Je propose aussi des photos des gâteaux. »</p>
+                        <div class="meta"><span>Prix proposé : <strong>110 TND</strong></span><span>10/11/2026</span><a href="index.php?page=portfolio">Voir le portfolio</a></div>
+                    </div>
+                    <div class="card-actions"></div>
+                </article>
+                <article class="card candidate-card">
+                    <span class="avatar">MT</span>
+                    <div class="candidate-body">
+                        <div class="top"><h3>Mehdi Trabelsi</h3><span class="badge">En attente</span></div>
+                        <p class="text-muted">« J'ai déjà animé la page Instagram du club de mon université. »</p>
+                        <div class="meta"><span>Prix proposé : <strong>100 TND</strong></span><span>11/11/2026</span><a href="index.php?page=portfolio">Voir le portfolio</a></div>
+                    </div>
+                    <div class="card-actions"><a href="index.php?page=payer" class="btn btn-primary btn-sm">Accepter et payer</a><button type="button" class="btn btn-outline btn-sm">Refuser</button></div>
+                </article>
+            </div>
+        </div>
+    </section>
+    <!-- List End -->
+
+    <!-- ========== Contenu spécifique de la page : fin ========== -->
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 <?php require_once __DIR__ . '/includes/scripts.php'; ?>
-
 </body>
+
 </html>

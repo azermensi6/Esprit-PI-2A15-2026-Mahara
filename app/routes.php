@@ -17,29 +17,28 @@ return [
     'mes-reclamations'        => 'ReclamationController@mesReclamations',
     'reclamation-form'        => 'ReclamationController@formulaire',
 
-    // ---------- P1 : Portfolio ----------
+    // ---------- P1 · Portfolio ----------
     'portfolio'               => 'PageController@portfolio',
     'ajouter-realisation'     => 'PageController@ajouterRealisation',
 
-    // ---------- P2 : Missions ----------
+    // ---------- P2 · Missions ----------
     'missions'                => 'PageController@missions',
     'publier-mission'         => 'PageController@publierMission',
     'mes-missions'            => 'PageController@mesMissions',
 
-    // ---------- P3 : Recrutement ----------
+    // ---------- P3 · Recrutement ----------
     'offres'                  => 'PageController@offres',
     'offre-detail'            => 'PageController@offreDetail',
     'mon-entreprise'          => 'PageController@monEntreprise',
     'publier-offre'           => 'PageController@publierOffre',
 
-    // ---------- P4 : Candidatures et paiements ----------
-    'postuler'                => 'PostulerController',
-    'mes-candidatures'        => 'MesCandidaturesController',
-    'candidatures-recues'     => 'CandidaturesRecuesController',
-    'payer'                   => 'PayerController',
-    'facture'                 => 'FactureController',
+    // ---------- P4 · Candidatures et paiements ----------
+    'postuler'                => 'PageController@postuler',
+    'mes-candidatures'        => 'PageController@mesCandidatures',
+    'candidatures-recues'     => 'PageController@candidaturesRecues',
+    'payer'                   => 'PageController@payer',
 
-    // ---------- P5 : Formations ----------
+    // ---------- P5 · Formations ----------
     'formations'              => 'PageController@formations',
     'formation-detail'        => 'PageController@formationDetail',
 
@@ -48,33 +47,33 @@ return [
     'signin'                  => 'AuthController@signin',
     'blank-page'              => 'AdminController@blankPage',
 
-    // ---------- Back office : Commun ----------
+    // ---------- Back office · Commun ----------
     'admin-utilisateurs'      => 'UtilisateurController@liste',
     'admin-utilisateur-form'  => 'UtilisateurController@formulaire',
     'admin-reclamations'      => 'ReclamationController@liste',
     'admin-reclamation-form'  => 'ReclamationController@traitement',
 
-    // ---------- Back office : P1 ----------
+    // ---------- Back office · P1 ----------
     'admin-competences'       => 'AdminController@competences',
     'admin-competence-form'   => 'AdminController@competenceForm',
     'admin-realisations'      => 'AdminController@realisations',
     'admin-realisation-form'  => 'AdminController@realisationForm',
 
-    // ---------- Back office : P2 ----------
+    // ---------- Back office · P2 ----------
     'admin-categories'        => 'AdminController@categories',
     'admin-categorie-form'    => 'AdminController@categorieForm',
     'admin-missions'          => 'AdminController@missions',
     'admin-mission-form'      => 'AdminController@missionForm',
 
-    // ---------- Back office : P3 ----------
+    // ---------- Back office · P3 ----------
     'admin-entreprises'       => 'AdminController@entreprises',
     'admin-entreprise-form'   => 'AdminController@entrepriseForm',
 
-    // ---------- Back office : P4 ----------
-    'admin-paiements'         => 'AdminPaiementsController',
-    'admin-paiement-form'     => 'AdminPaiementFormController',
+    // ---------- Back office · P4 ----------
+    'admin-paiements'         => 'AdminController@paiements',
+    'admin-paiement-form'     => 'AdminController@paiementForm',
 
-    // ---------- Back office : P5 : Formations ----------
+    // ---------- Back office · P5 · Formations ----------
     'admin-categories-formation'     => 'AdminController@categoriesFormation',
     'admin-categorie-formation-form' => 'AdminController@categorieFormationForm',
     'admin-formations'               => 'AdminController@formations',
