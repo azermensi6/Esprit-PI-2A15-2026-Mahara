@@ -60,6 +60,7 @@ class PayerController extends Controller
 
         // Traiter le formulaire de paiement
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifierCsrf();
 
             $mode = $_POST['mode_paiement'] ?? '';
 

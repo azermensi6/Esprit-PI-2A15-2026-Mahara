@@ -107,14 +107,14 @@
                                             </a>
 
                                             <form method="post"
-                                                  action="index.php?page=admin-paiements"
-                                                  onsubmit="return confirm('Supprimer ce paiement ?');">
+                                                  action="index.php?page=admin-paiements">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
 
                                                 <input type="hidden"
                                                        name="id_paiement"
                                                        value="<?= (int) $p['id_paiement'] ?>">
 
-                                                <button type="submit"
+                                                <button data-confirm="Supprimer ce paiement ?" type="submit"
                                                         name="supprimer"
                                                         class="main-btn danger-btn btn-sm">
                                                     Supprimer

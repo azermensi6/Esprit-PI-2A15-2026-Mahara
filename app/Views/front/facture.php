@@ -190,7 +190,7 @@ $numero = 'MAH-' . str_pad(
 
         <div class="invoice-actions">
             <button type="button" class="btn btn-primary"
-                    onclick="window.print()">
+                    data-print>
                 Télécharger / Imprimer en PDF
             </button>
 

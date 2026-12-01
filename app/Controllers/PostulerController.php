@@ -52,7 +52,8 @@ class PostulerController extends Controller
 
         // Traitement du formulaire.
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $message = trim($_POST['message'] ?? '');
+            $this->verifierCsrf();
+            $message = input($_POST, 'message');   // pas d'erreur fatale si le champ arrive sous forme de tableau
 
             $prix = filter_var(
                 $_POST['prix_propose'] ?? null,
@@ -79,7 +80,7 @@ class PostulerController extends Controller
                     if ($e->getCode() === '23000') {
                         $erreur = 'Tu as déjà postulé à cette mission.';
                     } else {
-                        throw $e;
+                        $erreur = 'Une erreur est survenue, réessaie plus tard.';
                     }
                 }
             }

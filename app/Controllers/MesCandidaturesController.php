@@ -21,6 +21,7 @@ class MesCandidaturesController extends Controller
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST'
             && isset($_POST['retirer'])) {
+            $this->verifierCsrf();
 
             $id = filter_input(INPUT_POST, 'id_candidature', FILTER_VALIDATE_INT);
 

@@ -44,6 +44,7 @@ $montant = (float) ($candidature['prix_propose'] ?? 0);
             <form class="card"
                   action="index.php?page=payer&id_candidature=<?= (int) $candidature['id_candidature'] ?>"
                   method="post">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
 
                 <h3 style="margin-bottom:20px">Mode de paiement</h3>
 

@@ -29,6 +29,7 @@ $isEdit = !empty($paiement['id_paiement']);
             <form class="card-style mb-30"
                   action="index.php?page=admin-paiement-form<?= $isEdit ? '&id=' . (int) $paiement['id_paiement'] : '' ?>"
                   method="post">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
 
                 <?php if (!$isEdit): ?>
                     <div class="input-style">

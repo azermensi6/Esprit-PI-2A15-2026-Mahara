@@ -21,6 +21,7 @@ class CandidaturesRecuesController extends Controller
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST'
             && isset($_POST['changer_statut'])) {
+            $this->verifierCsrf();
 
             $id = filter_input(INPUT_POST, 'id_candidature', FILTER_VALIDATE_INT);
             $statut = $_POST['statut'] ?? '';

@@ -133,6 +133,7 @@ $labelsStatut = [
 
                                 <form method="post"
                                       action="index.php?page=candidatures-recues">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
 
                                     <input type="hidden"
                                            name="id_candidature"
@@ -151,6 +152,7 @@ $labelsStatut = [
 
                                 <form method="post"
                                       action="index.php?page=candidatures-recues">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
 
                                     <input type="hidden"
                                            name="id_candidature"

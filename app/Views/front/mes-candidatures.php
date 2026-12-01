@@ -96,13 +96,14 @@ $labelsStatut = [
                             <td>
                                 <?php if ($c['statut'] === 'en_attente'): ?>
                                     <form method="post"
-                                          action="index.php?page=mes-candidatures"
-                                          onsubmit="return confirm('Retirer cette candidature ?');">
+                                          action="index.php?page=mes-candidatures">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
                                         <input type="hidden"
                                                name="id_candidature"
                                                value="<?= (int) $c['id_candidature'] ?>">
                                         <button type="submit"
                                                 name="retirer"
+                                                data-confirm="Retirer cette candidature ?"
                                                 class="btn btn-outline btn-sm">
                                             Retirer
                                         </button>

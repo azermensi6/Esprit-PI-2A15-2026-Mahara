@@ -58,13 +58,12 @@
     });
   }
 
-  // Formulaires décoratifs (recherche de l'en-tête, newsletter) : pas d'envoi
-  // (remplace l'ancien onsubmit="return false;" bloqué par la Content-Security-Policy)
-  document.querySelectorAll('form[data-no-submit]').forEach(function (form) {
-    form.addEventListener('submit', function (e) { e.preventDefault(); });
+  // 3b. Boutons « Supprimer », « Retirer »… : demander confirmation
+  // Bouton « Imprimer » (facture) : remplace onclick="window.print()" bloqué par la CSP
+  document.querySelectorAll('[data-print]').forEach(function (btn) {
+    btn.addEventListener('click', function () { window.print(); });
   });
 
-  // 3b. Boutons « Supprimer », « Retirer »… : demander confirmation
   document.querySelectorAll('[data-confirm]').forEach(function (btn) {
     btn.addEventListener('click', function (e) {
       if (!window.confirm(btn.getAttribute('data-confirm'))) e.preventDefault();

@@ -12,11 +12,8 @@ class AdminPaiementFormController extends Controller
 
     public function index(): void
     {
-        // Vérifier les droits d'accès
-        if (!isLoggedIn() || currentUser()['role'] !== 'admin') {
-            header('Location: index.php?page=signin');
-            exit;
-        }
+        // Vérifier les droits d'accès (AuthController::requireRole('admin'))
+        $this->requireAdmin();
 
         $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: 0;
 
@@ -31,6 +28,7 @@ class AdminPaiementFormController extends Controller
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifierCsrf();
             $montant = filter_input(
                 INPUT_POST,
                 'montant',
