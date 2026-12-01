@@ -4,7 +4,7 @@
 --  si la base a été importée avant l'ajout de cette colonne.
 -- =====================================================================
 ALTER TABLE offre_emploi
-    ADD COLUMN accessible TINYINT(1) NOT NULL DEFAULT 0 AFTER salaire;
+    ADD COLUMN `accessible` TINYINT(1) NOT NULL DEFAULT 0 AFTER salaire;
 
 -- Exemple : l'offre « Développeur web junior » devient accessible
-UPDATE offre_emploi SET accessible = 1 WHERE titre = 'Développeur web junior';
+UPDATE offre_emploi SET `accessible` = 1 WHERE titre = 'Développeur web junior';

@@ -247,7 +247,7 @@ class OffreController extends Controller
     public function insert(OffreEmploi $o): bool
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO offre_emploi (titre, type_offre, description, ville, salaire, accessible, date_publication, date_limite, id_entreprise)
+            'INSERT INTO offre_emploi (titre, type_offre, description, ville, salaire, `accessible`, date_publication, date_limite, id_entreprise)
              VALUES (:titre, :type, :description, :ville, :salaire, :accessible, CURDATE(), :limite, :entreprise)'
         );
         return $stmt->execute([
@@ -267,7 +267,7 @@ class OffreController extends Controller
         $stmt = $this->db->prepare(
             'UPDATE offre_emploi
              SET titre = :titre, type_offre = :type, description = :description, ville = :ville,
-                 salaire = :salaire, accessible = :accessible, date_limite = :limite, id_entreprise = :entreprise
+                 salaire = :salaire, `accessible` = :accessible, date_limite = :limite, id_entreprise = :entreprise
              WHERE id_offre = :id'
         );
         return $stmt->execute([

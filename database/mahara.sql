@@ -96,7 +96,7 @@ CREATE TABLE offre_emploi (
     description      TEXT,
     ville            VARCHAR(60),
     salaire          DECIMAL(10,2),                  -- par mois, en TND (NULL si non précisé)
-    accessible       TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = poste accessible aux personnes en situation de handicap
+    `accessible`     TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = poste accessible aux personnes en situation de handicap
     date_publication DATE NOT NULL,
     date_limite      DATE,
     id_entreprise    INT NOT NULL,                   -- jointure du module
