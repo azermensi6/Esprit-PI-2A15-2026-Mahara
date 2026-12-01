@@ -26,11 +26,12 @@ return [
     'publier-mission'         => 'PageController@publierMission',
     'mes-missions'            => 'PageController@mesMissions',
 
-    // ---------- P3 : Recrutement ----------
-    'offres'                  => 'PageController@offres',
-    'offre-detail'            => 'PageController@offreDetail',
-    'mon-entreprise'          => 'PageController@monEntreprise',
-    'publier-offre'           => 'PageController@publierOffre',
+    // ---------- P3 · Recrutement ----------
+    'offres'                  => 'OffreController@liste',
+    'offre-detail'            => 'OffreController@detail',
+    'entreprise'              => 'EntrepriseController@fiche',
+    'mon-entreprise'          => 'EntrepriseController@monEntreprise',
+    'publier-offre'           => 'OffreController@formulaire',
 
     // ---------- P4 : Candidatures et paiements ----------
     'postuler'                => 'PostulerController',
@@ -66,9 +67,12 @@ return [
     'admin-missions'          => 'AdminController@missions',
     'admin-mission-form'      => 'AdminController@missionForm',
 
-    // ---------- Back office : P3 ----------
-    'admin-entreprises'       => 'AdminController@entreprises',
-    'admin-entreprise-form'   => 'AdminController@entrepriseForm',
+    // ---------- Back office · P3 ----------
+    'admin-entreprises'       => 'EntrepriseController@liste',
+    'admin-entreprise-form'   => 'EntrepriseController@formulaire',
+    'admin-offres'            => 'OffreController@adminListe',
+    'admin-offre-form'        => 'OffreController@adminFormulaire',
+    'admin-statistiques-recrutement' => 'OffreController@statistiques',
 
     // ---------- Back office : P4 ----------
     'admin-paiements'         => 'AdminPaiementsController',
