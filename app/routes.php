@@ -22,10 +22,13 @@ return [
     'ajouter-realisation'     => 'PageController@ajouterRealisation',
 
     // ---------- P2 · Missions ----------
-    'missions'                => 'PageController@missions',
-    'publier-mission'         => 'PageController@publierMission',
-    'mes-missions'            => 'PageController@mesMissions',
-
+    'missions'                => 'MissionController@index',
+    'publier-mission'         => 'MissionController@publier',
+    'mes-missions'            => 'MissionController@mesMissions',
+    'publier-mission-store'   => 'MissionController@store',
+    'mission-detail'          => 'MissionController@show',
+    'mission-recherche'       => 'MissionController@search',
+    'postuler-mission'        => 'MissionController@postuler',
     // ---------- P3 · Recrutement ----------
     'offres'                  => 'PageController@offres',
     'offre-detail'            => 'PageController@offreDetail',
@@ -35,7 +38,9 @@ return [
     // ---------- P4 · Candidatures et paiements ----------
     'postuler'                => 'PageController@postuler',
     'mes-candidatures'        => 'PageController@mesCandidatures',
-    'candidatures-recues'     => 'PageController@candidaturesRecues',
+    'candidatures-recues'     => 'MissionController@candidaturesRecues',
+    'accepter-candidature' => 'MissionController@accepterCandidature',
+    'refuser-candidature' => 'MissionController@refuserCandidature',
     'payer'                   => 'PageController@payer',
 
     // ---------- P5 · Formations ----------

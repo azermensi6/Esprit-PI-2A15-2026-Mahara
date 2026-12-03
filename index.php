@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-
-=======
 <?php
 /**
  * index.php : point d'entrée unique de Mahara (front controller).
@@ -68,4 +65,3 @@ if (!class_exists($class) || !method_exists($class, $method)) {
 }
 
 (new $class())->$method();
->>>>>>> 11a9998de9b82e15ddd1b87b801c8b3f9deea82d

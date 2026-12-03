@@ -77,7 +77,7 @@ class AuthController extends Controller
         return $_SESSION['csrf_token'];
     }
 
-    public static function verifyCsrfToken(mixed $token): bool
+    public static function verifyCsrfToken($token): bool
     {
         if (!is_string($token) || $token === '' || empty($_SESSION['csrf_token'])) {
             return false;

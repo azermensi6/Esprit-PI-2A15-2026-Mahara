@@ -79,11 +79,10 @@ function input(array $source, string $key, bool $trim = true): string
 }
 
 /** Échappe un texte avant de l'afficher dans le HTML (protection contre les failles XSS) */
-function e(mixed $valeur): string
+function e($valeur): string
 {
     return htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
 }
-
 /** Message affiché une seule fois, après une redirection */
 function setFlash(string $type, string $message): void
 {

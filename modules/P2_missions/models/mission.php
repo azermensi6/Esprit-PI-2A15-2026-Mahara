@@ -1,61 +1,80 @@
 
 <?php
 
-require_once __DIR__ . '/../../../config/database.php';
+namespace App\Models;
 
-class Mission
+class Mission extends Model
 {
-    private $pdo;
-
-    public function __construct($pdo)
+    /**
+     * Afficher toutes les missions avec leur catégorie.
+     */
+    public function getAll(): array
     {
-        $this->pdo = $pdo;
+        $sql = "SELECT m.*, c.nom AS nom_categorie
+                FROM mission m
+                INNER JOIN categorie c
+                    ON m.id_categorie = c.id_categorie
+                ORDER BY m.date_publication DESC";
+
+        return self::db()->query($sql)->fetchAll();
     }
 
-    // Afficher toutes les missions
-    public function getAll()
+    /**
+     * Conserver la méthode déjà présente dans le projet.
+     */
+    public static function allWithCategorie(): array
     {
-        $sql = "SELECT mission.*, categorie.nom AS nom_categorie
-                FROM mission
-                INNER JOIN categorie
-                ON mission.id_categorie = categorie.id_categorie
-                ORDER BY mission.date_publication DESC";
+        $sql = "SELECT m.*, c.nom AS categorie
+                FROM mission m
+                INNER JOIN categorie c
+                    ON m.id_categorie = c.id_categorie
+                ORDER BY m.date_publication DESC";
 
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute();
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return self::db()->query($sql)->fetchAll();
     }
 
-    // Afficher une mission par son identifiant
-    public function getById($id)
+    /**
+     * Afficher une mission par son identifiant.
+     */
+    public function getById(int $id): array|false
     {
-        $sql = "SELECT * FROM mission
-                WHERE id_mission = :id";
+        $sql = "SELECT m.*, c.nom AS nom_categorie
+                FROM mission m
+                INNER JOIN categorie c
+                    ON m.id_categorie = c.id_categorie
+                WHERE m.id_mission = :id";
 
-        $stmt = $this->pdo->prepare($sql);
+        $stmt = self::db()->prepare($sql);
         $stmt->execute(['id' => $id]);
 
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        return $stmt->fetch();
     }
 
-    // Rechercher des missions
-    public function search($keyword)
+    /**
+     * Rechercher des missions par titre ou description.
+     */
+    public function search(string $keyword): array
     {
-        $sql = "SELECT * FROM mission
-                WHERE titre LIKE :keyword
-                OR description LIKE :keyword";
+        $sql = "SELECT m.*, c.nom AS nom_categorie
+                FROM mission m
+                INNER JOIN categorie c
+                    ON m.id_categorie = c.id_categorie
+                WHERE m.titre LIKE :keyword
+                   OR m.description LIKE :keyword
+                ORDER BY m.date_publication DESC";
 
-        $stmt = $this->pdo->prepare($sql);
+        $stmt = self::db()->prepare($sql);
         $stmt->execute([
             'keyword' => '%' . $keyword . '%'
         ]);
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $stmt->fetchAll();
     }
 
-    // Publier une mission
-    public function create($data)
+    /**
+     * Publier une mission.
+     */
+    public function create(array $data): bool
     {
         $sql = "INSERT INTO mission
                 (titre, description, budget, delai_jours,
@@ -64,7 +83,7 @@ class Mission
                 (:titre, :description, :budget, :delai_jours,
                  :ville, :id_categorie, :id_client)";
 
-        $stmt = $this->pdo->prepare($sql);
+        $stmt = self::db()->prepare($sql);
 
         return $stmt->execute([
             'titre' => $data['titre'],
@@ -77,4 +96,3 @@ class Mission
         ]);
     }
 }
-?>

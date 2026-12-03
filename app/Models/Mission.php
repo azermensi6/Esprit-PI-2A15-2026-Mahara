@@ -2,19 +2,101 @@
 
 namespace App\Models;
 
-/**
- * Exemple de modèle (module P2) : la classe Mission et sa jointure avec Categorie.
- * Pas encore utilisé par les pages : servira à l'étape CRUD.
- */
 class Mission extends Model
 {
-    /** Missions avec le nom de leur catégorie (jointure mission -> categorie) */
+    /**
+     * Récupérer toutes les missions avec leur catégorie.
+     */
+    public function getAll(): array
+    {
+        $sql = "SELECT m.*, c.nom AS nom_categorie
+                FROM mission m
+                LEFT JOIN categorie c ON m.id_categorie = c.id_categorie
+                ORDER BY m.date_publication DESC";
+
+        return self::db()->query($sql)->fetchAll();
+    }
+
+    /**
+     * Récupérer une mission par son identifiant.
+     */
+    public function getById(int $id): ?array
+    {
+        $sql = "SELECT m.*, c.nom AS nom_categorie
+                FROM mission m
+                LEFT JOIN categorie c ON m.id_categorie = c.id_categorie
+                WHERE m.id_mission = :id";
+
+        $stmt = self::db()->prepare($sql);
+        $stmt->execute(['id' => $id]);
+
+        $mission = $stmt->fetch();
+
+        return $mission ?: null;
+    }
+
+/**
+ * Rechercher des missions par titre, description ou ville.
+ */
+public function search(string $keyword): array
+{
+    $sql = "SELECT m.*, c.nom AS nom_categorie
+            FROM mission m
+            LEFT JOIN categorie c ON m.id_categorie = c.id_categorie
+            WHERE m.titre LIKE :keyword_titre
+               OR m.description LIKE :keyword_description
+               OR m.ville LIKE :keyword_ville
+            ORDER BY m.date_publication DESC";
+
+    $stmt = self::db()->prepare($sql);
+
+    $motCle = '%' . $keyword . '%';
+
+    $stmt->execute([
+        'keyword_titre' => $motCle,
+        'keyword_description' => $motCle,
+        'keyword_ville' => $motCle
+    ]);
+
+    return $stmt->fetchAll();
+}
+
+
+    /**
+     * Créer une nouvelle mission.
+     */
+    public function create(array $data): bool
+    {
+        $sql = "INSERT INTO mission
+                    (titre, description, budget, delai_jours,
+                     ville, id_categorie, id_client)
+                VALUES
+                    (:titre, :description, :budget, :delai_jours,
+                     :ville, :id_categorie, :id_client)";
+
+        $stmt = self::db()->prepare($sql);
+
+        return $stmt->execute([
+            'titre' => $data['titre'],
+            'description' => $data['description'],
+            'budget' => $data['budget'],
+            'delai_jours' => $data['delai_jours'],
+            'ville' => $data['ville'],
+            'id_categorie' => $data['id_categorie'],
+            'id_client' => $data['id_client']
+        ]);
+    }
+
+    /**
+     * Conserver la méthode existante.
+     */
     public static function allWithCategorie(): array
     {
-        $sql = 'SELECT m.*, c.nom AS categorie
+        $sql = "SELECT m.*, c.nom AS categorie
                 FROM mission m
-                JOIN categorie c ON m.id_categorie = c.id_categorie
-                ORDER BY m.date_publication DESC';
+                LEFT JOIN categorie c ON m.id_categorie = c.id_categorie
+                ORDER BY m.date_publication DESC";
+
         return self::db()->query($sql)->fetchAll();
     }
 }
