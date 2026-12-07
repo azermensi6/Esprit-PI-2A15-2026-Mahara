@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\Entreprise;
 use App\Models\OffreEmploi;
 use DateTime;
 
@@ -74,6 +75,39 @@ class OffreController extends Controller
     /** Métier simple : nombre d'offres par page (front office / back office) */
     public const PAR_PAGE_FRONT = 6;
     public const PAR_PAGE_BACK  = 10;
+
+    /**
+     * Métier avancé : score de qualité d'une offre (back office).
+     * Critères : clé => [libellé, points maximum, conseil si le critère n'est pas rempli]. Total : 100 points.
+     */
+    public const CRITERES_QUALITE = [
+        'description' => ['Description détaillée (300 caractères ou plus)', 25, 'Détailler les missions, le profil recherché et les avantages (300 caractères ou plus).'],
+        'salaire'     => ['Salaire indiqué', 20, 'Indiquer le salaire mensuel : les étudiants comparent les offres avec ce chiffre.'],
+        'ville'       => ['Ville indiquée', 10, 'Préciser la ville du poste : l\'offre apparaîtra aussi sur la carte des offres.'],
+        'titre'       => ['Intitulé précis (2 mots ou plus)', 5, 'Choisir un intitulé précis, par exemple « Développeur web junior ».'],
+        'delai'       => ['Au moins 7 jours pour postuler', 10, 'Repousser la date limite pour laisser aux étudiants le temps de postuler.'],
+        'accessible'  => ['Poste accessible ♿', 10, 'Vérifier si le poste peut s\'ouvrir aux personnes en situation de handicap.'],
+        'logo'        => ['Logo de l\'entreprise', 10, 'Ajouter le logo dans la fiche de l\'entreprise.'],
+        'secteur'     => ['Secteur de l\'entreprise', 5, 'Indiquer le secteur d\'activité de l\'entreprise.'],
+        'site_web'    => ['Site web de l\'entreprise', 5, 'Ajouter le site web de l\'entreprise.'],
+    ];
+
+    /** Description : tous les points à partir de 300 caractères, la moitié à partir de 150 */
+    private const DESCRIPTION_COMPLETE = 300;
+    private const DESCRIPTION_MOYENNE  = 150;
+
+    /** Nombre de jours minimum entre aujourd'hui et la date limite */
+    private const DELAI_MIN_JOURS = 7;
+
+    /** Niveaux de qualité : clé => [libellé, score minimum], du meilleur au moins bon */
+    public const NIVEAUX_QUALITE = [
+        'bonne'   => ['Bonne', 75],
+        'moyenne' => ['À compléter', 50],
+        'faible'  => ['À améliorer', 0],
+    ];
+
+    /** Back office : les tris du site + le tri par qualité (calculé en PHP, pas en SQL) */
+    public const TRIS_ADMIN = self::TRIS + ['qualite' => 'Qualité la plus faible d\'abord'];
 
     /** Partie commune des requêtes : offre + entreprise (JOIN) + recruteur (JOIN) */
     private const SELECT = "SELECT o.*,
@@ -426,6 +460,169 @@ class OffreController extends Controller
     }
 
     // ==============================================================
+    // MÉTIER AVANCÉ : SCORE DE QUALITÉ D'UNE OFFRE (back office)
+    // Une note sur 100 à partir de 9 critères (CRITERES_QUALITE) : l'admin repère les offres
+    // incomplètes et sait quoi demander au recruteur. Rien n'est enregistré en base :
+    // le score est recalculé à chaque affichage, il suit donc toujours l'offre et son entreprise.
+    // ==============================================================
+
+    /**
+     * Calcule le score de qualité d'une offre (l'objet vient de search() / findById() : il contient son entreprise).
+     * @return array{score: int, niveau: string, criteres: array<string, array{libelle: string, points: int, max: int, ok: bool, conseil: string}>}
+     */
+    public static function scoreQualite(OffreEmploi $o): array
+    {
+        $c        = self::CRITERES_QUALITE;
+        $longueur = mb_strlen(trim((string) $o->getDescription()));
+        $mots     = preg_split('/\s+/u', trim($o->getTitre()), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // Jours restants avant la date limite (offre sans date limite : le délai ne pénalise pas)
+        $jours    = $o->getDateLimite() === null
+            ? self::DELAI_MIN_JOURS
+            : (int) floor((strtotime($o->getDateLimite()) - strtotime(date('Y-m-d'))) / 86400);
+
+        $points = [
+            'description' => $longueur >= self::DESCRIPTION_COMPLETE ? $c['description'][1]
+                           : ($longueur >= self::DESCRIPTION_MOYENNE ? intdiv($c['description'][1], 2) : 0),
+            'salaire'     => $o->getSalaire() !== null ? $c['salaire'][1] : 0,
+            'ville'       => (string) $o->getVille() !== '' ? $c['ville'][1] : 0,
+            'titre'       => count($mots) >= 2 ? $c['titre'][1] : 0,
+            'delai'       => $jours >= self::DELAI_MIN_JOURS ? $c['delai'][1] : 0,
+            'accessible'  => $o->isAccessible() ? $c['accessible'][1] : 0,
+            'logo'        => $o->getEntrepriseLogo() !== null ? $c['logo'][1] : 0,
+            'secteur'     => (string) $o->getEntrepriseSecteur() !== '' ? $c['secteur'][1] : 0,
+            'site_web'    => (string) $o->getEntrepriseSiteWeb() !== '' ? $c['site_web'][1] : 0,
+        ];
+
+        $criteres = [];
+        foreach ($c as $cle => [$libelle, $max, $conseil]) {
+            $criteres[$cle] = [
+                'libelle' => $libelle,
+                'points'  => $points[$cle],
+                'max'     => $max,
+                'ok'      => $points[$cle] === $max,
+                'conseil' => $conseil,
+            ];
+        }
+        $score = array_sum($points);
+        return ['score' => $score, 'niveau' => self::niveauQualite($score), 'criteres' => $criteres];
+    }
+
+    /**
+     * Règles du score, envoyées au JavaScript du formulaire « Publier une offre » (qualite-offre.js) :
+     * le recruteur voit son score et les conseils pendant qu'il écrit. Même calcul que scoreQualite().
+     * Les critères de l'entreprise (logo, secteur, site web) viennent de sa fiche, déjà enregistrée.
+     */
+    public static function reglesQualite(Entreprise $e): array
+    {
+        return [
+            'criteres'            => array_map(fn(array $c) => ['libelle' => $c[0], 'max' => $c[1], 'conseil' => $c[2]],
+                                               self::CRITERES_QUALITE),
+            'niveaux'             => array_map(fn(array $n) => ['libelle' => $n[0], 'minimum' => $n[1]], self::NIVEAUX_QUALITE),
+            'descriptionComplete' => self::DESCRIPTION_COMPLETE,
+            'descriptionMoyenne'  => self::DESCRIPTION_MOYENNE,
+            'delaiMin'            => self::DELAI_MIN_JOURS,
+            'entreprise'          => [
+                'logo'     => $e->getLogo() !== null,
+                'secteur'  => (string) $e->getSecteur() !== '',
+                'site_web' => (string) $e->getSiteWeb() !== '',
+            ],
+        ];
+    }
+
+    /** 'bonne' (75 et plus), 'moyenne' (50 à 74) ou 'faible' (moins de 50) */
+    public static function niveauQualite(int $score): string
+    {
+        foreach (self::NIVEAUX_QUALITE as $niveau => [, $minimum]) {
+            if ($score >= $minimum) {
+                return $niveau;
+            }
+        }
+        return 'faible';
+    }
+
+    /**
+     * Nombre d'offres par niveau de qualité : ['bonne' => 3, 'moyenne' => 1, 'faible' => 2]
+     * @param OffreEmploi[] $offres
+     */
+    public static function compterParQualite(array $offres): array
+    {
+        $total = array_fill_keys(array_keys(self::NIVEAUX_QUALITE), 0);
+        foreach ($offres as $o) {
+            $total[self::scoreQualite($o)['niveau']]++;
+        }
+        return $total;
+    }
+
+    // ==============================================================
+    // MÉTIER AVANCÉ : EXPORT EXCEL (back office)
+    // Les listes admin (offres, entreprises) s'exportent avec les filtres et le tri en cours,
+    // toutes les pages d'un coup : fichier CSV séparé par « ; » qu'Excel ouvre directement.
+    // ==============================================================
+
+    /**
+     * Envoie un fichier CSV pour Excel puis arrête le script (aucun HTML n'est affiché).
+     * @param string[] $entetes noms des colonnes
+     * @param array[]  $lignes  une ligne = un tableau de valeurs, dans l'ordre des colonnes
+     */
+    public static function envoyerExcel(string $nomFichier, array $entetes, array $lignes): never
+    {
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $nomFichier . '"');
+        header('Cache-Control: no-store');                       // données d'administration : pas de copie en cache
+
+        $sortie = fopen('php://output', 'w');
+        fwrite($sortie, "\xEF\xBB\xBF");                         // BOM UTF-8 : Excel affiche bien les accents
+        fputcsv($sortie, $entetes, ';', '"', '');                // « ; » : séparateur d'Excel en français
+        foreach ($lignes as $ligne) {
+            fputcsv($sortie, array_map(self::celluleExcel(...), $ligne), ';', '"', '');
+        }
+        fclose($sortie);
+        exit;
+    }
+
+    /**
+     * Sécurité (injection de formule) : un texte saisi qui commence par = + - @ serait exécuté
+     * comme une formule par Excel ; une apostrophe devant le fait lire comme du simple texte.
+     */
+    private static function celluleExcel(mixed $valeur): string
+    {
+        $texte = (string) ($valeur ?? '');
+        return preg_match('/^[=+\-@\t\r]/', $texte) ? "'" . $texte : $texte;
+    }
+
+    /**
+     * Export Excel des offres affichées dans la liste admin (avec leur score de qualité).
+     * @param OffreEmploi[] $offres
+     * @param array $qualites [id de l'offre => score de qualité]
+     */
+    private function exporterExcel(array $offres, array $qualites): never
+    {
+        $lignes = [];
+        foreach ($offres as $o) {
+            $q = $qualites[$o->getId()];
+            $lignes[] = [
+                $o->getId(),
+                $o->getTitre(),
+                self::TYPES[$o->getTypeOffre()] ?? $o->getTypeOffre(),
+                $o->getEntreprise(),
+                EntrepriseController::STATUTS[$o->getEntrepriseStatut()] ?? $o->getEntrepriseStatut(),
+                $o->getVille(),
+                $o->getSalaire() !== null ? number_format($o->getSalaire(), 2, ',', '') : 'À négocier',
+                $o->isAccessible() ? 'Oui' : 'Non',
+                dateFr($o->getDatePublication()),
+                dateFr($o->getDateLimite()),
+                $o->estExpiree() ? 'Expirée' : 'Active',
+                $q['score'],
+                self::NIVEAUX_QUALITE[$q['niveau']][0],
+            ];
+        }
+        self::envoyerExcel('offres-emploi-' . date('Y-m-d') . '.csv', [
+            'N°', 'Intitulé', 'Type', 'Entreprise', 'Statut de l\'entreprise', 'Ville', 'Salaire (TND / mois)',
+            'Poste accessible', 'Publiée le', 'Date limite', 'État', 'Score de qualité (/100)', 'Qualité',
+        ], $lignes);
+    }
+
+    // ==============================================================
     // FRONT OFFICE : index.php?page=offres
     // ==============================================================
 
@@ -562,6 +759,7 @@ class OffreController extends Controller
             'statuts'    => EntrepriseController::STATUTS,
             'minDate'    => $offre?->getDatePublication() ?? date('Y-m-d'),
             'maxDate'    => self::dateMax($offre?->getDatePublication() ?? ''),
+            'qualite'    => self::reglesQualite($entreprise),        // métier avancé : score en direct pour le recruteur
         ]);
     }
 
@@ -580,7 +778,8 @@ class OffreController extends Controller
             'type'       => input($_GET, 'type'),
             'entreprise' => input($_GET, 'entreprise'),
             'accessible' => input($_GET, 'accessible') === '1' ? '1' : '',
-            'tri'        => isset(self::TRIS[input($_GET, 'tri')]) ? input($_GET, 'tri') : 'recent',
+            'qualite'    => isset(self::NIVEAUX_QUALITE[input($_GET, 'qualite')]) ? input($_GET, 'qualite') : '',
+            'tri'        => isset(self::TRIS_ADMIN[input($_GET, 'tri')]) ? input($_GET, 'tri') : 'recent',
         ];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -596,18 +795,41 @@ class OffreController extends Controller
             $this->redirect('admin-offres', array_filter($filtres));
         }
 
+        // Le tri « qualite » n'existe pas en SQL : search() garde alors l'ordre « plus récentes »
+        $offres = $this->search($filtres['q'], $filtres['type'], '', (int) $filtres['entreprise'], false,
+                                $filtres['accessible'] === '1', $filtres['tri']);
+
+        // Métier avancé : score de qualité de chaque offre ([id de l'offre => score])
+        $qualites = [];
+        foreach ($offres as $o) {
+            $qualites[$o->getId()] = self::scoreQualite($o);
+        }
+        if ($filtres['qualite'] !== '') {
+            $offres = array_values(array_filter($offres,
+                fn(OffreEmploi $o) => $qualites[$o->getId()]['niveau'] === $filtres['qualite']));
+        }
+        if ($filtres['tri'] === 'qualite') {
+            usort($offres, fn(OffreEmploi $a, OffreEmploi $b) =>
+                $qualites[$a->getId()]['score'] <=> $qualites[$b->getId()]['score']);
+        }
+
+        // Métier avancé : export Excel de la liste filtrée (index.php?page=admin-offres&...&export=excel)
+        if (input($_GET, 'export') === 'excel') {
+            $this->exporterExcel($offres, $qualites);
+        }
+
         $this->render('offres', [
-            'pagination'  => self::paginer(
-                $this->search($filtres['q'], $filtres['type'], '', (int) $filtres['entreprise'], false,
-                              $filtres['accessible'] === '1', $filtres['tri']),
-                (int) input($_GET, 'p'), self::PAR_PAGE_BACK),
-            'tris'        => self::TRIS,
-            'stats'       => $this->countParType(),
-            'entreprises' => (new EntrepriseController())->findAll(),
-            'filtres'     => $filtres,
-            'types'       => self::TYPES,
-            'statuts'     => EntrepriseController::STATUTS,
-            'flash'       => takeFlash(),
+            'pagination'     => self::paginer($offres, (int) input($_GET, 'p'), self::PAR_PAGE_BACK),
+            'qualites'       => $qualites,
+            'parQualite'     => self::compterParQualite($this->search()),   // toutes les offres, comme les compteurs par type
+            'niveauxQualite' => self::NIVEAUX_QUALITE,
+            'tris'           => self::TRIS_ADMIN,
+            'stats'          => $this->countParType(),
+            'entreprises'    => (new EntrepriseController())->findAll(),
+            'filtres'        => $filtres,
+            'types'          => self::TYPES,
+            'statuts'        => EntrepriseController::STATUTS,
+            'flash'          => takeFlash(),
         ]);
     }
 
@@ -666,15 +888,17 @@ class OffreController extends Controller
         }
 
         $this->render('offre-form', [
-            'id'          => $id,
-            'offre'       => $offre,
-            'old'         => $old,
-            'errors'      => $errors,
-            'types'       => self::TYPES,
-            'entreprises' => $entreprises,
-            'statuts'     => EntrepriseController::STATUTS,
-            'minDate'     => $offre?->getDatePublication() ?? date('Y-m-d'),
-            'maxDate'     => self::dateMax($offre?->getDatePublication() ?? ''),
+            'id'             => $id,
+            'offre'          => $offre,
+            'qualite'        => $offre !== null ? self::scoreQualite($offre) : null,   // métier avancé : offre enregistrée
+            'niveauxQualite' => self::NIVEAUX_QUALITE,
+            'old'            => $old,
+            'errors'         => $errors,
+            'types'          => self::TYPES,
+            'entreprises'    => $entreprises,
+            'statuts'        => EntrepriseController::STATUTS,
+            'minDate'        => $offre?->getDatePublication() ?? date('Y-m-d'),
+            'maxDate'        => self::dateMax($offre?->getDatePublication() ?? ''),
         ]);
     }
 
@@ -809,6 +1033,20 @@ class OffreController extends Controller
             $joursRestants[$o->getId()] = (int) ((strtotime($o->getDateLimite()) - strtotime($aujourdhui)) / 86400);
         }
 
+        // ---------- Métier avancé : qualité des offres actives (score moyen + répartition par niveau) ----------
+        $scores = array_map(fn(OffreEmploi $o) => self::scoreQualite($o)['score'], $actives);
+        $parQualite = self::compterParQualite($actives);
+        $maxQualite = max(1, ...array_values($parQualite));
+        $barresQualite = [];
+        foreach (self::NIVEAUX_QUALITE as $niveau => [$libelle]) {
+            $barresQualite[] = ['niveau' => $niveau, 'nom' => $libelle, 'nb' => $parQualite[$niveau],
+                                'largeur' => (int) round($parQualite[$niveau] * 100 / $maxQualite)];
+        }
+        $qualite = [
+            'moyenne' => $scores !== [] ? (int) round(array_sum($scores) / count($scores)) : null,
+            'barres'  => $barresQualite,
+        ];
+
         $this->render('statistiques-recrutement', [
             'chiffres'       => $chiffres,
             'parMois'        => $parMois,
@@ -818,6 +1056,7 @@ class OffreController extends Controller
             'enAttente'      => $entreprises->search('', 'en_attente'),
             'expirent'       => $expirent,
             'joursRestants'  => $joursRestants,
+            'qualite'        => $qualite,
             'types'          => self::TYPES,
             'periode'        => $periode,
             'periodes'       => self::PERIODES,

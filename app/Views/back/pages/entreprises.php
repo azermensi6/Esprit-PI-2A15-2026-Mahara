@@ -3,12 +3,14 @@
  * Vue : liste des entreprises (back office, module P3).
  * Reçoit : $pagination (items Entreprise[], page, pages, total), $stats, $filtres, $statuts, $tris, $flash, $csrfToken
  * Métiers simples : recherche, filtre par statut, tri, pagination (comme la liste des offres)
+ * Métier avancé : export Excel de la liste filtrée (bouton « Exporter »)
  */
 $entreprises = $pagination['items'];
 $actifs    = array_filter($filtres, fn($v, $k) => $v !== '' && !($k === 'tri' && $v === 'statut'), ARRAY_FILTER_USE_BOTH);
 $urlPage   = fn(int $n) => 'index.php?' . http_build_query(['page' => 'admin-entreprises'] + $actifs + ['p' => $n]);
 $badges    = ['en_attente' => 'warning-btn', 'verifiee' => 'success-btn', 'refusee' => 'danger-btn'];
 $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-entreprises'] + $actifs + ['p' => $pagination['page']]);
+$urlExport = 'index.php?' . http_build_query(['page' => 'admin-entreprises'] + $actifs + ['export' => 'excel']);
 ?>
       <!-- ========== section start ========== -->
       <section class="section">
@@ -28,7 +30,9 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-entreprises'] + $
             <a href="index.php?page=admin-entreprises" class="main-btn primary-btn btn-sm">Entreprises</a>
             <a href="index.php?page=admin-offres" class="main-btn light-btn btn-sm">Offres d'emploi</a>
             <a href="index.php?page=admin-statistiques-recrutement" class="main-btn light-btn btn-sm">Statistiques</a>
-            <a href="index.php?page=admin-entreprise-form" class="main-btn orange-btn btn-sm" style="margin-left:auto">+ Ajouter une entreprise</a>
+            <!-- Métier avancé : export Excel (toutes les entreprises de la recherche, pas seulement cette page) -->
+            <a href="<?= e($urlExport) ?>" class="main-btn light-btn btn-sm" style="margin-left:auto" title="Télécharger la liste filtrée pour Excel"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter Excel (<?= (int) $pagination['total'] ?>)</a>
+            <a href="index.php?page=admin-entreprise-form" class="main-btn orange-btn btn-sm">+ Ajouter une entreprise</a>
           </div>
 
           <?php if (!empty($flash)): ?>

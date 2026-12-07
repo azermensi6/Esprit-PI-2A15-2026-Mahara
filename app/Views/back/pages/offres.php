@@ -2,14 +2,25 @@
 /**
  * Vue : liste des offres d'emploi (back office, module P3).
  * Reçoit : $pagination (items OffreEmploi[], page, pages, total), $stats, $entreprises (Entreprise[]), $filtres, $types, $tris,
- *          $statuts, $flash, $csrfToken
+ *          $statuts, $flash, $csrfToken,
+ *          $qualites ([id de l'offre => score de qualité]), $parQualite ([niveau => nombre]), $niveauxQualite
  * Métiers simples : recherche, filtres, tri, pagination
+ * Métier avancé : score de qualité de chaque offre (étiquette sous l'intitulé, compteurs, filtre et tri)
+ * Métier avancé : export Excel de la liste filtrée (bouton « Exporter »)
  */
 $offres  = $pagination['items'];
 $actifs  = array_filter($filtres, fn($v, $k) => $v !== '' && !($k === 'tri' && $v === 'recent'), ARRAY_FILTER_USE_BOTH);
 $urlPage = fn(int $n) => 'index.php?' . http_build_query(['page' => 'admin-offres'] + $actifs + ['p' => $n]);
 $badges    = ['en_attente' => 'warning-btn', 'verifiee' => 'success-btn', 'refusee' => 'danger-btn'];
 $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-offres'] + $actifs + ['p' => $pagination['page']]);
+$urlExport = 'index.php?' . http_build_query(['page' => 'admin-offres'] + $actifs + ['export' => 'excel']);
+// Plage de points de chaque niveau : ['bonne' => '75–100', 'moyenne' => '50–74', 'faible' => '0–49']
+$plages  = [];
+$plafond = 100;
+foreach ($niveauxQualite as $niveau => [, $minimum]) {
+    $plages[$niveau] = $minimum . '–' . $plafond;
+    $plafond = $minimum - 1;
+}
 ?>
       <!-- ========== section start ========== -->
       <section class="section">
@@ -29,7 +40,9 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-offres'] + $actif
             <a href="index.php?page=admin-entreprises" class="main-btn light-btn btn-sm">Entreprises</a>
             <a href="index.php?page=admin-offres" class="main-btn primary-btn btn-sm">Offres d'emploi</a>
             <a href="index.php?page=admin-statistiques-recrutement" class="main-btn light-btn btn-sm">Statistiques</a>
-            <a href="index.php?page=admin-offre-form" class="main-btn orange-btn btn-sm" style="margin-left:auto">+ Ajouter une offre</a>
+            <!-- Métier avancé : export Excel (toutes les offres de la recherche, pas seulement cette page) -->
+            <a href="<?= e($urlExport) ?>" class="main-btn light-btn btn-sm" style="margin-left:auto" title="Télécharger la liste filtrée pour Excel"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporter Excel (<?= (int) $pagination['total'] ?>)</a>
+            <a href="index.php?page=admin-offre-form" class="main-btn orange-btn btn-sm">+ Ajouter une offre</a>
           </div>
 
           <?php if (!empty($flash)): ?>
@@ -43,6 +56,12 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-offres'] + $actif
             <?php foreach ($types as $type => $libelle): ?>
               <a href="index.php?page=admin-offres&amp;type=<?= e($type) ?>" class="card-style" style="padding:14px 20px;min-width:150px;text-decoration:none">
                 <small class="text-muted"><?= e($libelle) ?></small><br><strong style="font-size:22px"><?= (int) $stats[$type] ?></strong>
+              </a>
+            <?php endforeach; ?>
+            <!-- Métier avancé : nombre d'offres par niveau de qualité (un clic filtre la liste) -->
+            <?php foreach ($niveauxQualite as $niveau => [$libelle]): ?>
+              <a href="index.php?page=admin-offres&amp;qualite=<?= e($niveau) ?>" class="card-style qualite-compteur" style="padding:14px 20px;min-width:150px;text-decoration:none"<?= $filtres['qualite'] === $niveau ? ' aria-current="true"' : '' ?>>
+                <small class="text-muted">Qualité : <?= e($libelle) ?></small><br><strong style="font-size:22px"><?= (int) $parQualite[$niveau] ?></strong> <span class="qualite-pill qualite-<?= e($niveau) ?>" style="font-size:11px;padding:2px 8px"><?= $plages[$niveau] ?></span>
               </a>
             <?php endforeach; ?>
           </div>
@@ -74,6 +93,13 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-offres'] + $actif
                       <option value="<?= e($valeur) ?>"<?= $filtres['tri'] === $valeur ? ' selected' : '' ?>>Tri : <?= e($libelle) ?></option>
                     <?php endforeach; ?>
                   </select>
+                  <label for="f-qualite" style="position:absolute;left:-9999px">Qualité</label>
+                  <select id="f-qualite" name="qualite" class="form-control js-autosubmit" style="width:auto">
+                    <option value="">Toutes les qualités</option>
+                    <?php foreach ($niveauxQualite as $niveau => [$libelle]): ?>
+                      <option value="<?= e($niveau) ?>"<?= $filtres['qualite'] === $niveau ? ' selected' : '' ?>>Qualité : <?= e($libelle) ?> (<?= $plages[$niveau] ?>)</option>
+                    <?php endforeach; ?>
+                  </select>
                   <label style="display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px;cursor:pointer"><input type="checkbox" name="accessible" value="1" class="js-autosubmit"<?= $filtres['accessible'] === '1' ? ' checked' : '' ?>> &#9855; Accessibles</label>
                   <button type="submit" class="main-btn light-btn btn-sm">Rechercher</button>
                   <?php if ($actifs !== []): ?><a href="index.php?page=admin-offres" class="main-btn light-btn btn-sm">Effacer</a><?php endif; ?>
@@ -88,10 +114,16 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-offres'] + $actif
                     <?php if ($offres === []): ?>
                       <tr><td colspan="8" class="text-muted">Aucune offre ne correspond à la recherche.</td></tr>
                     <?php endif; ?>
-                    <?php foreach ($offres as $o): /** @var App\Models\OffreEmploi $o */ $id = $o->getId(); ?>
+                    <?php foreach ($offres as $o): /** @var App\Models\OffreEmploi $o */
+                        $id = $o->getId();
+                        $q  = $qualites[$id];
+                        $manquants = array_column(array_filter($q['criteres'], fn($c) => !$c['ok']), 'libelle'); ?>
                     <tr>
                       <td class="text-muted"><?= $id ?></td>
-                      <td class="min-width"><strong><?= e($o->getTitre()) ?></strong><?= $o->isAccessible() ? ' <span title="Poste accessible">&#9855;</span>' : '' ?><br><small class="text-muted"><?= e($o->getVille() ?? '—') ?></small></td>
+                      <td class="min-width"><strong><?= e($o->getTitre()) ?></strong><?= $o->isAccessible() ? ' <span title="Poste accessible">&#9855;</span>' : '' ?><br><small class="text-muted"><?= e($o->getVille() ?? '—') ?></small>
+                        <!-- Métier avancé : score de qualité (détail des critères dans le formulaire de l'offre) -->
+                        <br><a href="index.php?page=admin-offre-form&amp;id=<?= $id ?>#qualite" class="qualite-pill qualite-<?= e($q['niveau']) ?> qualite-pastille" title="<?= e($niveauxQualite[$q['niveau']][0] . ($manquants !== [] ? ' · à compléter : ' . implode(', ', $manquants) : ' · tous les critères sont remplis')) ?>">Qualité <?= $q['score'] ?> / 100<span class="visually-hidden"> : <?= e($niveauxQualite[$q['niveau']][0]) ?></span></a>
+                      </td>
                       <td class="min-width"><?= e($o->getEntreprise()) ?><br><span class="status-btn <?= $badges[$o->getEntrepriseStatut()] ?? '' ?>" style="font-size:11px;padding:2px 8px"><?= e($statuts[$o->getEntrepriseStatut()] ?? $o->getEntrepriseStatut()) ?></span></td>
                       <td><?= e($types[$o->getTypeOffre()] ?? $o->getTypeOffre()) ?></td>
                       <td class="nowrap"><?= e($o->getSalaireTexte()) ?></td>

@@ -1,7 +1,8 @@
 <?php
 /**
  * Vue : l'entreprise du recruteur connecté et ses offres (front office, module P3).
- * Reçoit : $entreprise (?Entreprise), $offres (OffreEmploi[]), $old, $errors, $statuts, $types, $flash, $csrfToken
+ * Reçoit : $entreprise (?Entreprise), $offres (OffreEmploi[]), $etapes (EntrepriseController::etapesRecruteur),
+ *          $old, $errors, $statuts, $types, $flash, $csrfToken
  * Validation JavaScript : assets/js/validation.js (formulaire #form-entreprise).
  */
 $pageTitle   = 'Mahara | Mon entreprise';
@@ -63,6 +64,20 @@ $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color
             <?php if (!empty($flash)): ?>
                 <p role="alert" style="max-width:820px;margin:0 auto 20px;border-radius:10px;padding:10px 14px;font-weight:600;<?= $flash['type'] === 'success' ? 'background:#e7f6ec;color:#1e7a43' : 'background:#fdecec;color:#a61b1b' ?>"><?= e($flash['message']) ?></p>
             <?php endif; ?>
+
+            <!-- Les étapes du recruteur : où il en est, et les règles à connaître -->
+            <div class="card form-card etapes-recruteur" style="margin-bottom:28px">
+                <h3 class="visually-hidden">Tes étapes</h3>
+                <ol class="etapes-liste">
+<?php foreach ($etapes as $n => $etape): ?>
+                    <li class="etape etape-<?= e($etape['etat']) ?>"<?= $etape['etat'] === 'en_cours' || $etape['etat'] === 'bloquee' ? ' aria-current="step"' : '' ?>>
+                        <span class="etape-pastille" aria-hidden="true"><?= $etape['etat'] === 'faite' ? '&#10003;' : ($etape['etat'] === 'bloquee' ? '!' : $n + 1) ?></span>
+                        <span class="etape-texte"><strong><?= e($etape['titre']) ?></strong><small><?= e($etape['texte']) ?></small></span>
+                    </li>
+<?php endforeach; ?>
+                </ol>
+                <p class="etapes-regles">Bon à savoir : <?= App\Controllers\OffreController::MAX_OFFRES_ACTIVES ?> offres actives au maximum · une offre reste en ligne <?= App\Controllers\OffreController::DUREE_MAX_JOURS ?> jours au maximum · changer le nom d'une entreprise vérifiée la renvoie en vérification.</p>
+            </div>
 
             <form id="form-entreprise" class="card form-card" action="index.php?page=mon-entreprise" method="post" enctype="multipart/form-data" novalidate style="margin-bottom:28px">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">

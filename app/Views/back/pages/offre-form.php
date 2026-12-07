@@ -1,7 +1,8 @@
 <?php
 /**
  * Vue : ajouter / modifier une offre d'emploi (back office, module P3).
- * Reçoit : $id, $offre (?OffreEmploi), $old, $errors, $types, $entreprises (Entreprise[]), $statuts, $minDate, $maxDate, $csrfToken
+ * Reçoit : $id, $offre (?OffreEmploi), $old, $errors, $types, $entreprises (Entreprise[]), $statuts, $minDate, $maxDate, $csrfToken,
+ *          $qualite (score de qualité de l'offre enregistrée, null pour une nouvelle offre), $niveauxQualite
  * Validation JavaScript : assets/js/validation.js (formulaire #form-offre).
  */
 $err = fn(string $champ) => '<small class="field-error" data-erreur="' . $champ . '" style="color:#d62828">'
@@ -21,6 +22,32 @@ $titre  = $id > 0 ? 'Modifier une offre' : 'Ajouter une offre';
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item"><a href="index.php?page=admin-offres">Offres d'emploi</a></li><li class="breadcrumb-item active" aria-current="page"><?= $titre ?></li></ol></nav>
             </div>
           </div>
+
+          <?php if ($qualite !== null): ?>
+          <!-- Métier avancé : score de qualité de l'offre (calculé par OffreController::scoreQualite) -->
+          <div id="qualite" class="card-style mb-30 qualite-offre">
+            <div class="card-head">
+              <h3>Score de qualité</h3>
+              <span class="qualite-pill qualite-<?= e($qualite['niveau']) ?>"><?= $qualite['score'] ?> / 100 · <?= e($niveauxQualite[$qualite['niveau']][0]) ?></span>
+            </div>
+            <div class="qualite-jauge" role="img" aria-label="Score de qualité : <?= $qualite['score'] ?> sur 100">
+              <div class="qualite-jauge-remplie qualite-<?= e($qualite['niveau']) ?>" style="width:<?= $qualite['score'] ?>%"></div>
+            </div>
+            <ul class="qualite-criteres">
+              <?php foreach ($qualite['criteres'] as $c): ?>
+                <li class="<?= $c['ok'] ? 'ok' : 'ko' ?>">
+                  <span class="qualite-symbole" aria-hidden="true"><?= $c['ok'] ? '&#10003;' : '&#10007;' ?></span>
+                  <span>
+                    <strong><?= e($c['libelle']) ?></strong><span class="visually-hidden"><?= $c['ok'] ? ' : rempli' : ' : à compléter' ?></span>
+                    <?php if (!$c['ok']): ?><small><?= e($c['conseil']) ?></small><?php endif; ?>
+                  </span>
+                  <span class="qualite-points"><?= $c['points'] ?> / <?= $c['max'] ?></span>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+            <p class="text-muted" style="margin:14px 0 0;font-size:13px;font-weight:600">Calculé sur l'offre enregistrée et sur la fiche de son entreprise : il se met à jour après « Enregistrer ».</p>
+          </div>
+          <?php endif; ?>
 
           <div class="form-elements-wrapper">
             <form id="form-offre" class="card-style mb-30" action="<?= e($action) ?>" method="post" data-min-date="<?= e($minDate) ?>" data-max-date="<?= e($maxDate) ?>" novalidate>

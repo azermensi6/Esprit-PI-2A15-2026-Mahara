@@ -3,12 +3,14 @@
  * Vue : dashboard statistiques du module P3 · Recrutement (back office).
  * Reçoit (déjà calculé par OffreController::statistiques()) :
  *   $chiffres, $parMois, $topEntreprises, $topVilles, $barresStatut, $enAttente (Entreprise[]),
- *   $expirent (OffreEmploi[]), $joursRestants, $types, $periode, $periodes, $niveaux, $csrfToken
+ *   $expirent (OffreEmploi[]), $joursRestants, $qualite (score moyen + barres par niveau), $types, $periode, $periodes,
+ *   $niveaux, $csrfToken
  * Graphiques en HTML/CSS uniquement : aucun script externe (respect de la Content-Security-Policy).
  */
 $couleursStatut = ['en_attente' => 'var(--orange)', 'verifiee' => '#2e9e5b', 'refusee' => '#d62828'];
 $couleursNiveau = ['fort' => '#2EAD6B', 'moyen' => '#F3852C', 'faible' => '#F6C935'];   // mêmes couleurs que la carte des offres
 $pa = $chiffres['part_accessibles'];
+$couleursQualite = ['bonne' => '#2EAD6B', 'moyenne' => '#F3852C', 'faible' => '#D62828'];   // score de qualité des offres
 ?>
       <!-- ========== section start ========== -->
       <section class="section">
@@ -94,6 +96,21 @@ $pa = $chiffres['part_accessibles'];
                 </div>
               </div>
               <p class="text-muted" style="margin-top:14px;font-size:13px;font-weight:600">Offres ouvertes aux personnes en situation de handicap.</p>
+            </div>
+
+            <!-- ---------- Métier avancé : qualité des offres actives (score sur 100) ---------- -->
+            <div class="card-style">
+              <div class="card-head"><h3>Qualité des offres</h3><a href="index.php?page=admin-offres&amp;tri=qualite">Voir</a></div>
+              <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:14px">
+                <strong style="font-family:var(--font-title);font-size:36px;line-height:1"><?= $qualite['moyenne'] ?? '—' ?></strong>
+                <span class="text-muted" style="font-weight:700">/ 100 en moyenne</span>
+              </div>
+              <div class="bars">
+                <?php foreach ($qualite['barres'] as $b): ?>
+                  <div class="bar-row"><span><a href="index.php?page=admin-offres&amp;qualite=<?= e($b['niveau']) ?>" style="color:inherit"><?= e($b['nom']) ?></a></span><div class="bar-track"><div class="bar-fill" style="width:<?= $b['largeur'] ?>%;background:<?= $couleursQualite[$b['niveau']] ?>"></div></div><span class="num"><?= $b['nb'] ?></span></div>
+                <?php endforeach; ?>
+              </div>
+              <p class="text-muted" style="margin-top:14px;font-size:13px;font-weight:600">Offres actives notées sur 9 critères : description, salaire, ville, délai, accessibilité, fiche de l'entreprise…</p>
             </div>
 
             <!-- ---------- Top entreprises ---------- -->
