@@ -114,7 +114,54 @@
                     : reponse.length > 2000 ? 'La réponse ne doit pas dépasser 2000 caractères.' : '');
   });
 
-  /* ---------- Compteur de caractères (description d'une réclamation) ---------- */
+  /* ---------- Entreprise (front office « Mon entreprise » et back office) ---------- */
+  var VILLE = /^\p{L}[\p{L} '-]{1,59}$/u;   // 2 à 60 lettres
+  var URL   = /^https?:\/\/[^\s.]+\.[^\s]+$/i;
+
+  valider('form-entreprise', function (val, brut, erreur, form) {
+    erreur('nom', longueur(val('nom'), 2, 100) ? '' : 'Le nom doit contenir entre 2 et 100 caractères.');
+    var secteur = val('secteur');
+    erreur('secteur', secteur === '' || longueur(secteur, 2, 60) ? '' : 'Le secteur doit contenir entre 2 et 60 caractères.');
+    var ville = val('ville');
+    erreur('ville', ville === '' || VILLE.test(ville) ? '' : 'La ville doit contenir entre 2 et 60 lettres.');
+    var site = val('site_web');
+    erreur('site_web', site === '' || (URL.test(site) && site.length <= 255) ? '' : 'Le site web doit être une adresse valide commençant par http:// ou https://');
+    if (form.elements.id_recruteur) {
+      erreur('id_recruteur', val('id_recruteur') !== '' ? '' : 'Choisissez un recruteur.');
+    }
+    // Logo (facultatif) : PNG, JPG ou WEBP, 2 Mo maximum — vérifié aussi en PHP
+    var logo = form.elements.logo && form.elements.logo.files ? form.elements.logo.files[0] : null;
+    if (form.elements.logo) {
+      var max = Number(form.elements.logo.dataset.tailleMax || 2097152);
+      erreur('logo', !logo ? ''
+        : !/^image\/(png|jpeg|webp)$/.test(logo.type) ? 'Le logo doit être une image PNG, JPG ou WEBP.'
+        : logo.size > max ? 'Le logo ne doit pas dépasser 2 Mo.'
+        : '');
+    }
+  });
+
+  /* ---------- Offre d'emploi (front office « Publier une offre » et back office) ---------- */
+  valider('form-offre', function (val, brut, erreur, form) {
+    erreur('titre', longueur(val('titre'), 5, 120) ? '' : 'L\'intitulé doit contenir entre 5 et 120 caractères.');
+    erreur('type_offre', val('type_offre') !== '' ? '' : 'Choisissez le type d\'offre.');
+    if (form.elements.id_entreprise) {
+      erreur('id_entreprise', val('id_entreprise') !== '' ? '' : 'Choisissez l\'entreprise qui propose l\'offre.');
+    }
+    var ville = val('ville');
+    erreur('ville', ville === '' || VILLE.test(ville) ? '' : 'La ville doit contenir entre 2 et 60 lettres.');
+    var salaire = val('salaire');
+    erreur('salaire', salaire === '' || (!isNaN(salaire) && Number(salaire) >= 0 && Number(salaire) <= 50000) ? '' : 'Le salaire doit être un nombre entre 0 et 50000 TND (vide si à négocier).');
+    // Règle métier : date limite obligatoire, au maximum 90 jours après la publication
+    var limite = val('date_limite'), min = form.dataset.minDate || '', max = form.dataset.maxDate || '';
+    var fr = function (d) { return d.split('-').reverse().join('/'); };
+    erreur('date_limite', limite === '' ? 'Choisissez une date limite.'
+      : limite < min ? 'La date limite ne peut pas être avant le ' + fr(min) + '.'
+      : (max !== '' && limite > max) ? 'Une offre reste publiée au maximum 90 jours : date limite au plus tard le ' + fr(max) + '.'
+      : '');
+    erreur('description', longueur(val('description'), 20, 3000) ? '' : 'La description doit contenir entre 20 et 3000 caractères.');
+  });
+
+  /* ---------- Compteur de caractères (réclamation, offre d'emploi) ---------- */
   var texte = document.querySelector('[data-compteur]');
   if (texte) {
     var compteur = document.getElementById(texte.dataset.compteur);
@@ -123,9 +170,76 @@
     maj();
   }
 
+  /* ---------- Catégorie de formation (back office) ---------- */
+  valider('form-categorie', function (val, brut, erreur) {
+    var nom = val('nom');
+    erreur('nom', nom === '' ? 'Le nom est obligatoire.' : longueur(nom, 3, 80) ? '' : 'Le nom doit contenir entre 3 et 80 caractères.');
+    erreur('description', val('description').length <= 255 ? '' : 'La description ne doit pas dépasser 255 caractères.');
+  });
+
+  /* ---------- P1 compétence / P2 catégorie de mission (back office) ---------- */
+  valider('form-referentiel', function (val, brut, erreur, form) {
+    var max = parseInt(form.dataset.max || '60', 10);
+    erreur('nom', longueur(val('nom'), 2, max) ? '' : 'Le nom doit contenir entre 2 et ' + max + ' caractères.');
+    erreur('description', val('description').length <= 255 ? '' : 'La description ne doit pas dépasser 255 caractères.');
+  });
+
+  /* ---------- P1 réalisation (back office) ---------- */
+  valider('form-realisation-admin', function (val, brut, erreur) {
+    erreur('titre', longueur(val('titre'), 3, 120) ? '' : 'Le titre doit contenir entre 3 et 120 caractères.');
+    erreur('id_competence', val('id_competence') !== '' ? '' : 'Choisissez une compétence.');
+    var lien = val('lien');
+    erreur('lien', lien === '' || /^https?:\/\/\S+\.\S+/.test(lien) ? '' : 'Le lien doit commencer par http:// ou https://.');
+    var date = val('date_realisation'), aujourdhui = new Date().toISOString().slice(0, 10);
+    erreur('date_realisation', date === '' || date <= aujourdhui ? '' : 'La date ne peut pas être dans le futur.');
+    erreur('description', val('description').length <= 2000 ? '' : 'La description ne doit pas dépasser 2000 caractères.');
+  });
+
+  /* ---------- P2 mission (back office) ---------- */
+  valider('form-mission-admin', function (val, brut, erreur) {
+    erreur('titre', longueur(val('titre'), 5, 120) ? '' : 'Le titre doit contenir entre 5 et 120 caractères.');
+    erreur('id_categorie', val('id_categorie') !== '' ? '' : 'Choisissez une catégorie.');
+    erreur('id_client', val('id_client') !== '' ? '' : 'Choisissez un client.');
+    var budget = val('budget');
+    erreur('budget', budget !== '' && !isNaN(budget) && +budget >= 10 && +budget <= 100000 ? '' : 'Le budget doit être compris entre 10 et 100 000 TND.');
+    var delai = val('delai_jours');
+    erreur('delai_jours', /^\d+$/.test(delai) && +delai >= 1 && +delai <= 365 ? '' : 'Le délai doit être compris entre 1 et 365 jours.');
+    var ville = val('ville');
+    erreur('ville', ville === '' || /^[\p{L} '-]{2,60}$/u.test(ville) ? '' : 'La ville ne doit contenir que des lettres (2 à 60).');
+    erreur('description', val('description').length >= 20 ? '' : 'La description doit contenir au moins 20 caractères.');
+  });
+
+  /* ---------- Formation (back office) ---------- */
+  valider('form-formation', function (val, brut, erreur, form) {
+    var titre = val('titre');
+    erreur('titre', titre === '' ? 'Le titre est obligatoire.' : longueur(titre, 3, 150) ? '' : 'Le titre doit contenir entre 3 et 150 caractères.');
+    erreur('id_categorie_formation', val('id_categorie_formation') !== '' ? '' : 'Choisissez une catégorie.');
+    var duree = val('duree_heures');
+    erreur('duree_heures', /^\d+$/.test(duree) && +duree >= 1 && +duree <= 500 ? '' : 'La durée doit être un nombre entier entre 1 et 500 heures.');
+    var prix = val('prix');
+    erreur('prix', prix !== '' && !isNaN(prix) && +prix >= 0 ? '' : 'Le prix doit être un nombre positif ou nul.');
+    var debut = val('date_debut'), aujourdhui = new Date().toISOString().slice(0, 10);
+    erreur('date_debut', form.dataset.mode === 'ajout' && debut !== '' && debut < aujourdhui ? 'La date de début ne peut pas être dans le passé.' : '');
+    erreur('description', val('description').length <= 2000 ? '' : 'La description ne doit pas dépasser 2000 caractères.');
+  });
+
   /* ---------- Listes déroulantes de filtre : envoi automatique du formulaire ---------- */
   document.querySelectorAll('.js-autosubmit').forEach(function (select) {
     select.addEventListener('change', function () { select.form.submit(); });
   });
 
+  /* ---------- Recherche instantanée dans un tableau (+ filtre par catégorie) ---------- */
+  var recherche = document.querySelector('.js-filtre-table');
+  var filtreCategorie = document.querySelector('.js-filtre-categorie');
+  function filtrerTable() {
+    var q = recherche ? recherche.value.toLowerCase() : '';
+    var cat = filtreCategorie ? filtreCategorie.value : '';
+    document.querySelectorAll('tr[data-filtre]').forEach(function (tr) {
+      var okTexte = tr.textContent.toLowerCase().indexOf(q) !== -1;
+      var okCat = cat === '' || tr.getAttribute('data-categorie') === cat;
+      tr.style.display = okTexte && okCat ? '' : 'none';
+    });
+  }
+  if (recherche) recherche.addEventListener('input', filtrerTable);
+  if (filtreCategorie) filtreCategorie.addEventListener('change', filtrerTable);
 })();

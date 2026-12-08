@@ -1,7 +1,7 @@
 <?php
 /**
  * Vue : connexion (front office).
- * Reçoit : $errors (string[]), $email, $redirect, $registered (bool), $csrfToken
+ * Reçoit : $errors (string[]), $email, $redirect, $retourParams (q, id, id_mission), $registered (bool), $csrfToken
  */
 $pageTitle   = 'Mahara | Connexion';
 $currentPage = 'connexion';
@@ -25,11 +25,14 @@ $currentPage = 'connexion';
             <form id="form-connexion" class="card auth-card" style="margin:0 auto" action="index.php?page=connexion" method="post" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <input type="hidden" name="redirect" value="<?= e($redirect) ?>">
+<?php foreach ($retourParams ?? [] as $cle => $valeur): ?>
+                <input type="hidden" name="retour[<?= e($cle) ?>]" value="<?= e($valeur) ?>">
+<?php endforeach; ?>
                 <h2 style="margin-bottom:6px">Connexion</h2>
                 <p class="text-muted" style="margin-bottom:22px">Content de te revoir sur Mahara.</p>
 
 <?php if ($registered): ?>
-                <p role="status" style="background:#e7f6ec;color:#1e7a43;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:600">Compte créé avec succès : tu peux maintenant te connecter.</p>
+                <p role="status" style="background:#e7f6ec;color:#1e7a43;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:600">Compte créé avec succès. <?php if($verificationSent): ?>Un lien de vérification a été envoyé par email.<?php else: ?>Après activation de ton compte, connecte-toi et demande la vérification depuis ton profil.<?php endif; ?></p>
 <?php endif; ?>
 <?php if (!empty($errors)): ?>
                 <div role="alert" style="background:#fdecec;color:#a61b1b;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:600">
@@ -49,7 +52,8 @@ $currentPage = 'connexion';
                     <small data-erreur="mot_de_passe" style="color:#a61b1b;font-weight:600"></small>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
-                <p class="text-muted" style="margin-top:18px;text-align:center">Pas encore de compte ? <a href="index.php?page=inscription" style="font-weight:800">Inscris-toi</a></p>
+                <p class="text-muted" style="margin-top:10px;text-align:center"><a href="index.php?page=mot-de-passe-oublie">Mot de passe oublié ?</a></p>
+                <p class="text-muted" style="margin-top:18px;text-align:center">Pas encore de compte ? <a href="index.php?<?= e(http_build_query(['page' => 'inscription'] + (in_array($redirect, ['postuler', 'missions'], true) ? ['role' => 'etudiant'] : []) + ($redirect !== 'accueil' ? ['redirect' => $redirect] + ($retourParams ?? []) : []))) ?>" style="font-weight:800">Inscris-toi</a></p>
             </form>
         </div>
     </section>

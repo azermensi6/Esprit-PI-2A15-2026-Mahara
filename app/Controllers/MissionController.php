@@ -1,0 +1,284 @@
+<?php
+
+namespace App\Controllers;
+
+/**
+ * Front office · P2 Missions : liste publique des missions, publication et suivi par le client.
+ * Requêtes préparées uniquement ; jeton CSRF vérifié à chaque envoi de formulaire.
+ */
+class MissionController extends Controller
+{
+    public const STATUTS = ['ouverte' => 'Ouverte', 'en_cours' => 'En cours', 'terminee' => 'Terminée', 'annulee' => 'Annulée'];
+    public const TRIS    = ['recent' => 'Plus récentes', 'budget_asc' => 'Budget croissant', 'budget_desc' => 'Budget décroissant'];
+    private const PAR_PAGE = 6;
+
+    // ==============================================================
+    // ACCÈS AUX DONNÉES
+    // ==============================================================
+
+    public function categories(): array
+    {
+        return $this->db->query('SELECT id_categorie, nom FROM categorie ORDER BY nom')->fetchAll();
+    }
+
+    /** Missions ouvertes, filtrées (mot-clé, catégories, ville, budget max) et triées */
+    public function rechercher(array $f): array
+    {
+        $sql = "SELECT m.*, c.nom AS categorie, CONCAT(u.prenom, ' ', u.nom) AS client
+                FROM mission m
+                JOIN categorie c   ON c.id_categorie = m.id_categorie
+                JOIN utilisateur u ON u.id_utilisateur = m.id_client
+                WHERE m.statut = 'ouverte'";
+        $params = [];
+
+        if ($f['q'] !== '') {
+            $sql .= ' AND (m.titre LIKE :q1 OR m.description LIKE :q2 OR c.nom LIKE :q3)';
+            $params['q1'] = $params['q2'] = $params['q3'] = '%' . $f['q'] . '%';
+        }
+        if ($f['categories'] !== []) {
+            $marques = [];
+            foreach ($f['categories'] as $i => $id) {
+                $marques[] = ':cat' . $i;
+                $params['cat' . $i] = $id;
+            }
+            $sql .= ' AND m.id_categorie IN (' . implode(',', $marques) . ')';
+        }
+        if ($f['ville'] !== '') {
+            $sql .= ' AND m.ville = :ville';
+            $params['ville'] = $f['ville'];
+        }
+        if ($f['budget'] !== '') {
+            $sql .= ' AND m.budget <= :budget';
+            $params['budget'] = (float) $f['budget'];
+        }
+        $sql .= match ($f['tri']) {
+            'budget_asc'  => ' ORDER BY m.budget ASC',
+            'budget_desc' => ' ORDER BY m.budget DESC',
+            default       => ' ORDER BY m.date_publication DESC',
+        };
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /** Les N dernières missions ouvertes (accueil) */
+    public function recentes(int $n = 3): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT m.*, c.nom AS categorie FROM mission m
+             JOIN categorie c ON c.id_categorie = m.id_categorie
+             WHERE m.statut = 'ouverte' ORDER BY m.date_publication DESC LIMIT :n"
+        );
+        $stmt->bindValue('n', $n, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function villes(): array
+    {
+        return $this->db->query(
+            "SELECT DISTINCT ville FROM mission WHERE statut = 'ouverte' AND ville IS NOT NULL AND ville <> '' ORDER BY ville"
+        )->fetchAll(\PDO::FETCH_COLUMN);
+    }
+
+    /** Missions d'un client avec le nombre de candidatures reçues */
+    public function duClient(int $idClient): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT m.*, c.nom AS categorie, COUNT(ca.id_candidature) AS nb_candidatures
+             FROM mission m
+             JOIN categorie c ON c.id_categorie = m.id_categorie
+             LEFT JOIN candidature ca ON ca.id_mission = m.id_mission
+             WHERE m.id_client = :id
+             GROUP BY m.id_mission
+             ORDER BY m.date_publication DESC'
+        );
+        $stmt->execute(['id' => $idClient]);
+        return $stmt->fetchAll();
+    }
+
+    /** Mission appartenant au client (null sinon) */
+    private function findDuClient(int $idMission, int $idClient): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM mission WHERE id_mission = :m AND id_client = :c');
+        $stmt->execute(['m' => $idMission, 'c' => $idClient]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /** Ids des missions auxquelles l'étudiant a déjà postulé */
+    private function missionsPostulees(int $idEtudiant): array
+    {
+        $stmt = $this->db->prepare('SELECT id_mission FROM candidature WHERE id_etudiant = :id');
+        $stmt->execute(['id' => $idEtudiant]);
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /** Validation du formulaire de mission : [champ => message] */
+    private function valider(array $d, array $idsCategories): array
+    {
+        $errors = [];
+        $longueur = mb_strlen($d['titre']);
+        if ($longueur < 5 || $longueur > 120) {
+            $errors['titre'] = 'Le titre doit contenir entre 5 et 120 caractères.';
+        }
+        if (!in_array((int) $d['id_categorie'], $idsCategories, true)) {
+            $errors['id_categorie'] = 'Choisis une catégorie.';
+        }
+        if ($d['ville'] !== '' && !preg_match('/^[\p{L} \'-]{2,60}$/u', $d['ville'])) {
+            $errors['ville'] = 'La ville ne doit contenir que des lettres (2 à 60).';
+        }
+        if (!is_numeric($d['budget']) || (float) $d['budget'] < 10 || (float) $d['budget'] > 100000) {
+            $errors['budget'] = 'Le budget doit être compris entre 10 et 100 000 TND.';
+        }
+        if (filter_var($d['delai_jours'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 365]]) === false) {
+            $errors['delai_jours'] = 'Le délai doit être un nombre de jours entre 1 et 365.';
+        }
+        if (mb_strlen($d['description']) < 20) {
+            $errors['description'] = 'Décris ton besoin en au moins 20 caractères.';
+        }
+        return $errors;
+    }
+
+    // ==============================================================
+    // PAGES
+    // ==============================================================
+
+    /** index.php?page=missions : toutes les missions ouvertes (tous les membres) */
+    public function liste(): void
+    {
+        $this->requireLogin('missions', $_GET);
+
+        $cats = $_GET['cat'] ?? [];
+        $filtres = [
+            'q'          => input($_GET, 'q'),
+            'categories' => is_array($cats) ? array_values(array_filter(array_map('intval', $cats))) : [],
+            'ville'      => input($_GET, 'ville'),
+            'budget'     => is_numeric(input($_GET, 'budget')) ? input($_GET, 'budget') : '',
+            'tri'        => isset(self::TRIS[input($_GET, 'tri')]) ? input($_GET, 'tri') : 'recent',
+        ];
+        $missions = $this->rechercher($filtres);
+
+        $total = count($missions);
+        $pages = max(1, (int) ceil($total / self::PAR_PAGE));
+        $p     = min(max(1, (int) input($_GET, 'p')), $pages);
+
+        $user = currentUser();
+        $this->renderFront('missions', [
+            'missions'   => array_slice($missions, ($p - 1) * self::PAR_PAGE, self::PAR_PAGE),
+            'total'      => $total,
+            'p'          => $p,
+            'pages'      => $pages,
+            'filtres'    => $filtres,
+            'categories' => $this->categories(),
+            'villes'     => $this->villes(),
+            'tris'       => self::TRIS,
+            'role'       => $user['role'],
+            'postulees'  => $user['role'] === 'etudiant' ? $this->missionsPostulees($user['id']) : [],
+            'flash'      => takeFlash(),
+        ]);
+    }
+
+    /** index.php?page=publier-mission (&id=3 pour modifier) : réservé aux clients */
+    public function publier(): void
+    {
+        $this->requireFrontRole(['client'], 'publier-mission', $_GET);
+        $idClient = (int) $_SESSION['user_id'];
+
+        $id      = (int) input($_GET, 'id');
+        $mission = $id > 0 ? $this->findDuClient($id, $idClient) : null;
+        if ($id > 0 && ($mission === null || $mission['statut'] !== 'ouverte')) {
+            setFlash('danger', 'Seule une mission ouverte qui t\'appartient peut être modifiée.');
+            $this->redirect('mes-missions');
+        }
+
+        $categories    = $this->categories();
+        $idsCategories = array_map(fn($c) => (int) $c['id_categorie'], $categories);
+        $champs = ['titre', 'id_categorie', 'ville', 'budget', 'delai_jours', 'description', 'formation_requise'];
+        $old    = array_fill_keys($champs, '');
+        if ($mission) {
+            foreach ($champs as $c) {
+                $old[$c] = (string) $mission[$c];
+            }
+            $old['budget'] = (string) (0 + $mission['budget']);
+        }
+        $errors = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifierCsrf();
+            foreach ($champs as $c) {
+                $old[$c] = input($_POST, $c);
+            }
+            $errors = $this->valider($old, $idsCategories);
+
+            if ($errors === []) {
+                $valeurs = [
+                    'titre' => $old['titre'], 'description' => $old['description'],
+                    'budget' => (float) $old['budget'], 'delai' => (int) $old['delai_jours'],
+                    'ville' => $old['ville'] !== '' ? $old['ville'] : null, 'cat' => (int) $old['id_categorie'],
+                    'formation' => $old['formation_requise'] !== '' ? mb_substr(trim($old['formation_requise']), 0, 120) : null,
+                    'client' => $idClient,
+                ];
+                if ($mission) {
+                    $stmt = $this->db->prepare(
+                        'UPDATE mission SET titre = :titre, description = :description, budget = :budget,
+                                delai_jours = :delai, ville = :ville, id_categorie = :cat, formation_requise = :formation
+                         WHERE id_mission = :id AND id_client = :client'
+                    );
+                    $stmt->execute($valeurs + ['id' => $id]);
+                    setFlash('success', 'Mission modifiée.');
+                } else {
+                    $stmt = $this->db->prepare(
+                        'INSERT INTO mission (titre, description, budget, delai_jours, ville, id_categorie, id_client, formation_requise)
+                         VALUES (:titre, :description, :budget, :delai, :ville, :cat, :client, :formation)'
+                    );
+                    $stmt->execute($valeurs);
+                    setFlash('success', 'Mission publiée : les étudiants peuvent maintenant postuler.');
+                }
+                $this->redirect('mes-missions');
+            }
+        }
+
+        $this->renderFront('publier-mission', [
+            'old'        => $old,
+            'errors'     => $errors,
+            'categories' => $categories,
+            'edition'    => $mission !== null,
+            'id'         => $id,
+        ]);
+    }
+
+    /** index.php?page=mes-missions : missions du client + changement de statut */
+    public function mesMissions(): void
+    {
+        $this->requireFrontRole(['client'], 'mes-missions');
+        $idClient = (int) $_SESSION['user_id'];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifierCsrf();
+            $mission = $this->findDuClient((int) input($_POST, 'id_mission'), $idClient);
+            $action  = input($_POST, 'action');
+
+            // Transitions autorisées : ouverte -> annulee / en_cours ; en_cours -> terminee
+            $transitions = ['annuler' => ['ouverte', 'annulee'], 'demarrer' => ['ouverte', 'en_cours'], 'terminer' => ['en_cours', 'terminee']];
+            if ($mission && isset($transitions[$action]) && $mission['statut'] === $transitions[$action][0]) {
+                $stmt = $this->db->prepare('UPDATE mission SET statut = :s WHERE id_mission = :id AND id_client = :c');
+                $stmt->execute(['s' => $transitions[$action][1], 'id' => $mission['id_mission'], 'c' => $idClient]);
+                setFlash('success', 'Statut de la mission mis à jour.');
+            } else {
+                setFlash('danger', 'Action impossible sur cette mission.');
+            }
+            $this->redirect('mes-missions');
+        }
+
+        $missions = $this->duClient($idClient);
+        $compte   = array_count_values(array_column($missions, 'statut'));
+
+        $this->renderFront('mes-missions', [
+            'missions' => $missions,
+            'compte'   => $compte,
+            'statuts'  => self::STATUTS,
+            'flash'    => takeFlash(),
+        ]);
+    }
+}

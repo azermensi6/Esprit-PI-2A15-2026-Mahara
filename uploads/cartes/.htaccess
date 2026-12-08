@@ -1,0 +1,10 @@
+# Cartes étudiantes : données personnelles, JAMAIS accessibles directement par URL.
+# L'image est envoyée uniquement par index.php?page=carte-etudiant (propriétaire ou administrateur).
+Options -Indexes
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule php_module>
+    php_flag engine off
+</IfModule>
+Require all denied

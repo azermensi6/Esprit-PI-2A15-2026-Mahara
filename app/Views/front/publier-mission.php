@@ -1,4 +1,5 @@
 <?php
+/** Vue : publier / modifier une mission (client). Reçoit : $old, $errors, $categories, $edition, $id, $csrfToken */
 $pageTitle   = 'Mahara | Publier une mission';
 $currentPage = 'publier-mission';
 ?>
@@ -29,40 +30,54 @@ $currentPage = 'publier-mission';
     <!-- Form Start -->
     <section class="section">
         <div class="container">
-            <form class="card form-card" action="#" method="post">
-                <h3 style="margin-bottom:20px">Ta mission</h3>
+            <form id="form-mission" class="card form-card" action="index.php?page=publier-mission<?= $edition ? '&amp;id=' . (int) $id : '' ?>" method="post" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <h3 style="margin-bottom:20px"><?= $edition ? 'Modifier ta mission' : 'Ta mission' ?></h3>
+<?php if ($errors !== []): ?>
+                <div class="alert alert-danger" role="alert">Corrige les champs signalés ci-dessous.</div>
+<?php endif; ?>
                 <div class="form-grid">
                     <div class="form-group full">
                         <label for="titre">Titre de la mission</label>
-                        <input id="titre" name="titre" type="text" class="form-control" placeholder="Ex. Créer la page Facebook de ma pâtisserie" required>
+                        <input id="titre" name="titre" type="text" class="form-control" maxlength="120" placeholder="Ex. Créer la page Facebook de ma pâtisserie" value="<?= e($old['titre']) ?>">
+<small class="form-error" data-erreur="titre"><?= e($errors['titre'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
                         <label for="categorie">Catégorie</label>
-                        <select id="categorie" name="id_categorie" class="form-control" required>
-                            <option value="">Choisir…</option><option>Design</option><option>Développement web</option><option>Réseaux sociaux</option><option>Traduction</option><option>Cours particuliers</option>
+                        <select id="categorie" name="id_categorie" class="form-control">
+                            <option value="">Choisir…</option>
+<?php foreach ($categories as $c): ?>
+                            <option value="<?= (int) $c['id_categorie'] ?>" <?= (string) $c['id_categorie'] === $old['id_categorie'] ? 'selected' : '' ?>><?= e($c['nom']) ?></option>
+<?php endforeach; ?>
                         </select>
+<small class="form-error" data-erreur="id_categorie"><?= e($errors['id_categorie'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
-                        <label for="ville">Ville</label>
-                        <input id="ville" name="ville" type="text" class="form-control" placeholder="Ex. La Marsa">
+                        <label for="ville">Ville <small class="text-muted">(vide = à distance)</small></label>
+                        <input id="ville" name="ville" type="text" class="form-control" maxlength="60" placeholder="Ex. La Marsa" value="<?= e($old['ville']) ?>">
+<small class="form-error" data-erreur="ville"><?= e($errors['ville'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
                         <label for="budget">Budget (TND)</label>
-                        <input id="budget" name="budget" type="number" min="0" step="0.5" class="form-control" required>
+                        <input id="budget" name="budget" type="number" min="10" step="0.5" class="form-control" value="<?= e($old['budget']) ?>">
+<small class="form-error" data-erreur="budget"><?= e($errors['budget'] ?? '') ?></small>
                     </div>
                     <div class="form-group">
                         <label for="delai">Délai (jours)</label>
-                        <input id="delai" name="delai_jours" type="number" min="1" class="form-control" required>
+                        <input id="delai" name="delai_jours" type="number" min="1" max="365" class="form-control" value="<?= e($old['delai_jours']) ?>">
+<small class="form-error" data-erreur="delai_jours"><?= e($errors['delai_jours'] ?? '') ?></small>
                     </div>
+                    <div class="form-group full"><label for="formation">Formation souhaitée (facultatif)</label><input id="formation" name="formation_requise" type="text" maxlength="120" class="form-control" value="<?= e($old['formation_requise'] ?? '') ?>"><span class="form-help">Ce critère reste indicatif et sera comparé aux informations déclarées par les étudiants.</span></div>
                     <div class="form-group full">
                         <label for="description">Description</label>
-                        <textarea id="description" name="description" class="form-control" placeholder="Explique ce que tu attends, le résultat souhaité, les contraintes…"></textarea>
+                        <textarea id="description" name="description" class="form-control" placeholder="Explique ce que tu attends, le résultat souhaité, les contraintes…"><?= e($old['description']) ?></textarea>
+<small class="form-error" data-erreur="description"><?= e($errors['description'] ?? '') ?></small>
                         <span class="form-help">Plus ta description est précise, plus les candidatures seront adaptées.</span>
                     </div>
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Publier la mission</button>
-                    <a href="index.php?page=missions" class="btn btn-outline">Annuler</a>
+                    <button type="submit" class="btn btn-primary"><?= $edition ? 'Enregistrer les modifications' : 'Publier la mission' ?></button>
+                    <a href="index.php?page=mes-missions" class="btn btn-outline">Annuler</a>
                 </div>
             </form>
         </div>

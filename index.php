@@ -43,6 +43,9 @@ header("Content-Security-Policy: default-src 'self'; "    // limite le XSS : auc
 // ---------- 4. Chargement des classes ----------
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/app/helpers.php';
+if (is_file(__DIR__ . '/vendor/autoload.php')) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}
 
 // App\Controllers\X -> app/Controllers/X.php ; App\Models\X -> app/Models/X.php
 spl_autoload_register(function (string $class): void {

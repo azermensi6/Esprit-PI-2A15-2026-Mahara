@@ -32,6 +32,10 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
             </div>
             <form id="form-inscription" action="index.php?page=inscription" method="post" novalidate data-mdp-min="<?= (int) $mdpMin ?>">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="redirect" value="<?= e($redirect ?? 'accueil') ?>">
+<?php foreach ($retourParams ?? [] as $cle => $valeur): ?>
+                <input type="hidden" name="retour[<?= e($cle) ?>]" value="<?= e($valeur) ?>">
+<?php endforeach; ?>
                 <fieldset class="role-choice" style="border:0;padding:0;margin:0 0 24px">
                     <legend style="position:absolute;left:-9999px">Type de compte</legend>
                     <label class="role-option<?= $old['role'] === 'etudiant' ? ' selected' : '' ?>" data-label="compte étudiant">
@@ -61,6 +65,9 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
 <?php endif; ?>
 
                     <div class="form-grid">
+                        <div class="form-group full" id="client-type-fields"><label for="type_client">Profil client</label><select id="type_client" name="type_client" class="form-control"><option value="">Choisir un profil</option><option value="particulier" <?= ($old['type_client'] ?? '')==='particulier'?'selected':'' ?>>Particulier</option><option value="entreprise" <?= ($old['type_client'] ?? '')==='entreprise'?'selected':'' ?>>Entreprise</option></select></div>
+                        <div class="form-group" id="company-name-field"><label for="nom_entreprise">Nom de l’entreprise</label><input id="nom_entreprise" name="nom_entreprise" value="<?= $v('nom_entreprise') ?>" type="text" class="form-control" maxlength="150"></div>
+                        <div class="form-group" id="tax-id-field"><label for="identifiant_fiscal">Identifiant fiscal (facultatif)</label><input id="identifiant_fiscal" name="identifiant_fiscal" value="<?= $v('identifiant_fiscal') ?>" type="text" class="form-control" maxlength="80"></div>
                         <div class="form-group"><label for="nom">Nom</label><input id="nom" name="nom" value="<?= $v('nom') ?>" type="text" class="form-control" maxlength="50"><?= $err('nom') ?></div>
                         <div class="form-group"><label for="prenom">Prénom</label><input id="prenom" name="prenom" value="<?= $v('prenom') ?>" type="text" class="form-control" maxlength="50"><?= $err('prenom') ?></div>
                         <div class="form-group"><label for="email">Email</label><input id="email" name="email" value="<?= $v('email') ?>" type="email" class="form-control" maxlength="100" autocomplete="email" placeholder="prenom.nom@universite.tn"><?= $err('email') ?></div>
@@ -70,7 +77,7 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
                     </div>
                     <p class="form-help" style="margin-top:14px">Le client indique à la place le nom de son commerce ou de son activité, et le recruteur le nom de son entreprise.</p>
                     <div class="form-actions"><button type="submit" class="btn btn-primary">Créer mon compte</button></div>
-                    <p class="text-muted" style="margin-top:16px">Déjà un compte ? <a href="index.php?page=connexion" style="font-weight:800">Connexion</a></p>
+                    <p class="text-muted" style="margin-top:16px">Déjà un compte ? <a href="index.php?<?= e(http_build_query(['page' => 'connexion'] + (($redirect ?? 'accueil') !== 'accueil' ? ['redirect' => $redirect] + ($retourParams ?? []) : []))) ?>" style="font-weight:800">Connexion</a></p>
                 </div>
             </form>
         </div>

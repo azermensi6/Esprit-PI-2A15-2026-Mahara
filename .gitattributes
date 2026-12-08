@@ -1,0 +1,2 @@
+# Bibliothèques tierces (code minifié, WebAssembly encodé, modèles OCR) : fichiers stockés tels quels, sans conversion de fin de ligne
+app/Views/front/assets/lib/** -text

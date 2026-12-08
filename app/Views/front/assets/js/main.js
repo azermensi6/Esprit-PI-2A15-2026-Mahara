@@ -58,16 +58,85 @@
     });
   }
 
-  // Formulaires décoratifs (recherche de l'en-tête, newsletter) : pas d'envoi
-  // (remplace l'ancien onsubmit="return false;" bloqué par la Content-Security-Policy)
-  document.querySelectorAll('form[data-no-submit]').forEach(function (form) {
-    form.addEventListener('submit', function (e) { e.preventDefault(); });
+  // 3b. Boutons « Supprimer », « Retirer »… : demander confirmation
+  // Bouton « Imprimer » (facture) : remplace onclick="window.print()" bloqué par la CSP
+  document.querySelectorAll('[data-print]').forEach(function (btn) {
+    btn.addEventListener('click', function () { window.print(); });
   });
 
-  // 3b. Boutons « Supprimer », « Retirer »… : demander confirmation
   document.querySelectorAll('[data-confirm]').forEach(function (btn) {
     btn.addEventListener('click', function (e) {
       if (!window.confirm(btn.getAttribute('data-confirm'))) e.preventDefault();
+    });
+  });
+
+  // 5. Navbar : ombre et fond flouté dès qu'on fait défiler la page + barre de progression de lecture
+  var navbar = document.querySelector('.navbar');
+  var progress = document.createElement('div');
+  progress.className = 'scroll-progress';
+  progress.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(progress);
+  var ticking = false;
+  function onScroll() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.transform = 'scaleX(' + (max > 0 ? window.scrollY / max : 0) + ')';
+    if (navbar) navbar.classList.toggle('scrolled', window.scrollY > 10);
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { window.requestAnimationFrame(onScroll); ticking = true; }
+  }, { passive: true });
+  onScroll();
+
+  // 6. Apparition progressive des éléments [data-reveal] quand ils entrent à l'écran
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reveals = document.querySelectorAll('[data-reveal]');
+  if (reveals.length && 'IntersectionObserver' in window && !reduceMotion) {
+    document.documentElement.classList.add('js-reveal');
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        // léger décalage entre les éléments voisins d'une même grille
+        var siblings = entry.target.parentElement ? entry.target.parentElement.querySelectorAll(':scope > [data-reveal]') : [];
+        var index = Array.prototype.indexOf.call(siblings, entry.target);
+        var delai = index > 0 ? Math.min(index, 6) * 80 : 0;
+        var cible = entry.target;
+        cible.style.transitionDelay = delai + 'ms';
+        cible.classList.add('revealed');
+        // une fois apparu, on retire le décalage pour que les effets de survol restent instantanés
+        setTimeout(function () { cible.style.transitionDelay = ''; cible.removeAttribute('data-reveal'); }, delai + 750);
+        revealObserver.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    reveals.forEach(function (el) { revealObserver.observe(el); });
+  }
+
+  // 7. Petit message temporaire (toast)
+  window.maharaToast = function (message) {
+    var toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    window.requestAnimationFrame(function () { toast.classList.add('show'); });
+    setTimeout(function () {
+      toast.classList.remove('show');
+      setTimeout(function () { toast.remove(); }, 400);
+    }, 3200);
+  };
+
+  // 8. Newsletter du footer : pas de traitement serveur, on confirme l'inscription à l'écran
+  document.querySelectorAll('form[data-no-submit]').forEach(function (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = form.querySelector('input[type="email"]');
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
+        window.maharaToast('Saisis une adresse email valide.');
+        email.focus();
+        return;
+      }
+      form.reset();
+      window.maharaToast('Merci ! Tu recevras les nouvelles missions chaque semaine.');
     });
   });
 
@@ -83,4 +152,24 @@
       if (label) label.textContent = option.dataset.label || '';
     });
   });
+
+  var clientTypeFields = document.getElementById('client-type-fields');
+  if (clientTypeFields) {
+    var companyField = document.getElementById('company-name-field');
+    var taxField = document.getElementById('tax-id-field');
+    var clientType = document.getElementById('type_client');
+    var roleInputs = document.querySelectorAll('input[name="role"]');
+    function updateClientFields() {
+      var isClient = Array.from(roleInputs).some(function (input) { return input.checked && input.value === 'client'; });
+      clientTypeFields.hidden = !isClient;
+      var isCompany = isClient && clientType.value === 'entreprise';
+      companyField.hidden = !isCompany;
+      taxField.hidden = !isCompany;
+      document.getElementById('nom_entreprise').required = isCompany;
+      clientType.required = isClient;
+    }
+    roleInputs.forEach(function (input) { input.addEventListener('change', updateClientFields); });
+    clientType.addEventListener('change', updateClientFields);
+    updateClientFields();
+  }
 })();

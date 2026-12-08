@@ -36,7 +36,7 @@ class AuthController extends Controller
      * Relit aussi le compte dans la base à CHAQUE page protégée :
      * un compte supprimé ou suspendu est déconnecté, un changement de rôle est pris en compte.
      */
-    public static function requireAuth(string $retour = 'accueil', string $pageConnexion = 'connexion'): void
+    public static function requireAuth(string $retour = 'accueil', string $pageConnexion = 'connexion', array $params = []): void
     {
         if (self::isAuthenticated()) {
             $stmt = Database::getConnexion()->prepare('SELECT * FROM utilisateur WHERE id_utilisateur = :id LIMIT 1');
@@ -50,7 +50,8 @@ class AuthController extends Controller
             self::detruireSession();
             session_start();
         }
-        header('Location: index.php?' . http_build_query(['page' => $pageConnexion, 'redirect' => $retour]));
+        // Les paramètres utiles (mission choisie, recherche…) suivent jusqu'à la connexion puis au retour
+        header('Location: index.php?' . http_build_query(['page' => $pageConnexion, 'redirect' => $retour] + safeRedirectParams($params)));
         exit;
     }
 
@@ -121,8 +122,8 @@ class AuthController extends Controller
     public function insertUser(Utilisateur $user): bool
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, telephone, role, statut)
-             VALUES (:nom, :prenom, :email, :mdp, :telephone, :role, :statut)'
+            'INSERT INTO utilisateur (nom, prenom, email, mot_de_passe, telephone, role, statut, type_client, nom_entreprise, identifiant_fiscal)
+             VALUES (:nom, :prenom, :email, :mdp, :telephone, :role, :statut, :type_client, :nom_entreprise, :identifiant_fiscal)'
         );
         return $stmt->execute([
             'nom'       => $user->getNom(),
@@ -132,6 +133,9 @@ class AuthController extends Controller
             'telephone' => $user->getTelephone() !== '' ? $user->getTelephone() : null,
             'role'      => $user->getRole(),
             'statut'    => $user->getStatut(),
+            'type_client' => $user->getTypeClient(),
+            'nom_entreprise' => $user->getNomEntreprise(),
+            'identifiant_fiscal' => $user->getIdentifiantFiscal(),
         ]);
     }
 
@@ -179,6 +183,9 @@ class AuthController extends Controller
 
         $d = [
             'role'      => input($post, 'role'),
+            'type_client' => input($post, 'type_client'),
+            'nom_entreprise' => trim(input($post, 'nom_entreprise')),
+            'identifiant_fiscal' => trim(input($post, 'identifiant_fiscal')),
             'nom'       => input($post, 'nom'),
             'prenom'    => input($post, 'prenom'),
             'email'     => input($post, 'email'),
@@ -190,6 +197,11 @@ class AuthController extends Controller
         $errors = [];
         if (!isset(self::ROLES_INSCRIPTION[$d['role']])) {
             $errors[] = 'Type de compte invalide.';
+        }
+        if ($d['role'] === 'client') {
+            if (!in_array($d['type_client'], ['particulier','entreprise'], true)) $errors[]='Choisissez un profil client particulier ou entreprise.';
+            if ($d['type_client'] === 'entreprise' && (mb_strlen($d['nom_entreprise'])<2 || mb_strlen($d['nom_entreprise'])>150)) $errors[]='Le nom de l’entreprise doit contenir entre 2 et 150 caractères.';
+            if ($d['identifiant_fiscal'] !== '' && !preg_match('/^[\p{L}\p{N} .\/-]{3,80}$/u',$d['identifiant_fiscal'])) $errors[]='Identifiant fiscal invalide.';
         }
         $errors = array_merge($errors, array_values($this->validerIdentite($d)));
         if (mb_strlen($password) < self::MDP_MIN) {
@@ -210,6 +222,7 @@ class AuthController extends Controller
         $user->setTelephone($d['telephone']);
         $user->setRole($d['role']);
         $user->setStatut('en_attente');                       // l'admin validera le compte
+        if($d['role']==='client'){$user->setTypeClient($d['type_client']);$user->setNomEntreprise($d['type_client']==='entreprise'?$d['nom_entreprise']:null);$user->setIdentifiantFiscal($d['identifiant_fiscal']!==''?$d['identifiant_fiscal']:null);}
         $user->setMotDePasse(password_hash($password, PASSWORD_DEFAULT));
 
         if (!$this->insertUser($user)) {
@@ -236,12 +249,20 @@ class AuthController extends Controller
             return ['Saisis ton email et ton mot de passe.'];
         }
 
+        $email = mb_strtolower(trim($email));
+        $source = filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP) ?: 'unknown';
+        if (\App\Models\LoginRateLimit::bloquee($email, $source)) {
+            return ['Email ou mot de passe incorrect.'];
+        }
+
         $user = $this->findByEmail($email);
 
         // Message volontairement général : on ne révèle jamais si c'est l'email ou le mot de passe qui est faux
         if (!$user || !password_verify($password, $user->getMotDePasse())) {
+            \App\Models\LoginRateLimit::echec($email, $source);
             return ['Email ou mot de passe incorrect.'];
         }
+        \App\Models\LoginRateLimit::reussite($email, $source);
         if ($user->getStatut() === 'suspendu') {
             return ['Ce compte est suspendu. Contacte l\'administration.'];
         }
@@ -281,9 +302,12 @@ class AuthController extends Controller
     }
 
     /** Après connexion : l'admin va au back office, les autres au front office */
-    private function redirigerSelonRole(string $retour): never
+    private function redirigerSelonRole(string $retour, array $params = []): never
     {
-        $this->redirect(self::hasRole('admin') ? 'dashboard' : $retour);
+        if (self::hasRole('admin')) {
+            $this->redirect('dashboard');
+        }
+        $this->redirect($retour, $retour === 'accueil' ? [] : $params);
     }
 
     // ==============================================================
@@ -294,9 +318,12 @@ class AuthController extends Controller
     public function connexion(): void
     {
         $redirect = safeRedirectPage(input($_POST, 'redirect') ?: input($_GET, 'redirect') ?: null);
+        // Paramètres de la page de retour (q, id, id_mission), relus depuis le formulaire après envoi
+        $retourSource = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['retour'] ?? []) : $_GET;
+        $retourParams = safeRedirectParams(is_array($retourSource) ? $retourSource : []);
 
         if (self::isAuthenticated()) {
-            $this->redirigerSelonRole($redirect);
+            $this->redirigerSelonRole($redirect, $retourParams);
         }
 
         $errors = [];
@@ -306,9 +333,9 @@ class AuthController extends Controller
             $email  = input($_POST, 'email');
             $errors = $this->login($_POST);
             if ($errors === []) {
-                $this->redirigerSelonRole($redirect);
+                $this->redirigerSelonRole($redirect, $retourParams);
             }
-        } elseif (isset($_GET['redirect'])) {
+        } elseif (isset($_GET['redirect']) && !isset($_GET['registered'])) {
             $errors[] = 'Connecte-toi ou crée un compte pour accéder à cette page.';
         }
 
@@ -316,7 +343,9 @@ class AuthController extends Controller
             'errors'     => $errors,
             'email'      => $email,
             'redirect'   => $redirect,
+            'retourParams' => $retourParams,
             'registered' => isset($_GET['registered']),
+            'verificationSent' => input($_GET, 'verification_sent') === '1',
         ]);
     }
 
@@ -328,7 +357,17 @@ class AuthController extends Controller
         }
 
         $errors = [];
-        $old    = ['role' => 'etudiant', 'nom' => '', 'prenom' => '', 'email' => '', 'telephone' => ''];
+        $old    = ['role' => 'etudiant', 'nom' => '', 'prenom' => '', 'email' => '', 'telephone' => '', 'type_client'=>'', 'nom_entreprise'=>'', 'identifiant_fiscal'=>''];
+
+        // Lien de l'accueil « Je suis client » -> index.php?page=inscription&role=client : type de compte présélectionné
+        if (isset(self::ROLES_INSCRIPTION[input($_GET, 'role')])) {
+            $old['role'] = input($_GET, 'role');
+        }
+
+        // Page à ouvrir après la première connexion (ex : la mission sur laquelle le visiteur a cliqué « Postuler »)
+        $redirect     = safeRedirectPage(input($_POST, 'redirect') ?: input($_GET, 'redirect') ?: null);
+        $retourSource = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['retour'] ?? []) : $_GET;
+        $retourParams = safeRedirectParams(is_array($retourSource) ? $retourSource : []);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($old as $champ => $_) {
@@ -336,7 +375,12 @@ class AuthController extends Controller
             }
             $errors = $this->register($_POST);
             if ($errors === []) {
-                $this->redirect('connexion', ['registered' => 1]);
+                $registeredUser=$this->db->prepare('SELECT id_utilisateur FROM utilisateur WHERE email=:email');
+                $registeredUser->execute(['email'=>$old['email']]);
+                $newUserId=(int)$registeredUser->fetchColumn();
+                $verificationStatus=$newUserId ? \App\Models\EmailVerification::demander($newUserId) : 'config';
+                $suite = $redirect !== 'accueil' ? ['redirect' => $redirect] + $retourParams : [];
+                $this->redirect('connexion', ['registered' => 1, 'verification_sent' => $verificationStatus === 'sent' ? 1 : 0] + $suite);
             }
         }
 
@@ -344,6 +388,8 @@ class AuthController extends Controller
             'errors' => $errors,
             'old'    => $old,
             'roles'  => self::ROLES_INSCRIPTION,
+            'redirect'     => $redirect,
+            'retourParams' => $retourParams,
             'mdpMin' => self::MDP_MIN,
         ]);
     }
@@ -378,5 +424,41 @@ class AuthController extends Controller
         $this->logout();
         header('Location: index.php?page=connexion');
         exit;
+    }
+
+    /** Demande publique de réinitialisation, avec réponse identique pour éviter l'énumération des comptes. */
+    public function motDePasseOublie(): void
+    {
+        if (self::isAuthenticated()) $this->redirigerSelonRole('accueil');
+        $message = '';
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!self::verifyCsrfToken($_POST['csrf_token'] ?? null)) {
+                $message = 'Jeton de sécurité invalide. Recharge la page puis réessaie.';
+            } else {
+                \App\Models\PasswordReset::demander(input($_POST, 'email'));
+                $message = 'Si cette adresse correspond à un compte, un lien de réinitialisation sera envoyé.';
+            }
+        }
+        $this->renderFront('mot-de-passe-oublie', ['message' => $message]);
+    }
+
+    /** Confirmation publique du jeton et remplacement du mot de passe. */
+    public function reinitialiserMotDePasse(): void
+    {
+        if (self::isAuthenticated()) $this->redirigerSelonRole('accueil');
+        $token = input($_GET, 'token');
+        $errors = [];
+        $done = false;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $token = input($_POST, 'token');
+            if (!self::verifyCsrfToken($_POST['csrf_token'] ?? null)) $errors[] = 'Jeton de sécurité invalide.';
+            $password = input($_POST, 'mot_de_passe', false);
+            if (mb_strlen($password) < self::MDP_MIN) $errors[] = 'Le mot de passe doit contenir au moins ' . self::MDP_MIN . ' caractères.';
+            if ($password !== input($_POST, 'confirmation', false)) $errors[] = 'Les mots de passe ne correspondent pas.';
+            if ($errors === []) $done = \App\Models\PasswordReset::confirmer($token, $password);
+            if (!$done && $errors === []) $errors[] = 'Lien invalide, expiré ou déjà utilisé. Demande un nouveau lien.';
+        }
+        $valid = \App\Models\PasswordReset::estValide($token);
+        $this->renderFront('reinitialiser-mot-de-passe', ['errors' => $errors, 'valid' => $valid, 'done' => $done, 'token' => $token]);
     }
 }

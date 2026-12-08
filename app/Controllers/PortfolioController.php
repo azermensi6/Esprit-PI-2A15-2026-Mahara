@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Models\Recompense;
+
+/**
+ * Front office · P1 Portfolio : réalisations de l'étudiant connecté (ajout, modification, suppression).
+ * Chaque réalisation est rattachée à une compétence (jointure realisation -> competence).
+ */
+class PortfolioController extends Controller
+{
+    public function competences(): array
+    {
+        return $this->db->query('SELECT id_competence, nom FROM competence ORDER BY nom')->fetchAll();
+    }
+
+    public function realisationsDe(int $idEtudiant): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT r.*, c.nom AS competence FROM realisation r
+             JOIN competence c ON c.id_competence = r.id_competence
+             WHERE r.id_etudiant = :id
+             ORDER BY r.date_realisation DESC, r.id_realisation DESC'
+        );
+        $stmt->execute(['id' => $idEtudiant]);
+        return $stmt->fetchAll();
+    }
+
+    /** Compteurs d'activité de l'étudiant, pour calculer ses points et ses badges */
+    public function statsRecompenses(int $idEtudiant): array
+    {
+        $id = ['id' => $idEtudiant];
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS realisations,
+                    COUNT(DISTINCT id_competence) AS competences,
+                    COALESCE(SUM(lien IS NOT NULL AND lien <> ''), 0) AS avec_lien,
+                    COALESCE(SUM(CHAR_LENGTH(COALESCE(description, '')) >= 50), 0) AS avec_description
+             FROM realisation WHERE id_etudiant = :id"
+        );
+        $stmt->execute($id);
+        $s = array_map('intval', $stmt->fetch());
+
+        // Compétence la plus travaillée (badge « Spécialiste … »)
+        $stmt = $this->db->prepare(
+            'SELECT c.nom, COUNT(*) AS nb FROM realisation r JOIN competence c ON c.id_competence = r.id_competence
+             WHERE r.id_etudiant = :id GROUP BY c.id_competence ORDER BY nb DESC, c.nom LIMIT 1'
+        );
+        $stmt->execute($id);
+        $top = $stmt->fetch();
+        $s['max_par_competence'] = $top ? (int) $top['nb'] : 0;
+        $s['competence_max']     = $top ? $top['nom'] : null;
+
+        $compter = function (string $sql) use ($id): int {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($id);
+            return (int) $stmt->fetchColumn();
+        };
+        $s['verifie']   = $compter("SELECT COUNT(*) FROM verification_etudiant WHERE id_etudiant = :id AND statut = 'verifiee'") > 0;
+        $s['acceptees'] = $compter("SELECT COUNT(*) FROM candidature WHERE id_etudiant = :id AND statut IN ('acceptee','livree')");
+        $s['payees']    = $compter(
+            "SELECT COUNT(*) FROM paiement p JOIN candidature c ON c.id_candidature = p.id_candidature
+             WHERE c.id_etudiant = :id AND p.statut = 'libere'"
+        );
+        return $s;
+    }
+
+    /** Points, niveau et badges de l'étudiant */
+    public function recompenses(int $idEtudiant): array
+    {
+        return Recompense::calculer($this->statsRecompenses($idEtudiant));
+    }
+
+    private function findDe(int $idRealisation, int $idEtudiant): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM realisation WHERE id_realisation = :r AND id_etudiant = :e');
+        $stmt->execute(['r' => $idRealisation, 'e' => $idEtudiant]);
+        return $stmt->fetch() ?: null;
+    }
+
+    private function valider(array $d, array $idsCompetences): array
+    {
+        $errors = [];
+        $n = mb_strlen($d['titre']);
+        if ($n < 3 || $n > 120) {
+            $errors['titre'] = 'Le titre doit contenir entre 3 et 120 caractères.';
+        }
+        if (!in_array((int) $d['id_competence'], $idsCompetences, true)) {
+            $errors['id_competence'] = 'Choisis une compétence.';
+        }
+        if ($d['lien'] !== '' && (!filter_var($d['lien'], FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $d['lien']) || mb_strlen($d['lien']) > 255)) {
+            $errors['lien'] = 'Le lien doit commencer par http:// ou https://.';
+        }
+        if ($d['date_realisation'] !== '') {
+            $date = \DateTime::createFromFormat('Y-m-d', $d['date_realisation']);
+            if (!$date || $date->format('Y-m-d') !== $d['date_realisation']) {
+                $errors['date_realisation'] = 'Date invalide.';
+            } elseif ($d['date_realisation'] > date('Y-m-d')) {
+                $errors['date_realisation'] = 'La date ne peut pas être dans le futur.';
+            }
+        }
+        if (mb_strlen($d['description']) > 2000) {
+            $errors['description'] = 'La description ne doit pas dépasser 2000 caractères.';
+        }
+        return $errors;
+    }
+
+    /** index.php?page=portfolio : liste + suppression (POST) */
+    public function index(): void
+    {
+        $this->requireFrontRole(['etudiant'], 'portfolio');
+        $idEtudiant = (int) $_SESSION['user_id'];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifierCsrf();
+            $stmt = $this->db->prepare('DELETE FROM realisation WHERE id_realisation = :r AND id_etudiant = :e');
+            $stmt->execute(['r' => (int) input($_POST, 'id_realisation'), 'e' => $idEtudiant]);
+            setFlash($stmt->rowCount() ? 'success' : 'danger', $stmt->rowCount() ? 'Réalisation supprimée.' : 'Réalisation introuvable.');
+            $this->redirect('portfolio');
+        }
+
+        $realisations = $this->realisationsDe($idEtudiant);
+        $nouveaux     = $_SESSION['nouveaux_badges'] ?? [];   // badges débloqués par la dernière action (animation)
+        unset($_SESSION['nouveaux_badges']);
+
+        $this->renderFront('portfolio', [
+            'realisations'  => $realisations,
+            'parCompetence' => array_count_values(array_column($realisations, 'competence')),
+            'recompenses'   => $this->recompenses($idEtudiant),
+            'points'        => Recompense::POINTS,
+            'verification'  => (new VerificationController())->findByEtudiant($idEtudiant),
+            'nouveaux'      => $nouveaux,
+            'flash'         => takeFlash(),
+        ]);
+    }
+
+    /** index.php?page=ajouter-realisation (&id=3 pour modifier) */
+    public function formulaire(): void
+    {
+        $this->requireFrontRole(['etudiant'], 'ajouter-realisation', $_GET);
+        $idEtudiant = (int) $_SESSION['user_id'];
+
+        $id  = (int) input($_GET, 'id');
+        $rea = $id > 0 ? $this->findDe($id, $idEtudiant) : null;
+        if ($id > 0 && $rea === null) {
+            setFlash('danger', 'Réalisation introuvable.');
+            $this->redirect('portfolio');
+        }
+
+        $competences = $this->competences();
+        $champs = ['titre', 'id_competence', 'date_realisation', 'lien', 'description'];
+        $old = array_fill_keys($champs, '');
+        if ($rea) {
+            foreach ($champs as $c) {
+                $old[$c] = (string) $rea[$c];
+            }
+        }
+        $errors = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifierCsrf();
+            foreach ($champs as $c) {
+                $old[$c] = input($_POST, $c);
+            }
+            $errors = $this->valider($old, array_map(fn($c) => (int) $c['id_competence'], $competences));
+
+            if ($errors === []) {
+                $v = [
+                    'titre' => $old['titre'], 'description' => $old['description'] !== '' ? $old['description'] : null,
+                    'lien' => $old['lien'] !== '' ? $old['lien'] : null,
+                    'date' => $old['date_realisation'] !== '' ? $old['date_realisation'] : null,
+                    'comp' => (int) $old['id_competence'], 'etu' => $idEtudiant,
+                ];
+                $avant = Recompense::calculer($this->statsRecompenses($idEtudiant));
+                if ($rea) {
+                    $this->db->prepare(
+                        'UPDATE realisation SET titre = :titre, description = :description, lien = :lien,
+                                date_realisation = :date, id_competence = :comp
+                         WHERE id_realisation = :id AND id_etudiant = :etu'
+                    )->execute($v + ['id' => $id]);
+                } else {
+                    $this->db->prepare(
+                        'INSERT INTO realisation (titre, description, lien, date_realisation, id_competence, id_etudiant)
+                         VALUES (:titre, :description, :lien, :date, :comp, :etu)'
+                    )->execute($v);
+                }
+
+                // Récompense : points gagnés et badges débloqués par cette réalisation
+                $apres    = Recompense::calculer($this->statsRecompenses($idEtudiant));
+                $gain     = $apres['points'] - $avant['points'];
+                $nouveaux = array_values(array_diff_key(Recompense::codesObtenus($apres), Recompense::codesObtenus($avant)));
+                $message  = $rea ? 'Réalisation modifiée.' : 'Réalisation ajoutée à ton portfolio.';
+                if ($gain > 0) {
+                    $message .= ' +' . $gain . ' points !';
+                }
+                if ($nouveaux !== []) {
+                    $message .= ' Nouveau badge : ' . implode(', ', $nouveaux) . '.';
+                    $_SESSION['nouveaux_badges'] = $nouveaux;
+                }
+                if ($apres['niveau'] !== $avant['niveau']) {
+                    $message .= ' Tu passes au niveau ' . $apres['niveau'] . ' !';
+                }
+                setFlash('success', $message);
+                $this->redirect('portfolio');
+            }
+        }
+
+        $this->renderFront('ajouter-realisation', [
+            'old' => $old, 'errors' => $errors, 'competences' => $competences,
+            'edition' => $rea !== null, 'id' => $id,
+        ]);
+    }
+}

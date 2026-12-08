@@ -13,12 +13,18 @@ $ancre = fn(string $id): string => ($currentPage === 'accueil' ? '' : 'index.php
 
 // Membre connecté : liens de son espace selon son rôle (page => libellé)
 $liensParRole = [
-    'etudiant'  => ['missions' => 'Missions', 'offres' => "Offres d'emploi", 'formations' => 'Formations', 'portfolio' => 'Portfolio', 'mes-candidatures' => 'Mes candidatures', 'mes-reclamations' => 'Réclamations'],
-    'client'    => ['missions' => 'Missions', 'publier-mission' => 'Publier une mission', 'mes-missions' => 'Mes missions', 'mes-reclamations' => 'Réclamations'],
+    'etudiant'  => ['services' => 'Services étudiants', 'mes-services' => 'Mes services', 'missions' => 'Missions', 'offres' => "Offres d'emploi", 'formations' => 'Formations', 'portfolio' => 'Portfolio', 'mes-candidatures' => 'Mes candidatures', 'mes-reclamations' => 'Réclamations'],
+    'client'    => ['services' => 'Trouver un service', 'missions' => 'Missions', 'publier-mission' => 'Publier une mission', 'mes-missions' => 'Mes missions', 'candidatures-recues' => 'Candidatures reçues', 'mes-commandes' => 'Mes commandes', 'mes-factures' => 'Mes factures', 'mes-reclamations' => 'Réclamations'],
     'recruteur' => ['offres' => "Offres d'emploi", 'publier-offre' => 'Publier une offre', 'mon-entreprise' => 'Mon entreprise', 'mes-reclamations' => 'Réclamations'],
     'admin'     => ['missions' => 'Missions', 'offres' => "Offres d'emploi", 'formations' => 'Formations', 'dashboard' => 'Back office'],
 ];
 $liensMembre = isLoggedIn() ? ($liensParRole[currentUser()['role']] ?? []) : [];
+if (isLoggedIn()) {
+    $liensMembre['notifications'] = 'Notifications';
+    if (currentUser()['role'] === 'client') {
+        $liensMembre['remboursements'] = 'Remboursements';
+    }
+}
 ?>
     <!-- Navbar Start -->
     <nav class="navbar">
@@ -37,9 +43,10 @@ $liensMembre = isLoggedIn() ? ($liensParRole[currentUser()['role']] ?? []) : [];
 <?php foreach ($sectionsAccueil as $id => $libelle): ?>
                     <li><a href="<?= $ancre($id) ?>" class="nav-link"><?= $libelle ?></a></li>
 <?php endforeach; ?>
+                    <li><a href="index.php?page=services" class="nav-link">Services étudiants</a></li>
 <?php else: ?>
 <?php foreach ($liensMembre as $page => $libelle): ?>
-                    <li><a href="index.php?page=<?= $page ?>" class="nav-link <?= isActive($page, $currentPage) ?>"><?= $libelle ?></a></li>
+                    <li><a href="index.php?page=<?= $page ?>" class="nav-link <?= isActive($page, $currentPage) ?>"<?= $page === 'notifications' ? ' data-notification-link data-count-url="index.php?page=notifications-count"' : '' ?>><?= $libelle ?><?php if ($page === 'notifications' && !empty($notificationsUnread)): ?> <span class="badge" data-notification-badge><?= (int) $notificationsUnread ?></span><?php elseif ($page === 'notifications'): ?><span data-notification-badge hidden>0</span><?php endif; ?></a></li>
 <?php endforeach; ?>
 <?php endif; ?>
                 </ul>

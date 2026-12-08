@@ -83,6 +83,7 @@ CREATE TABLE entreprise (
     secteur       VARCHAR(60),
     ville         VARCHAR(60),
     site_web      VARCHAR(255),
+    logo          VARCHAR(255) NULL,                 -- fichier du logo (uploads/logos), NULL = initiales
     statut        ENUM('en_attente','verifiee','refusee') NOT NULL DEFAULT 'en_attente',  -- vérifiée par l'admin
     id_recruteur  INT NOT NULL,                      -- lien avec utilisateur
     FOREIGN KEY (id_recruteur) REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE
@@ -95,6 +96,7 @@ CREATE TABLE offre_emploi (
     description      TEXT,
     ville            VARCHAR(60),
     salaire          DECIMAL(10,2),                  -- par mois, en TND (NULL si non précisé)
+    `accessible`     TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = poste accessible aux personnes en situation de handicap
     date_publication DATE NOT NULL,
     date_limite      DATE,
     id_entreprise    INT NOT NULL,                   -- jointure du module
@@ -173,6 +175,28 @@ CREATE TABLE IF NOT EXISTS reclamation (
     id_admin         INT NULL,                                -- jointure : l'admin qui traite (NULL = non attribuée)
     FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE,
     FOREIGN KEY (id_admin)       REFERENCES utilisateur(id_utilisateur) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+
+-- =====================================================================
+--  PERSONNE 1 · métier avancé : vérification de la carte étudiante (OCR)
+--  utilisateur  1 ---- 0,1  verification_etudiant
+-- =====================================================================
+CREATE TABLE verification_etudiant (
+    id_verification  INT AUTO_INCREMENT PRIMARY KEY,
+    fichier          VARCHAR(255) NOT NULL,                 -- nom aléatoire du fichier dans uploads/cartes
+    texte_ocr        TEXT,                                  -- texte reconnu par Tesseract.js dans le navigateur
+    score            TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- 0 à 100 : concordance carte / compte
+    details          VARCHAR(255),                          -- éléments reconnus (prénom, nom, établissement…)
+    statut           ENUM('en_attente','verifiee','refusee') NOT NULL DEFAULT 'en_attente',
+    validation_auto  TINYINT(1) NOT NULL DEFAULT 0,         -- 1 = validée automatiquement par l'analyse OCR
+    motif_refus      VARCHAR(255),
+    date_envoi       DATETIME DEFAULT CURRENT_TIMESTAMP,
+    date_traitement  DATETIME,
+    id_etudiant      INT NOT NULL UNIQUE,                   -- une seule vérification par étudiant
+    id_admin         INT NULL,                              -- admin qui a validé ou refusé
+    FOREIGN KEY (id_etudiant) REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE,
+    FOREIGN KEY (id_admin)    REFERENCES utilisateur(id_utilisateur) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 
