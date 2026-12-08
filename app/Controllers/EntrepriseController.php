@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Entreprise;
+use App\Models\OffreEmploi;
 
 /**
  * Entreprises (module P3 · Recrutement) :
@@ -410,15 +411,58 @@ class EntrepriseController extends Controller
             }
         }
 
+        $mesOffres = $entreprise ? $offres->byEntreprise($entreprise->getId()) : [];
+
         $this->renderFront('mon-entreprise', [
             'entreprise' => $entreprise,
-            'offres'     => $entreprise ? $offres->byEntreprise($entreprise->getId()) : [],
+            'offres'     => $mesOffres,
+            'etapes'     => self::etapesRecruteur($entreprise, $mesOffres),
             'old'        => $old,
             'errors'     => $errors,
             'statuts'    => self::STATUTS,
             'types'      => OffreController::TYPES,
             'flash'      => takeFlash(),
         ]);
+    }
+
+    /**
+     * Les 3 étapes du recruteur, en haut de « Mon entreprise » : où il en est et ce qui l'attend.
+     * État de chaque étape : 'faite', 'en_cours', 'a_faire' ou 'bloquee' (entreprise refusée).
+     * @param OffreEmploi[] $offres les offres de son entreprise
+     * @return array<int, array{titre: string, texte: string, etat: string}>
+     */
+    public static function etapesRecruteur(?Entreprise $e, array $offres): array
+    {
+        $statut  = $e?->getStatut();
+        $actives = count(array_filter($offres, fn(OffreEmploi $o) => !$o->estExpiree()));
+        $max     = OffreController::MAX_OFFRES_ACTIVES;
+
+        $fiche = $e === null
+            ? ['en_cours', 'Nom, secteur, ville et site web. Le logo est facultatif.']
+            : ['faite', 'Fiche « ' . $e->getNom() . ' » enregistrée.'];
+
+        $verification = match ($statut) {
+            null         => ['a_faire', 'L\'équipe Mahara vérifie chaque entreprise avant de publier ses offres.'],
+            'en_attente' => ['en_cours', 'Fiche en cours de vérification. Tu peux déjà préparer tes offres : elles seront visibles après la validation.'],
+            'verifiee'   => ['faite', 'Entreprise vérifiée : ses offres sont visibles par les étudiants.'],
+            default      => ['bloquee', 'Fiche refusée : corrige ses informations et enregistre-les, elle repassera en vérification.'],
+        };
+
+        if ($statut === 'verifiee') {
+            $publication = $actives > 0
+                ? ['faite', $actives . ' / ' . $max . ' offres actives, visibles sur le site.']
+                : ['en_cours', 'Publie ta première offre : elle sera visible tout de suite.'];
+        } else {
+            $publication = ['a_faire', $actives > 0
+                ? $actives . ' offre(s) prête(s) : visibles dès que l\'entreprise sera vérifiée.'
+                : 'Jusqu\'à ' . $max . ' offres actives en même temps.'];
+        }
+
+        return [
+            ['titre' => 'Enregistrer ton entreprise', 'etat' => $fiche[0], 'texte' => $fiche[1]],
+            ['titre' => 'Vérification par l\'équipe Mahara', 'etat' => $verification[0], 'texte' => $verification[1]],
+            ['titre' => 'Publier tes offres', 'etat' => $publication[0], 'texte' => $publication[1]],
+        ];
     }
 
     // ==============================================================
@@ -455,16 +499,45 @@ class EntrepriseController extends Controller
             $this->redirect('admin-entreprises', array_filter($filtres + ['p' => input($_GET, 'p')]));
         }
 
+        $entreprises = $this->search($filtres['q'], $filtres['statut'], $filtres['tri']);
+
+        // Métier avancé : export Excel de la liste filtrée (index.php?page=admin-entreprises&...&export=excel)
+        if (input($_GET, 'export') === 'excel') {
+            $this->exporterExcel($entreprises);
+        }
+
         $this->render('entreprises', [
-            'pagination'  => OffreController::paginer(
-                                 $this->search($filtres['q'], $filtres['statut'], $filtres['tri']),
-                                 (int) input($_GET, 'p'), self::PAR_PAGE),
+            'pagination'  => OffreController::paginer($entreprises, (int) input($_GET, 'p'), self::PAR_PAGE),
             'stats'       => $this->countParStatut(),
             'filtres'     => $filtres,
             'statuts'     => self::STATUTS,
             'tris'        => self::TRIS,
             'flash'       => takeFlash(),
         ]);
+    }
+
+    /**
+     * Métier avancé : export Excel des entreprises affichées dans la liste admin
+     * (même fichier que pour les offres : OffreController::envoyerExcel).
+     * @param Entreprise[] $entreprises
+     */
+    private function exporterExcel(array $entreprises): never
+    {
+        $lignes = array_map(fn(Entreprise $e) => [
+            $e->getId(),
+            $e->getNom(),
+            $e->getSecteur(),
+            $e->getVille(),
+            $e->getSiteWeb(),
+            self::STATUTS[$e->getStatut()] ?? $e->getStatut(),
+            $e->getRecruteur(),
+            $e->getRecruteurEmail(),
+            $e->getNbOffres(),
+        ], $entreprises);
+
+        OffreController::envoyerExcel('entreprises-' . date('Y-m-d') . '.csv', [
+            'N°', 'Nom', 'Secteur', 'Ville', 'Site web', 'Statut', 'Recruteur', 'Email du recruteur', 'Nombre d\'offres',
+        ], $lignes);
     }
 
     // ==============================================================
