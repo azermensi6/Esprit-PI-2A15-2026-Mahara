@@ -39,28 +39,92 @@ $currentPage = 'mes-candidatures';
                 <table class="data-table">
                     <thead><tr><th>Mission</th><th>Prix proposé</th><th>Date</th><th>Candidature</th><th>Paiement</th><th></th></tr></thead>
                     <tbody>
-                        <tr>
-                            <td><strong>Créer la page Facebook d'une pâtisserie</strong><small>Nour Gharbi · La Marsa</small></td>
-                            <td class="nowrap"><strong>120 TND</strong></td><td class="nowrap">09/11/2026</td>
-                            <td><span class="badge badge-green">Acceptée</span></td>
-                            <td><span class="badge badge-orange">Bloqué</span></td>
-                            <td><div class="card-actions"><button type="button" class="btn btn-blue btn-sm">Marquer comme livrée</button></div></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Traduire une plaquette</strong><small>Karim Ben Salah · Tunis</small></td>
-                            <td class="nowrap"><strong>80 TND</strong></td><td class="nowrap">14/11/2026</td>
-                            <td><span class="badge">En attente</span></td>
-                            <td class="text-muted">—</td>
-                            <td><div class="card-actions"><button type="button" class="btn btn-outline btn-sm btn-danger" data-confirm="Retirer cette candidature ?">Retirer</button></div></td>
-                        </tr>
-                        <tr>
-                            <td><strong>Logo pour une pâtisserie</strong><small>Nour Gharbi · La Marsa</small></td>
-                            <td class="nowrap"><strong>90 TND</strong></td><td class="nowrap">21/10/2026</td>
-                            <td><span class="badge badge-outline">Livrée</span></td>
-                            <td><span class="badge badge-green">Libéré</span></td>
-                            <td></td>
-                        </tr>
-                    </tbody>
+<?php if (!empty($candidatures)): ?>
+    <?php foreach ($candidatures as $candidature): ?>
+        <?php
+        $statut = $candidature['statut_candidature'];
+        $progression = (int) ($candidature['progression'] ?? 0);
+        ?>
+
+        <tr>
+            <td>
+                <strong>
+                    <?= htmlspecialchars($candidature['titre'], ENT_QUOTES, 'UTF-8') ?>
+                </strong>
+                <small>
+                    <?= htmlspecialchars(
+                        ($candidature['prenom_client'] ?? '') . ' ' . ($candidature['nom_client'] ?? ''),
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
+                    ·
+                    <?= htmlspecialchars($candidature['ville'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                </small>
+            </td>
+
+            <td>
+                <?= number_format((float) $candidature['prix_propose'], 2) ?> TND
+            </td>
+
+            <td>
+                <?= htmlspecialchars($candidature['date_candidature'], ENT_QUOTES, 'UTF-8') ?>
+            </td>
+
+            <td>
+                <?= htmlspecialchars($statut, ENT_QUOTES, 'UTF-8') ?>
+            </td>
+
+            <td>—</td>
+
+            <td>
+                <?php if ($statut === 'acceptee'): ?>
+
+    <strong>Progression : <?= $progression ?>%</strong>
+
+    <?php
+    if ($progression <= 30) {
+        $couleur = 'red';
+    } elseif ($progression <= 70) {
+        $couleur = 'yellow';
+    } else {
+        $couleur = 'green';
+    }
+    ?>
+
+    <!-- Barre de progression -->
+    <div style="width:100%; height:18px; background:#ddd; border-radius:10px; overflow:hidden; margin:10px 0;">
+        <div style="width:<?= $progression ?>%; height:100%; background:<?= $couleur ?>; border-radius:10px;"></div>
+    </div>
+
+    <!-- Formulaire de mise à jour -->
+    <form action="index.php?page=suivre-mission" method="POST">
+
+        <input type="hidden" name="csrf_token"
+               value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
+        <input type="hidden" name="id_mission"
+               value="<?= (int) $candidature['id_mission'] ?>">
+
+        <input type="number" name="progression"
+               min="0" max="100"
+               value="<?= $progression ?>" required>
+
+        <button type="submit" class="btn btn-primary">
+            Mettre à jour
+        </button>
+
+    </form>
+
+<?php endif; ?>
+            </td>
+        </tr>
+    <?php endforeach; ?>
+<?php else: ?>
+    <tr>
+        <td colspan="6">Tu n'as pas encore envoyé de candidature.</td>
+    </tr>
+<?php endif; ?>
+</tbody>
                 </table>
             </div>
         </div>

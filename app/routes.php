@@ -29,6 +29,7 @@ return [
     'mission-detail'          => 'MissionController@show',
     'mission-recherche'       => 'MissionController@search',
     'postuler-mission'        => 'MissionController@postuler',
+    'suivre-mission'          => 'MissionController@mettreAJourProgression',
     // ---------- P3 · Recrutement ----------
     'offres'                  => 'PageController@offres',
     'offre-detail'            => 'PageController@offreDetail',
@@ -37,10 +38,11 @@ return [
 
     // ---------- P4 · Candidatures et paiements ----------
     'postuler'                => 'PageController@postuler',
-    'mes-candidatures'        => 'PageController@mesCandidatures',
+    'mes-candidatures'        => 'MissionController@mesCandidatures',
     'candidatures-recues'     => 'MissionController@candidaturesRecues',
     'accepter-candidature' => 'MissionController@accepterCandidature',
     'refuser-candidature' => 'MissionController@refuserCandidature',
+    'suivre-mission'          => 'MissionController@mettreAJourProgression',
     'payer'                   => 'PageController@payer',
 
     // ---------- P5 · Formations ----------

@@ -183,6 +183,81 @@ class MissionController extends Controller
         /**
      * Afficher les candidatures reçues pour les missions du client connecté.
      */
+    /**
+ * Afficher les candidatures du freelancer connecté.
+ */
+public function mesCandidatures(): void
+{
+    AuthController::requireRole('etudiant');
+
+    $sql = "
+        SELECT
+            ca.id_candidature,
+            ca.message,
+            ca.prix_propose,
+            ca.statut AS statut_candidature,
+            ca.date_candidature,
+            m.id_mission,
+            m.titre,
+            m.ville,
+            m.statut AS statut_mission,
+            m.progression,
+            u.nom AS nom_client,
+            u.prenom AS prenom_client
+        FROM candidature ca
+        INNER JOIN mission m
+            ON m.id_mission = ca.id_mission
+        INNER JOIN utilisateur u
+            ON u.id_utilisateur = m.id_client
+        WHERE ca.id_etudiant = :id_etudiant
+        ORDER BY ca.date_candidature DESC
+    ";
+
+    $stmt = $this->db->prepare($sql);
+    $stmt->execute([
+        'id_etudiant' => (int) $_SESSION['user_id']
+    ]);
+
+    $candidatures = $stmt->fetchAll();
+
+    $this->renderFront('mes-candidatures', [
+        'candidatures' => $candidatures,
+        'csrfToken' => $_SESSION['csrf_token'] ?? ''
+    ]);
+}
+public function mettreAJourProgression(): void
+{
+    AuthController::requireRole('etudiant');
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        $this->redirect('mes-candidatures');
+        return;
+    }
+
+    $this->verifierCsrf();
+
+    $idMission = filter_input(INPUT_POST, 'id_mission', FILTER_VALIDATE_INT);
+    $progression = filter_input(INPUT_POST, 'progression', FILTER_VALIDATE_INT);
+
+    if (
+        !$idMission ||
+        $progression === false ||
+        $progression === null ||
+        $progression < 0 ||
+        $progression > 100
+    ) {
+        $this->redirect('mes-candidatures');
+        return;
+    }
+
+    $this->missionModel->updateProgression(
+        (int) $idMission,
+        (int) $_SESSION['user_id'],
+        (int) $progression
+    );
+
+    $this->redirect('mes-candidatures');
+}
     public function candidaturesRecues(): void
     {
         AuthController::requireRole('client');

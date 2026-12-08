@@ -99,4 +99,33 @@ public function search(string $keyword): array
 
         return self::db()->query($sql)->fetchAll();
     }
+    public function updateProgression(
+        int $idMission,
+        int $idEtudiant,
+        int $progression
+    ): bool {
+        $sql = "
+            UPDATE mission m
+            INNER JOIN candidature ca
+                ON ca.id_mission = m.id_mission
+            SET
+                m.progression = :progression,
+                m.statut = CASE
+                    WHEN :progression_statut = 100 THEN 'terminee'
+                    ELSE 'en_cours'
+                END
+            WHERE m.id_mission = :id_mission
+              AND ca.id_etudiant = :id_etudiant
+              AND ca.statut = 'acceptee'
+        ";
+    
+        $stmt = self::db()->prepare($sql);
+    
+        return $stmt->execute([
+            'progression' => $progression,
+            'progression_statut' => $progression,
+            'id_mission' => $idMission,
+            'id_etudiant' => $idEtudiant
+        ]);
+    }
 }

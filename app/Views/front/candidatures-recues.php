@@ -120,8 +120,44 @@ $currentPage = 'candidatures-recues';
                                 </span>
                             </div>
                             <?php if ($statut === 'en_attente'): ?>
+                                <?php endif; ?>
 
 <div class="candidate-actions">
+<?php if ($candidature['statut_candidature'] === 'acceptee'): ?>
+    <?php $progression = (int) ($candidature['progression'] ?? 0); ?>
+
+    <div class="mt-3">
+        <label>Progression : <?= $progression ?>%</label>
+
+        <div class="progress mb-3">
+            <div class="progress-bar"
+                 role="progressbar"
+                 style="width: <?= $progression ?>%;"
+                 aria-valuenow="<?= $progression ?>"
+                 aria-valuemin="0"
+                 aria-valuemax="100">
+            </div>
+        </div>
+
+        <form action="index.php?page=suivre-mission" method="POST">
+            <input type="hidden" name="csrf_token"
+                   value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
+            <input type="hidden" name="id_mission"
+                   value="<?= (int) $candidature['id_mission'] ?>">
+
+            <label>Mettre à jour la progression</label>
+            <input type="number" name="progression"
+                   min="0" max="100"
+                   value="<?= $progression ?>"
+                   required>
+
+            <button type="submit" class="btn btn-primary">
+                Mettre à jour
+            </button>
+        </form>
+    </div>
+<?php endif; ?>
 
     <form action="index.php?page=accepter-candidature" method="POST">
         <input type="hidden" name="csrf_token"
@@ -148,8 +184,6 @@ $currentPage = 'candidatures-recues';
     </form>
 
 </div>
-
-<?php endif; ?>
 
                         </div>
 
