@@ -18,6 +18,7 @@ $iconesBadges = [
     'shield'    => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
     'handshake' => '<path d="M3 11l4-4 5 3 5-3 4 4"/><path d="M7 7v6l5 4 5-4V7"/>',
     'trophy'    => '<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/>',
+    'heart'     => '<path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/>',   // métier avancé : Citoyen engagé
 ];
 $nbObtenus = count(array_filter($recompenses['badges'], fn($b) => $b['obtenu']));
 ?>

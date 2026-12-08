@@ -3,6 +3,10 @@
 namespace App\Controllers;
 
 use App\Models\Candidature;
+use App\Models\Confiance;
+use App\Models\Matching;
+use App\Models\TachesAuto;
+use App\Models\Tunisie;
 
 class CandidaturesRecuesController extends Controller
 {
@@ -18,6 +22,24 @@ class CandidaturesRecuesController extends Controller
         }
 
         $message = null;
+        TachesAuto::lancerSiNecessaire();                  // métier avancé : réclamations automatiques (délais dépassés)
+
+        // Métiers avancés : confirmer une livraison, valider une participation citoyenne, laisser un avis
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_avancee']) && $user['role'] === 'client') {
+            $this->verifierCsrf();
+            $id = (int) filter_input(INPUT_POST, 'id_candidature', FILTER_VALIDATE_INT);
+            $message = match (input($_POST, 'action_avancee')) {
+                'confirmer' => Candidature::confirmerLivraison($id, (int) $user['id'])
+                    ? 'Livraison confirmée : le paiement a été versé à l\'étudiant. Tu peux maintenant laisser un avis.'
+                    : 'Impossible de confirmer cette livraison.',
+                'participation' => Candidature::validerParticipation($id, (int) $user['id'])
+                    ? 'Participation validée : l\'étudiant reçoit ses points citoyens.'
+                    : 'Impossible de valider cette participation.',
+                'avis' => Confiance::noter($id, (int) $user['id'], (int) input($_POST, 'note'), input($_POST, 'commentaire'))
+                    ?? 'Merci ! Ton avis a été enregistré.',
+                default => 'Action inconnue.',
+            };
+        }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST'
             && isset($_POST['changer_statut'])) {
@@ -48,10 +70,31 @@ class CandidaturesRecuesController extends Controller
             ];
         }
 
+        // Métiers avancés : note de confiance, score de matching et distance de chaque candidat
+        $confiance = [];
+        $matching  = [];
+        $profilsMatching = [];
+        foreach (array_unique(array_column($candidatures, 'id_etudiant')) as $idEtudiant) {
+            $confiance[$idEtudiant] = Confiance::pour((int) $idEtudiant);
+            $profilsMatching[$idEtudiant] = Matching::profil((int) $idEtudiant);
+        }
+        foreach ($candidatures as $c) {
+            $p = $profilsMatching[$c['id_etudiant']];
+            if ($c['ville_etudiant']) {
+                $p['ville'] = $c['ville_etudiant'];           // ville indiquée en postulant
+            }
+            $matching[$c['id_candidature']] = Matching::score(
+                ['id_categorie' => $c['id_categorie'], 'categorie' => $c['categorie'], 'ville' => $c['ville_mission'], 'urgente' => 0], $p);
+        }
+        $idClient = (int) $user['id'];
+
         $this->renderFront('candidatures-recues', compact(
             'candidatures',
             'profils',
-            'message'
+            'message',
+            'confiance',
+            'matching',
+            'idClient'
         ));
     }
 }

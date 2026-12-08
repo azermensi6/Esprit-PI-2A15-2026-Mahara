@@ -26,6 +26,8 @@ $modules = [
     'Commun' => [
         ['Utilisateurs', 'admin-utilisateurs', ['admin-utilisateurs', 'admin-utilisateur-form'], 'users'],
         ['Réclamations', 'admin-reclamations', ['admin-reclamations', 'admin-reclamation-form'], 'help'],
+        ['Mise à jour de la base', 'admin-migrations', ['admin-migrations'], 'folder'],
+        ['Paramètres du site', 'admin-parametres', ['admin-parametres'], 'list'],
     ],
     'P1 · Portfolio' => [
         ['Compétences', 'admin-competences', ['admin-competences', 'admin-competence-form'], 'star'],
@@ -35,6 +37,7 @@ $modules = [
     'P2 · Missions' => [
         ['Catégories', 'admin-categories', ['admin-categories', 'admin-categorie-form'], 'tag'],
         ['Missions', 'admin-missions', ['admin-missions', 'admin-mission-form'], 'list'],
+        ['Organismes (citoyennes)', 'admin-organismes', ['admin-organismes'], 'building'],
     ],
     'P3 · Recrutement' => [
         ['Entreprises', 'admin-entreprises', ['admin-entreprises', 'admin-entreprise-form'], 'building'],
@@ -62,6 +65,9 @@ $modules = [
         <ul>
           <li class="nav-item <?= isActive('dashboard', $currentPage) ?>">
             <a href="index.php?page=dashboard"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="text">Tableau de bord</span></a>
+          </li>
+          <li class="nav-item <?= isActive('admin-live', $currentPage) ?>">
+            <a href="index.php?page=admin-live"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="text">En direct</span><span class="count" title="Mis à jour en temps réel" style="background:#22A55B">LIVE</span></a>
           </li>
 
 <?php foreach ($modules as $titre => $liens): ?>

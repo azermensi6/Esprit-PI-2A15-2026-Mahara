@@ -179,6 +179,14 @@ class Reclamation
     // CONVERSION : ligne SQL (tableau) -> objet
     // ------------------------------------------------------------
 
+    /** Métier avancé : réclamation créée automatiquement (paiement en retard, livraison non confirmée) */
+    private bool $automatique = false;
+
+    public function isAutomatique(): bool
+    {
+        return $this->automatique;
+    }
+
     public static function fromArray(array $row): self
     {
         $reclamation = new self();
@@ -197,6 +205,7 @@ class Reclamation
         $reclamation->setAuteurEmail((string) ($row['auteur_email'] ?? ''));
         $reclamation->setAuteurRole((string) ($row['auteur_role'] ?? ''));
         $reclamation->setAdmin(isset($row['admin']) ? (string) $row['admin'] : null);
+        $reclamation->automatique = !empty($row['automatique']);      // métier avancé : créée par Mahara (délai dépassé)
 
         return $reclamation;
     }

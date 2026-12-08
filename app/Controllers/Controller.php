@@ -50,13 +50,18 @@ abstract class Controller
     private function elementsATraiter(): array
     {
         $compter = fn(string $sql): int => (int) $this->db->query($sql)->fetchColumn();
-        return [
+        $pastilles = [
             'admin-utilisateurs' => $compter("SELECT COUNT(*) FROM utilisateur WHERE statut = 'en_attente'"),
             'admin-reclamations' => $compter("SELECT COUNT(*) FROM reclamation WHERE statut = 'en_attente'"),
             'admin-entreprises'  => $compter("SELECT COUNT(*) FROM entreprise WHERE statut = 'en_attente'"),
             'admin-paiements'    => $compter("SELECT COUNT(*) FROM paiement WHERE statut = 'bloque'"),
             'admin-verifications' => $compter("SELECT COUNT(*) FROM verification_etudiant WHERE statut = 'en_attente'"),
         ];
+        try {                                                     // métiers avancés (si la base est à jour)
+            $pastilles['admin-organismes'] = $compter("SELECT COUNT(*) FROM utilisateur WHERE organisme = 'demande'");
+        } catch (\PDOException) {
+        }
+        return $pastilles;
     }
 
     /** Back office : page complète sans layout (ex : connexion admin) */

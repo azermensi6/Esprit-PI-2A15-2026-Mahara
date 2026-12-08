@@ -4,3 +4,9 @@
     <!-- Template Javascript -->
     <script src="app/Views/front/assets/js/main.js"></script>
     <script src="app/Views/front/assets/js/validation.js"></script>
+    <!-- Métiers avancés : captcha, confirmations, copier -->
+    <script src="app/Views/front/assets/js/metiers.js"></script>
+<?php if (isLoggedIn()): ?>
+    <!-- Notifications en temps réel (cloche de la navbar) -->
+    <script src="app/Views/front/assets/js/notifications.js"></script>
+<?php endif; ?>

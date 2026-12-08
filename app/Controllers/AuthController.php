@@ -2,6 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Models\Notification;
+use App\Models\Securite;
+use App\Models\Totp;
 use App\Models\Utilisateur;
 use Database;
 
@@ -177,6 +180,13 @@ class AuthController extends Controller
         if (!self::verifyCsrfToken($post['csrf_token'] ?? null)) {
             return ['Jeton de sécurité invalide. Réessaie.'];
         }
+        // Métier avancé · détecteur d'humain : champ piège + temps minimum + captcha image
+        if (Securite::estRobot('inscription', $post)) {
+            return ['Envoi refusé : le formulaire a été rempli trop vite. Réessaie.'];
+        }
+        if (!Securite::verifierCaptcha(input($post, 'captcha'))) {
+            return ['Le code de vérification (captcha) est incorrect. Un nouveau code t\'a été proposé.'];
+        }
 
         $d = [
             'role'      => input($post, 'role'),
@@ -215,6 +225,9 @@ class AuthController extends Controller
 
         if (!$this->insertUser($user)) {
             $errors[] = 'Une erreur est survenue lors de la création du compte.';
+        } else {
+            Notification::envoyerAuxAdmins('info', 'Nouveau compte à valider : ' . $d['prenom'] . ' ' . $d['nom'] . ' (' . $d['role'] . ')',
+                'index.php?page=admin-utilisateurs&statut=en_attente');
         }
         return $errors;
     }
@@ -237,21 +250,67 @@ class AuthController extends Controller
             return ['Saisis ton email et ton mot de passe.'];
         }
 
+        // Métier avancé · anti force brute : captcha après 3 échecs, blocage 15 minutes après 8
+        $echecs = Securite::echecsRecents($email);
+        if ($echecs >= Securite::ECHECS_AVANT_BLOCAGE) {
+            return ['Trop de tentatives échouées : réessaie dans ' . Securite::FENETRE_MINUTES . ' minutes.'];
+        }
+        if ($echecs >= Securite::ECHECS_AVANT_CAPTCHA && !Securite::verifierCaptcha(input($post, 'captcha'))) {
+            return ['Recopie le code de vérification (captcha) pour continuer.'];
+        }
+
         $user = $this->findByEmail($email);
 
         // Message volontairement général : on ne révèle jamais si c'est l'email ou le mot de passe qui est faux
         if (!$user || !password_verify($password, $user->getMotDePasse())) {
+            Securite::enregistrerEchec($email);
             return ['Email ou mot de passe incorrect.'];
         }
         if ($user->getStatut() === 'suspendu') {
             return ['Ce compte est suspendu. Contacte l\'administration.'];
         }
+        Securite::effacerEchecs($email);
+        $this->ouvrirSession($user);
+        return [];
+    }
+
+    /**
+     * Après une identification réussie (mot de passe OU Face ID caméra) : si la double authentification est activée,
+     * le code à 6 chiffres est demandé avant d'ouvrir la session ; sinon la session s'ouvre.
+     * Renvoie true si le code 2FA est maintenant attendu.
+     */
+    public function ouvrirSession(Utilisateur $user): bool
+    {
+        try {
+            $stmt = $this->db->prepare('SELECT totp_actif FROM utilisateur WHERE id_utilisateur = :id');
+            $stmt->execute(['id' => $user->getId()]);
+            $deuxFacteurs = (int) $stmt->fetchColumn() === 1;
+        } catch (\PDOException) {
+            $deuxFacteurs = false;                                   // base pas encore mise à jour (admin-migrations)
+        }
+        if ($deuxFacteurs) {
+            session_regenerate_id(true);
+            $_SESSION['2fa_en_attente'] = ['id' => $user->getId(), 'temps' => time(), 'essais' => 0];
+            return true;
+        }
 
         // Nouvel identifiant de session : protège contre la fixation de session
         session_regenerate_id(true);
         self::remplirSession($user);
+        $_SESSION['animation_connexion'] = true;            // animation d'accueil sur la page suivante (une seule fois)
+        return false;
+    }
 
-        return [];
+    /** Adresse où envoyer le membre après la connexion (l'admin va au back office) */
+    public static function pageApresConnexion(string $retour, array $params = []): string
+    {
+        if (isset($_SESSION['2fa_en_attente'])) {
+            return 'index.php?' . http_build_query(['page' => 'double-authentification', 'redirect' => $retour] + $params);
+        }
+        if (self::hasRole('admin')) {
+            return 'index.php?page=dashboard';
+        }
+        return 'index.php?' . http_build_query(['page' => $retour] + ($retour === 'accueil' ? [] : $params));
     }
 
     public function logout(): void
@@ -297,6 +356,7 @@ class AuthController extends Controller
     /** index.php?page=connexion */
     public function connexion(): void
     {
+        autoriserService('visage');                                // Face ID par caméra (face-api sur jsDelivr)
         $redirect = safeRedirectPage(input($_POST, 'redirect') ?: input($_GET, 'redirect') ?: null);
         // Paramètres de la page de retour (q, id, id_mission), relus depuis le formulaire après envoi
         $retourSource = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['retour'] ?? []) : $_GET;
@@ -312,6 +372,9 @@ class AuthController extends Controller
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email  = input($_POST, 'email');
             $errors = $this->login($_POST);
+            if ($errors === [] && isset($_SESSION['2fa_en_attente'])) {
+                $this->redirect('double-authentification', ['redirect' => $redirect] + $retourParams);
+            }
             if ($errors === []) {
                 $this->redirigerSelonRole($redirect, $retourParams);
             }
@@ -320,6 +383,7 @@ class AuthController extends Controller
         }
 
         $this->renderFront('connexion', [
+            'captcha'    => $email !== '' && Securite::echecsRecents($email) >= Securite::ECHECS_AVANT_CAPTCHA,
             'errors'     => $errors,
             'email'      => $email,
             'redirect'   => $redirect,
@@ -359,6 +423,7 @@ class AuthController extends Controller
             }
         }
 
+        Securite::marquerFormulaire('inscription');
         $this->renderFront('inscription', [
             'errors' => $errors,
             'old'    => $old,
@@ -385,12 +450,66 @@ class AuthController extends Controller
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email  = input($_POST, 'email');
             $errors = $this->login($_POST);
+            if ($errors === [] && isset($_SESSION['2fa_en_attente'])) {
+                $this->redirect('double-authentification');
+            }
             if ($errors === []) {
                 $this->redirigerSelonRole('accueil');
             }
         }
 
-        $this->renderStandalone('signin', ['errors' => $errors, 'email' => $email]);
+        $this->renderStandalone('signin', [
+            'errors'  => $errors,
+            'email'   => $email,
+            'captcha' => $email !== '' && Securite::echecsRecents($email) >= Securite::ECHECS_AVANT_CAPTCHA,
+        ]);
+    }
+
+    /**
+     * index.php?page=double-authentification : 2e étape de connexion (code Google Authenticator).
+     * Le mot de passe a déjà été vérifié ; la session n'est ouverte qu'avec le bon code (5 essais, 5 minutes).
+     */
+    public function doubleAuthentification(): void
+    {
+        $attente  = $_SESSION['2fa_en_attente'] ?? null;
+        $redirect = safeRedirectPage(input($_POST, 'redirect') ?: input($_GET, 'redirect') ?: null);
+        $retourSource = $_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['retour'] ?? []) : $_GET;
+        $retourParams = safeRedirectParams(is_array($retourSource) ? $retourSource : []);
+
+        if (!$attente || time() - $attente['temps'] > 300 || $attente['essais'] >= 5) {
+            unset($_SESSION['2fa_en_attente']);
+            setFlash('danger', 'La vérification a expiré : reconnecte-toi.');
+            $this->redirect('connexion');
+        }
+
+        $erreur = null;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifierCsrf();
+            $stmt = $this->db->prepare('SELECT * FROM utilisateur WHERE id_utilisateur = :id');
+            $stmt->execute(['id' => $attente['id']]);
+            $row = $stmt->fetch();
+            if ($row && $row['totp_secret'] && Totp::verifier($row['totp_secret'], input($_POST, 'code'))) {
+                unset($_SESSION['2fa_en_attente']);
+                session_regenerate_id(true);
+                self::remplirSession(Utilisateur::fromArray($row));
+                $_SESSION['animation_connexion'] = true;
+                $this->redirigerSelonRole($redirect, $retourParams);
+            }
+            $_SESSION['2fa_en_attente']['essais']++;
+            $erreur = 'Code incorrect. Il te reste ' . max(0, 5 - $_SESSION['2fa_en_attente']['essais']) . ' essai(s).';
+        }
+
+        $this->renderFront('double-authentification', [
+            'erreur'       => $erreur,
+            'redirect'     => $redirect,
+            'retourParams' => $retourParams,
+        ]);
+    }
+
+    /** index.php?page=captcha : image du code de vérification (détecteur d'humain) */
+    public function captcha(): void
+    {
+        Securite::envoyerImageCaptcha();
     }
 
     /** index.php?page=deconnexion */

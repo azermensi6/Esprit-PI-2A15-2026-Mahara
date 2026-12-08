@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Controllers;
+
+use PDOException;
+
+/**
+ * Back office : exécution des scripts SQL des métiers avancés (database/metiers-avances.sql).
+ * Évite de passer par phpMyAdmin : l'admin clique sur « Exécuter », chaque instruction est lancée
+ * l'une après l'autre et le résultat est affiché. Les scripts utilisent IF NOT EXISTS : on peut les relancer.
+ */
+class MigrationController extends Controller
+{
+    /** Scripts autorisés (liste blanche : aucun nom de fichier ne vient de l'utilisateur) */
+    private const SCRIPTS = [
+        'metiers-avances' => 'Métiers avancés (notifications, messagerie, avis, 2FA, formations…)',
+    ];
+
+    public function index(): void
+    {
+        $this->requireAdmin();
+        $this->page  = 'admin-migrations';
+        $this->title = 'Mise à jour de la base | Mahara Admin';
+
+        $resultats = [];
+        $script    = null;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->verifierCsrf();
+            $script = input($_POST, 'script');
+            if (isset(self::SCRIPTS[$script])) {
+                $resultats = $this->executer(__DIR__ . '/../../database/' . $script . '.sql');
+            } elseif ($script === 'taches') {
+                // Métier avancé : lancer tout de suite les réclamations automatiques (sans attendre 10 minutes)
+                $n = \App\Models\TachesAuto::lancerSiNecessaire(true);
+                $resultats = [['ok' => true, 'sql' => 'Vérification des délais (paiement 3 j, confirmation 7 j)', 'message' => $n . ' réclamation(s) automatique(s) créée(s)']];
+            }
+        }
+
+        $this->render('migrations', [
+            'scripts'   => self::SCRIPTS,
+            'script'    => $script,
+            'resultats' => $resultats,
+            'tables'    => $this->db->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN),
+            'colonnes'  => $this->colonnesManquantes(),
+        ]);
+    }
+
+    /** Colonnes ajoutées par les métiers avancés qui manquent encore dans la base */
+    private function colonnesManquantes(): array
+    {
+        $attendues = [
+            'utilisateur' => ['ville', 'totp_secret', 'totp_actif', 'organisme', 'nom_organisme'],
+            'mission'     => ['urgente', 'type_mission', 'points', 'adresse', 'latitude', 'longitude'],
+            'candidature' => ['ville_etudiant', 'date_acceptation', 'date_livraison'],
+            'paiement'    => ['taux_commission', 'commission', 'frais_urgence', 'confirme_biometrie'],
+            'reclamation' => ['automatique', 'regle_auto', 'id_candidature'],
+        ];
+        $existantes = $this->db->query(
+            "SELECT CONCAT(TABLE_NAME, '.', COLUMN_NAME) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE()"
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        $manquantes = [];
+        foreach ($attendues as $table => $cols) {
+            foreach ($cols as $col) {
+                if (!in_array($table . '.' . $col, $existantes, true)) {
+                    $manquantes[] = $table . '.' . $col;
+                }
+            }
+        }
+        return $manquantes;
+    }
+
+    /** Découpe le fichier en instructions (fin = « ; » en fin de ligne) et les exécute une par une */
+    private function executer(string $fichier): array
+    {
+        $sql = (string) file_get_contents($fichier);
+        $sql = preg_replace('/(^|\s)--\s.*$/m', '$1', $sql);            // retire les commentaires (lignes entières et fins de ligne)
+        $instructions = array_filter(array_map('trim', preg_split('/;\s*$/m', $sql)));
+
+        $resultats = [];
+        foreach ($instructions as $instruction) {
+            $resume = mb_substr(preg_replace('/\s+/', ' ', $instruction), 0, 90);
+            try {
+                $this->db->exec($instruction);
+                $resultats[] = ['ok' => true, 'sql' => $resume, 'message' => 'OK'];
+            } catch (PDOException $e) {
+                $resultats[] = ['ok' => false, 'sql' => $resume, 'message' => $e->getMessage()];
+            }
+        }
+        return $resultats;
+    }
+}

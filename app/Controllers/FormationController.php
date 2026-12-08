@@ -348,10 +348,20 @@ class FormationController extends Controller
             $this->redirect('formations');
         }
 
+        // Métier avancé : inscription, fin de formation (certificat) et forum réservé aux participants
+        $user = currentUser();
+        $inscription = $user['role'] === 'etudiant' ? \App\Models\InscriptionFormation::trouver($formation->getId(), $user['id']) : null;
+
         $this->renderFront('formation-detail', [
-            'formation' => $formation,
-            'niveaux'   => self::NIVEAUX,
-            'modes'     => self::MODES,
+            'formation'   => $formation,
+            'niveaux'     => self::NIVEAUX,
+            'modes'       => self::MODES,
+            'role'        => $user['role'],
+            'inscription' => $inscription,
+            'inscrits'    => \App\Models\InscriptionFormation::nombreInscrits($formation->getId()),
+            'finPossible' => $inscription ? \App\Models\InscriptionFormation::dateFinPossible($formation->getDateDebut(), $formation->getDureeHeures(), $inscription['date_inscription']) : null,
+            'forum'       => FormationAvanceeController::peutParticiper($formation->getId()) ? \App\Models\InscriptionFormation::forum($formation->getId()) : null,
+            'flash'       => takeFlash(),
         ]);
     }
 }

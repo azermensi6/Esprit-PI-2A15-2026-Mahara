@@ -125,3 +125,111 @@ function dateFr(?string $date, bool $heure = false): string
     }
     return date($heure ? 'd/m/Y H:i' : 'd/m/Y', strtotime($date));
 }
+
+/* ---------- Métier avancé : site bilingue français / anglais ---------- */
+
+/** Langue choisie (cookie « mahara_lang ») : 'fr' par défaut, ou 'en' */
+function langue(): string
+{
+    $l = $_COOKIE['mahara_lang'] ?? 'fr';
+    return in_array($l, ['fr', 'en'], true) ? $l : 'fr';
+}
+
+/**
+ * Traduit un texte de l'interface : t('nav.missions') -> « Missions » / « Missions ».
+ * Les textes sont dans app/lang/fr.php et app/lang/en.php. Clé inconnue : la clé elle-même (repérable).
+ * Les contenus saisis par les membres (titres de missions…) ne sont pas traduits.
+ */
+function t(string $cle, array $remplacements = []): string
+{
+    static $textes = [];
+    $l = langue();
+    if (!isset($textes[$l])) {
+        $textes[$l] = require __DIR__ . '/lang/' . $l . '.php';
+        if ($l !== 'fr') {
+            $textes[$l] += require __DIR__ . '/lang/fr.php';   // texte manquant en anglais : le français
+        }
+    }
+    $texte = $textes[$l][$cle] ?? $cle;
+    foreach ($remplacements as $nom => $valeur) {
+        $texte = str_replace('{' . $nom . '}', (string) $valeur, $texte);
+    }
+    return $texte;
+}
+
+/* ---------- Métier avancé : affichage des prix dans la devise choisie ---------- */
+
+/**
+ * Montant en dinars, prêt à être converti par assets/js/preferences.js si l'utilisateur
+ * a choisi l'euro ou le dollar (affichage indicatif : les paiements restent en TND).
+ */
+function prix(float|int|string|null $montant, int $decimales = 0): string
+{
+    $m = (float) $montant;
+    return '<span data-prix-tnd="' . e(number_format($m, 2, '.', '')) . '">'
+         . e(number_format($m, $decimales, ',', ' ')) . ' TND</span>';
+}
+
+/* ---------- Sécurité : Content-Security-Policy ---------- */
+
+/**
+ * Envoie l'en-tête Content-Security-Policy. Par défaut : aucun script extérieur ni écrit dans la page.
+ * Une page qui a besoin d'un service extérieur l'autorise seulement pour elle (moindre privilège) :
+ *   autoriserService('visage') : face-api (jsDelivr) pour Face ID par caméra
+ *   autoriserService('cartes') : Google Maps
+ */
+function envoyerCsp(array $services = []): void
+{
+    $script  = ["'self'"];
+    $connect = ["'self'"];
+    $img     = ["'self'", 'data:'];
+    $frame   = [];
+    $worker  = [];
+    if (in_array('visage', $services, true)) {
+        $script[]  = 'https://cdn.jsdelivr.net';
+        $connect[] = 'https://cdn.jsdelivr.net';                 // modèles du réseau de neurones
+        $img[]     = 'blob:';
+        $worker[]  = 'blob:';
+    }
+    if (in_array('cartes', $services, true)) {
+        array_push($script, 'https://maps.googleapis.com', 'https://maps.gstatic.com');
+        array_push($connect, 'https://maps.googleapis.com', 'https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com');
+        array_push($img, 'https://*.googleapis.com', 'https://*.gstatic.com', 'https://*.google.com', 'https://*.ggpht.com', 'blob:');
+        array_push($frame, 'https://www.google.com', 'https://maps.google.com');   // carte intégrée (sans clé API)
+        $worker[] = 'blob:';
+    }
+    $csp = "default-src 'self'; script-src " . implode(' ', array_unique($script)) . '; '
+         . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+         . "font-src 'self' https://fonts.gstatic.com; img-src " . implode(' ', array_unique($img)) . '; '
+         . 'connect-src ' . implode(' ', array_unique($connect)) . '; '
+         . ($frame ? 'frame-src ' . implode(' ', $frame) . '; ' : '')
+         . ($worker ? 'worker-src ' . implode(' ', array_unique($worker)) . '; ' : '')
+         . "media-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
+    header('Content-Security-Policy: ' . $csp);               // remplace l'en-tête déjà envoyé (rien n'est encore affiché)
+}
+
+/** Autorise un service extérieur pour la page en cours (voir envoyerCsp) */
+function autoriserService(string ...$nouveaux): void
+{
+    static $services = [];
+    $services = array_values(array_unique(array_merge($services, $nouveaux)));
+    envoyerCsp($services);
+}
+
+/* ---------- Google Maps ---------- */
+
+/** Clé API Google Maps saisie par l'admin (back office > Paramètres du site) ; '' = carte intégrée simple, sans clé */
+function googleMapsCle(): string
+{
+    static $cle = null;
+    if ($cle === null) {
+        try {
+            $stmt = \Database::getConnexion()->prepare("SELECT valeur FROM parametre WHERE cle = 'google_maps_cle'");
+            $stmt->execute();
+            $cle = (string) ($stmt->fetchColumn() ?: '');
+        } catch (\Throwable) {
+            $cle = '';
+        }
+    }
+    return $cle;
+}

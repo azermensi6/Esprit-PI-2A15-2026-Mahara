@@ -14,6 +14,8 @@
           <div class="header-right">
 <?php $enAttente = ($aTraiter['admin-reclamations'] ?? 0) + ($aTraiter['admin-utilisateurs'] ?? 0); ?>
             <a href="index.php?page=<?= ($aTraiter['admin-reclamations'] ?? 0) > 0 || ($aTraiter['admin-utilisateurs'] ?? 0) === 0 ? 'admin-reclamations' : 'admin-utilisateurs&amp;statut=en_attente' ?>" class="header-icon-btn" aria-label="<?= $enAttente ?> élément(s) à traiter" title="<?= (int) ($aTraiter['admin-reclamations'] ?? 0) ?> réclamation(s) · <?= (int) ($aTraiter['admin-utilisateurs'] ?? 0) ?> compte(s) à valider"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><?php if ($enAttente > 0): ?><span class="dot"></span><?php endif; ?></a>
+<?php $notifsAdmin = isLoggedIn() ? \App\Models\Notification::nonLues((int) currentUser()['id']) : 0; ?>
+            <a href="index.php?page=mes-notifications" class="header-icon-btn" aria-label="<?= $notifsAdmin ?> notification(s) non lue(s)" title="Notifications : <?= $notifsAdmin ?> non lue(s)"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><?php if ($notifsAdmin > 0): ?><span class="dot"></span><?php endif; ?></a>
             <div class="profile-box">
 <?php $admin = currentUser(); ?>
               <div class="avatar"><?= e(mb_strtoupper(mb_substr($admin['prenom'] ?? 'A', 0, 1) . mb_substr($admin['nom'] ?? 'D', 0, 1))) ?></div>

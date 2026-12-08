@@ -7,6 +7,31 @@ use PDO;
 class Paiement extends Model
 {
     /**
+     * Métier avancé · Marge de la plateforme.
+     * Correction de conception : on fixe QUI paie quoi, on l'affiche AVANT le paiement et sur la facture,
+     * et on enregistre le taux du jour dans le paiement (si le taux change plus tard, les anciennes factures restent justes).
+     *   - commission : 10 % du prix, prélevée sur la part de l'étudiant (le client paie le prix annoncé) ;
+     *   - frais d'urgence : +15 % payés par le client pour une mission urgente (service prioritaire).
+     */
+    public const TAUX_COMMISSION = 10.0;
+    public const TAUX_URGENCE    = 15.0;
+
+    /** Détail d'un paiement : [prix, frais_urgence, total client, commission, net étudiant] */
+    public static function calculer(float $prix, bool $urgente): array
+    {
+        $frais      = $urgente ? round($prix * self::TAUX_URGENCE / 100, 2) : 0.0;
+        $commission = round($prix * self::TAUX_COMMISSION / 100, 2);
+        return [
+            'prix'            => round($prix, 2),
+            'frais_urgence'   => $frais,
+            'total'           => round($prix + $frais, 2),
+            'taux_commission' => self::TAUX_COMMISSION,
+            'commission'      => $commission,
+            'net_etudiant'    => round($prix - $commission, 2),
+        ];
+    }
+
+    /**
      * Recuperer tous les paiements avec les informations associees
      */
     public static function allWithDetails(): array
@@ -174,11 +199,14 @@ class Paiement extends Model
         int $idCandidature,
         int $idClient
     ): ?array {
+        // Une mission citoyenne (bénévole) ne se paie jamais
         $sql = "SELECT
                     c.id_candidature,
+                    c.id_etudiant,
                     c.prix_propose,
                     c.statut,
                     m.titre AS mission_titre,
+                    m.urgente,
                     et.nom AS nom_etudiant,
                     et.prenom AS prenom_etudiant
                 FROM candidature c
@@ -188,6 +216,7 @@ class Paiement extends Model
                     ON c.id_etudiant = et.id_utilisateur
                 WHERE c.id_candidature = :id
                   AND m.id_client = :client
+                  AND m.type_mission = 'standard'
                   AND c.statut = 'acceptee'";
 
         $stmt = self::db()->prepare($sql);
@@ -207,20 +236,26 @@ class Paiement extends Model
      */
     public static function createForClient(
         int $idCandidature,
-        float $montant,
-        string $mode
+        array $detail,
+        string $mode,
+        bool $biometrie = false
     ): int {
+        // montant = ce que le client paie (prix + frais d'urgence) ; commission et taux enregistrés
         $sql = "INSERT INTO paiement
-                    (montant, mode_paiement, statut, id_candidature)
+                    (montant, mode_paiement, statut, id_candidature, taux_commission, commission, frais_urgence, confirme_biometrie)
                 VALUES
-                    (:montant, :mode, 'bloque', :candidature)";
+                    (:montant, :mode, 'bloque', :candidature, :taux, :commission, :frais, :bio)";
 
         $stmt = self::db()->prepare($sql);
 
         $stmt->execute([
-            'montant' => $montant,
+            'montant' => $detail['total'],
             'mode' => $mode,
-            'candidature' => $idCandidature
+            'candidature' => $idCandidature,
+            'taux' => $detail['taux_commission'],
+            'commission' => $detail['commission'],
+            'frais' => $detail['frais_urgence'],
+            'bio' => $biometrie ? 1 : 0
         ]);
 
         return (int) self::db()->lastInsertId();
@@ -237,6 +272,7 @@ class Paiement extends Model
                     p.*,
                     p.statut AS paiement_statut,
                     c.id_candidature,
+                    c.prix_propose,
                     m.titre AS mission_titre,
                     et.nom AS nom_etudiant,
                     et.prenom AS prenom_etudiant,

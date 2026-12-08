@@ -73,7 +73,7 @@ $labelsStatut = [
                             </td>
 
                             <td>
-                                <?= number_format((float) $c['prix_propose'], 2) ?> TND
+                                <?= ($c['type_mission'] ?? '') === 'citoyenne' ? '🏛️ Bénévole (+' . (int) $c['points'] . ' pts)' : prix($c['prix_propose'], 2) ?>
                             </td>
 
                             <td>
@@ -86,8 +86,8 @@ $labelsStatut = [
 
                             <td>
                                 <?php if ($c['statut_paiement']): ?>
-                                    <?= htmlspecialchars($c['statut_paiement']) ?>
-                                    (<?= number_format((float) $c['montant'], 2) ?> TND)
+                                    <?= e(['bloque' => 'Bloqué chez Mahara', 'libere' => 'Versé ✓', 'rembourse' => 'Remboursé'][$c['statut_paiement']] ?? $c['statut_paiement']) ?>
+                                    <br><small class="text-muted">Tu reçois <?= prix((float) $c['prix_propose'] - (float) $c['commission'], 2) ?> (commission Mahara : <?= e(number_format((float) $c['commission'], 2, ',', ' ')) ?> TND)</small>
                                 <?php else: ?>
                                     —
                                 <?php endif; ?>
@@ -108,8 +108,24 @@ $labelsStatut = [
                                             Retirer
                                         </button>
                                     </form>
+                                <?php elseif ($c['statut'] === 'acceptee' && $c['statut_paiement'] === 'bloque'): ?>
+                                    <form method="post" action="index.php?page=mes-candidatures">
+                                        <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
+                                        <input type="hidden" name="id_candidature" value="<?= (int) $c['id_candidature'] ?>">
+                                        <button type="submit" name="livrer" data-confirm="Déclarer la mission livrée ? Le client devra confirmer pour libérer ton paiement." class="btn btn-primary btn-sm">J'ai livré</button>
+                                    </form>
+                                <?php elseif ($c['statut'] === 'acceptee' && !$c['statut_paiement'] && ($c['type_mission'] ?? '') !== 'citoyenne'): ?>
+                                    <small class="text-muted">En attente du paiement du client</small>
+                                <?php elseif ($c['statut'] === 'livree' && $c['statut_paiement'] === 'bloque'): ?>
+                                    <small class="text-muted">En attente de la confirmation du client</small>
                                 <?php else: ?>
                                     —
+                                <?php endif; ?>
+                                <?php if (in_array($c['statut'], ['acceptee', 'livree'], true) && !empty($c['latitude'])): ?>
+                                    <a href="index.php?page=mission-lieu&amp;id_mission=<?= (int) $c['id_mission'] ?>" class="btn btn-outline btn-sm" style="margin-top:6px" title="Lieu exact et itinéraire">📍 Lieu</a>
+                                <?php endif; ?>
+                                <?php if ($c['statut'] !== 'refusee'): ?>
+                                    <a href="index.php?page=conversation&amp;id=<?= (int) $c['id_candidature'] ?>" class="btn btn-outline btn-sm" style="margin-top:6px">💬<?= (int) $c['messages_non_lus'] > 0 ? ' ' . (int) $c['messages_non_lus'] : '' ?></a>
                                 <?php endif; ?>
                             </td>
                         </tr>

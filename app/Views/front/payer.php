@@ -11,7 +11,7 @@ $e = fn($value) => htmlspecialchars(
     'UTF-8'
 );
 
-$montant = (float) ($candidature['prix_propose'] ?? 0);
+$montant = (float) ($detail['total'] ?? $candidature['prix_propose'] ?? 0);   // total payé par le client (prix + frais d'urgence)
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -42,8 +42,9 @@ $montant = (float) ($candidature['prix_propose'] ?? 0);
         <div class="detail-grid">
 
             <form class="card"
-                  action="index.php?page=payer&id_candidature=<?= (int) $candidature['id_candidature'] ?>"
-                  method="post">
+                  action="index.php?page=payer&amp;id_candidature=<?= (int) $candidature['id_candidature'] ?>"
+                  method="post"<?php if (!empty($avecBiometrie)): ?>
+                  data-biometrie="paiement-<?= (int) $candidature['id_candidature'] ?>" data-biometrie-mode="<?= e($modeBiometrie ?? 'cle') ?>" data-csrf="<?= e($csrfToken ?? '') ?>"<?php endif; ?>>
                     <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
 
                 <h3 style="margin-bottom:20px">Mode de paiement</h3>
@@ -84,9 +85,19 @@ $montant = (float) ($candidature['prix_propose'] ?? 0);
                     </label>
                 </div>
 
+<?php if (!empty($avecBiometrie)): ?>
+<?php if (($modeBiometrie ?? '') === 'visage'): ?>
+                <p class="alert alert-info" style="margin-top:20px">🙂 <strong>Paiement sécurisé par Face ID</strong> : la caméra va vérifier ton visage : regarde-la simplement de face, une seconde suffit. La vidéo reste sur ton ordinateur.</p>
+<?php else: ?>
+                <p class="alert alert-info" style="margin-top:20px">👆 <strong>Paiement sécurisé par Face ID / empreinte</strong> : ton appareil te demandera ton visage ou ton empreinte. Mahara ne reçoit qu'une signature, jamais ta biométrie.</p>
+<?php endif; ?>
+                <p class="text-muted" data-biometrie-statut role="status" style="font-size:14px"></p>
+<?php else: ?>
+                <p class="form-help" style="margin-top:16px">Astuce : active <a href="index.php?page=parametres#face-id">Face ID avec ta caméra</a> dans tes paramètres pour sécuriser tes paiements.</p>
+<?php endif; ?>
                 <div class="form-actions" style="margin-top:24px">
                     <button type="submit" class="btn btn-primary">
-                        Confirmer le paiement
+                        <?= !empty($avecBiometrie) ? '👆 ' : '' ?>Confirmer le paiement
                         <?= number_format($montant, 2, ',', ' ') ?> TND
                     </button>
 
@@ -123,12 +134,18 @@ $montant = (float) ($candidature['prix_propose'] ?? 0);
                 <div class="info-row">
                     <span>Prix proposé</span>
                     <strong>
-                        <?= number_format($montant, 2, ',', ' ') ?> TND
+                        <?= number_format((float) $detail['prix'], 2, ',', ' ') ?> TND
                     </strong>
                 </div>
 
+<?php if ($detail['frais_urgence'] > 0): ?>
                 <div class="info-row">
-                    <span>Frais Mahara</span>
+                    <span>🔥 Frais d'urgence (<?= (int) \App\Models\Paiement::TAUX_URGENCE ?> %)</span>
+                    <strong><?= number_format((float) $detail['frais_urgence'], 2, ',', ' ') ?> TND</strong>
+                </div>
+<?php endif; ?>
+                <div class="info-row">
+                    <span>Frais Mahara pour toi</span>
                     <strong>0,00 TND</strong>
                 </div>
 
@@ -140,7 +157,9 @@ $montant = (float) ($candidature['prix_propose'] ?? 0);
                 </div>
 
                 <p class="form-help" style="margin-top:16px">
-                    Le paiement sera bloqué par Mahara jusqu'à la livraison.
+                    Le paiement sera bloqué par Mahara jusqu'à la livraison, puis versé à l'étudiant quand tu confirmes.
+                    L'étudiant reçoit <?= number_format((float) $detail['net_etudiant'], 2, ',', ' ') ?> TND
+                    (commission Mahara de <?= (int) $detail['taux_commission'] ?> % prélevée sur sa part).
                 </p>
             </aside>
 
@@ -150,5 +169,9 @@ $montant = (float) ($candidature['prix_propose'] ?? 0);
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 <?php require_once __DIR__ . '/includes/scripts.php'; ?>
+<?php if (!empty($avecBiometrie)): ?>
+<script src="app/Views/front/assets/js/webauthn.js"></script>
+<script src="app/Views/front/assets/js/visage.js"></script>
+<?php endif; ?>
 </body>
 </html>

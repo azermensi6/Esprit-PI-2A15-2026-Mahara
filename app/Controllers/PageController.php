@@ -31,6 +31,50 @@ class PageController extends Controller
         ];
     }
 
+    /** Nombre de missions ouvertes par ville : [ville => nombre] (carte 3D du hero) */
+    private function missionsParVille(): array
+    {
+        return $this->db->query(
+            "SELECT ville, COUNT(*) AS n FROM mission
+             WHERE statut = 'ouverte' AND ville IS NOT NULL AND ville <> ''
+             GROUP BY ville ORDER BY n DESC"
+        )->fetchAll(\PDO::FETCH_KEY_PAIR);
+    }
+
+    /**
+     * API JSON de l'accueil (missions en direct) : index.php?page=missions-live&depuis=ID
+     * Renvoie les missions ouvertes publiées après la mission ID (5 au plus) et le total des missions ouvertes.
+     * Données publiques uniquement (titre, ville, budget, catégorie), comme la liste des missions.
+     */
+    public function missionsLive(): void
+    {
+        $depuis = filter_input(INPUT_GET, 'depuis', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $depuis = is_int($depuis) ? $depuis : 0;
+
+        $stmt = $this->db->prepare(
+            "SELECT m.id_mission, m.titre, m.ville, m.budget, c.nom AS categorie
+             FROM mission m JOIN categorie c ON c.id_categorie = m.id_categorie
+             WHERE m.statut = 'ouverte' AND m.id_mission > :depuis
+             ORDER BY m.id_mission ASC LIMIT 5"
+        );
+        $stmt->bindValue('depuis', $depuis, \PDO::PARAM_INT);
+        $stmt->execute();
+        $missions = array_map(fn(array $m): array => [
+            'id_mission' => (int) $m['id_mission'],
+            'titre'      => (string) $m['titre'],
+            'ville'      => (string) ($m['ville'] ?? ''),
+            'budget'     => (float) $m['budget'],
+            'categorie'  => (string) $m['categorie'],
+        ], $stmt->fetchAll());
+
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode([
+            'missions' => $missions,
+            'total'    => $this->compter("SELECT COUNT(*) FROM mission WHERE statut = 'ouverte'"),
+        ], JSON_UNESCAPED_UNICODE);
+    }
+
     /** Tableau de bord de l'espace du membre connecté : [libellé => valeur] + raccourcis */
     private function espaceMembre(array $user): array
     {
@@ -128,6 +172,8 @@ class PageController extends Controller
             'user'        => $user,
             'stats'       => $this->statsPubliques(),
             'missions'    => (new MissionController())->recentes(3),
+            'villesMissions' => $this->missionsParVille(),
+            'derniereMission' => $this->compter("SELECT COALESCE(MAX(id_mission), 0) FROM mission WHERE statut = 'ouverte'"),
             'espace'      => $user ? $this->espaceMembre($user) : null,
             'flash'       => takeFlash(),
         ]);

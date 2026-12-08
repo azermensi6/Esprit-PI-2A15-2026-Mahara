@@ -17,6 +17,28 @@ return [
     'mes-reclamations'        => 'ReclamationController@mesReclamations',
     'reclamation-form'        => 'ReclamationController@formulaire',
 
+    // ---------- Métiers avancés communs ----------
+    'parametres'              => 'ParametresController',               // accessibilité, thème, langue, devise, sécurité
+    'langue'                  => 'ParametresController@langue',        // bilingue français / anglais
+    'mes-notifications'       => 'NotificationController@liste',
+    'notifications-live'      => 'NotificationController@live',        // JSON : cloche en temps réel
+    'notifications-lues'      => 'NotificationController@marquerLues', // JSON (POST)
+    'captcha'                 => 'AuthController@captcha',             // détecteur d'humain (image)
+    'double-authentification' => 'AuthController@doubleAuthentification',
+    'cle-acces-options'       => 'CleAccesController@options',         // Face ID / empreinte (WebAuthn)
+    'cle-acces-enregistrer'   => 'CleAccesController@enregistrer',
+    'biometrie-options'       => 'CleAccesController@optionsVerification',
+    'biometrie-verifier'      => 'CleAccesController@verifier',
+    'visage-enregistrer'      => 'VisageController@enregistrer',     // Face ID par caméra (face-api)
+    'visage-defi'             => 'VisageController@defi',
+    'visage-verifier'         => 'VisageController@verifier',
+    'messages'                => 'MessagerieController@liste',         // messagerie client ↔ étudiant
+    'conversation'            => 'MessagerieController@fil',
+    'messages-live'           => 'MessagerieController@live',          // JSON
+    'message-envoyer'         => 'MessagerieController@envoyer',       // JSON (POST)
+    'talents'                 => 'TalentController@annuaire',          // note de confiance des freelances
+    'profil-etudiant'         => 'TalentController@profil',
+
     // ---------- P1 : Portfolio ----------
     'portfolio'               => 'PortfolioController@index',
     'ajouter-realisation'     => 'PortfolioController@formulaire',
@@ -27,6 +49,8 @@ return [
     'missions'                => 'MissionController@liste',
     'publier-mission'         => 'MissionController@publier',
     'mes-missions'            => 'MissionController@mesMissions',
+    'missions-live'           => 'PageController@missionsLive',      // JSON : missions en direct (hero de l'accueil)
+    'mission-lieu'            => 'MissionLieuController@voir',       // Google Maps : lieu de la mission + ma position
 
     // ---------- P3 · Recrutement ----------
     'offres'                  => 'OffreController@liste',
@@ -45,10 +69,18 @@ return [
     // ---------- P5 : Formations ----------
     'formations'              => 'FormationController@catalogue',
     'formation-detail'        => 'FormationController@detail',
+    'formation-action'        => 'FormationAvanceeController@action',  // inscription, fin, forum (POST)
+    'forum-fragment'          => 'FormationAvanceeController@fragment',
+    'certificat'              => 'FormationAvanceeController@certificat',
+    'verifier-certificat'     => 'FormationAvanceeController@verifier', // public : anti-fraude
 
     // ---------- Back office ----------
     'dashboard'               => 'AdminController@dashboard',
+    'admin-live'              => 'AdminLiveController',                // métier avancé : tableau de bord en direct
+    'admin-live-data'         => 'AdminLiveController@donnees',        // JSON
     'signin'                  => 'AuthController@signin',
+    'admin-migrations'        => 'MigrationController',                // mise à jour de la base (métiers avancés)
+    'admin-parametres'        => 'AdminParametresController@index',  // clé API Google Maps
 
     // ---------- Back office : Commun ----------
     'admin-utilisateurs'      => 'UtilisateurController@liste',
@@ -68,6 +100,7 @@ return [
     'admin-categories'        => 'AdminController@categories',
     'admin-categorie-form'    => 'AdminController@categorieForm',
     'admin-missions'          => 'AdminController@missions',
+    'admin-organismes'        => 'OrganismeController@liste',          // métier avancé : missions citoyennes
     'admin-mission-form'      => 'AdminController@missionForm',
 
     // ---------- Back office · P3 ----------

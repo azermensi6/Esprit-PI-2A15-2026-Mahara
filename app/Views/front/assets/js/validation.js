@@ -197,10 +197,13 @@
     erreur('id_categorie', val('id_categorie') !== '' ? '' : 'Choisis une catégorie.');
     var ville = val('ville');
     erreur('ville', ville === '' || /^[\p{L} '-]{2,60}$/u.test(ville) ? '' : 'La ville ne doit contenir que des lettres (2 à 60).');
+    var citoyenne = document.getElementById('type-citoyenne');
     var budget = val('budget');
-    erreur('budget', budget !== '' && !isNaN(budget) && +budget >= 10 && +budget <= 100000 ? '' : 'Le budget doit être compris entre 10 et 100 000 TND.');
+    erreur('budget', (citoyenne && citoyenne.checked) || (budget !== '' && !isNaN(budget) && +budget >= 10 && +budget <= 100000) ? '' : 'Le budget doit être compris entre 10 et 100 000 TND.');
     var delai = val('delai_jours');
     erreur('delai_jours', /^\d+$/.test(delai) && +delai >= 1 && +delai <= 365 ? '' : 'Le délai doit être un nombre de jours entre 1 et 365.');
+    var urgente = document.querySelector('#form-mission [name="urgente"]');
+    erreur('urgente', !urgente || !urgente.checked || +delai <= 3 ? '' : 'Une mission urgente doit avoir un délai de 3 jours au plus.');
     erreur('description', val('description').length >= 20 ? '' : 'Décris ton besoin en au moins 20 caractères.');
   });
 

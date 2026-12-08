@@ -1,7 +1,7 @@
 <?php
 /**
  * Vue : connexion (front office).
- * Reçoit : $errors (string[]), $email, $redirect, $retourParams (q, id, id_mission), $registered (bool), $csrfToken
+ * Reçoit : $errors (string[]), $email, $redirect, $retourParams (q, id, id_mission), $registered (bool), $captcha (bool), $csrfToken
  */
 $pageTitle   = 'Mahara | Connexion';
 $currentPage = 'connexion';
@@ -51,7 +51,15 @@ $currentPage = 'connexion';
                     <input id="mdp" name="mot_de_passe" type="password" class="form-control" autocomplete="current-password">
                     <small data-erreur="mot_de_passe" style="color:#a61b1b;font-weight:600"></small>
                 </div>
+<?php if (!empty($captcha)): ?>
+<?php require __DIR__ . '/includes/captcha.php'; ?>
+<?php endif; ?>
                 <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+                <!-- Métier avancé : Face ID par caméra (sans Windows Hello) -->
+                <div class="separateur-ou">ou</div>
+                <button type="button" class="btn btn-outline btn-block btn-visage" data-visage-connexion data-csrf="<?= e($csrfToken) ?>">🙂 Se connecter avec mon visage</button>
+                <p class="text-muted" style="font-size:13px;margin-top:6px;text-align:center">Première fois ? Connecte-toi avec ton mot de passe, puis active Face ID dans <strong>Paramètres › Sécurité</strong>.</p>
+                <p class="text-muted" data-visage-statut role="status" style="font-size:14px;margin-top:8px;text-align:center"></p>
                 <p class="text-muted" style="margin-top:18px;text-align:center">Pas encore de compte ? <a href="index.php?<?= e(http_build_query(['page' => 'inscription'] + (in_array($redirect, ['postuler', 'missions'], true) ? ['role' => 'etudiant'] : []) + ($redirect !== 'accueil' ? ['redirect' => $redirect] + ($retourParams ?? []) : []))) ?>" style="font-weight:800">Inscris-toi</a></p>
             </form>
         </div>
@@ -62,6 +70,7 @@ $currentPage = 'connexion';
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 <?php require_once __DIR__ . '/includes/scripts.php'; ?>
+    <script src="app/Views/front/assets/js/visage.js"></script>
 </body>
 
 </html>

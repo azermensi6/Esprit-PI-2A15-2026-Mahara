@@ -81,6 +81,7 @@ $icones = [
 <head>
 <?php require_once __DIR__ . '/includes/head.php'; ?>
 <link rel="stylesheet" href="app/Views/front/assets/css/demo-video.css">
+<link rel="stylesheet" href="app/Views/front/assets/css/morph3d.css">
 </head>
 
 <body class="page-accueil">
@@ -146,7 +147,23 @@ $icones = [
 <?php endif; ?>
             </div>
 
-            <div class="hero-visual">
+            <div class="hero-visual hero-morph">
+                <!-- Morph 3D en particules : toque → ordinateur → carte de la Tunisie (assets/js/morph3d.js) -->
+                <div class="morph-scene" id="mahara-morph" aria-hidden="true"
+                     data-villes="<?= e(json_encode($villesMissions ?? [], JSON_UNESCAPED_UNICODE)) ?>"
+                     data-derniere="<?= (int) ($derniereMission ?? 0) ?>"></div>
+                <div class="morph-caption" aria-live="polite">
+                    <div class="morph-step" id="morph-step">01 · Étudiant</div>
+                    <div class="morph-title" id="morph-title">Tu as un talent</div>
+                </div>
+                <div class="morph-dots" id="morph-dots">
+                    <button type="button" class="on" aria-label="Forme 1 : étudiant"></button>
+                    <button type="button" aria-label="Forme 2 : compétences"></button>
+                    <button type="button" aria-label="Forme 3 : missions en Tunisie"></button>
+                </div>
+
+                <!-- Affiché seulement si la 3D n'est pas disponible (navigateur sans WebGL) -->
+                <div class="morph-fallback">
 <?php $vedette = $missions[0] ?? null; ?>
                 <article class="card card-shadow mission-card float-card" data-tilt>
 <?php if ($vedette): ?>
@@ -174,8 +191,9 @@ $icones = [
                     </div>
                     <span class="text-orange"><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
                 </div>
+                </div>
                 <div class="floating-chip chip-1" aria-hidden="true"><span class="chip-dot green"></span> Paiement sécurisé</div>
-                <div class="floating-chip chip-2" aria-hidden="true"><span class="chip-dot orange"></span> <?= (int) $stats['missions'] ?> missions ouvertes</div>
+                <div class="floating-chip chip-2" aria-hidden="true"><span class="chip-dot orange"></span> <span data-live-total><?= (int) $stats['missions'] ?></span> missions ouvertes</div>
             </div>
         </div>
         <a href="#<?= $user ? 'mon-espace' : 'espaces' ?>" class="scroll-hint" aria-label="Descendre"><span></span></a>
@@ -393,7 +411,11 @@ $icones = [
             <div class="grid grid-3">
 <?php foreach ($missions as $m): ?>
                 <article class="card mission-card spotlight reveal" data-reveal data-tilt>
-                    <div class="top"><span class="badge"><?= e($m['categorie']) ?></span><span class="price"><?= e(0 + $m['budget']) ?> TND</span></div>
+<?php $citoyenne = ($m['type_mission'] ?? 'standard') === 'citoyenne'; ?>
+                    <div class="top"><span class="badge"><?= e($m['categorie']) ?></span><span class="price"><?= $citoyenne ? 'Bénévole' : prix($m['budget']) ?></span></div>
+<?php if (!empty($m['urgente_active']) || $citoyenne): ?>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap"><?= !empty($m['urgente_active']) ? '<span class="badge badge-urgent">🔥 Urgente</span>' : '' ?><?= $citoyenne ? '<span class="badge badge-citoyen">🏛️ Citoyenne · +' . (int) $m['points'] . ' pts</span>' : '' ?></div>
+<?php endif; ?>
                     <h3><?= e($m['titre']) ?></h3>
                     <div class="meta"><span><?= e($m['ville'] ?: 'À distance') ?></span><span><?= (int) $m['delai_jours'] ?> jours</span><span><?= dateFr($m['date_publication']) ?></span></div>
 <?php if ($role === 'etudiant'): ?>
@@ -477,6 +499,8 @@ $icones = [
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 <?php require_once __DIR__ . '/includes/scripts.php'; ?>
 <script src="app/Views/front/assets/js/accueil.js"></script>
+<!-- 3D du hero en WebGL pur (aucune bibliothèque, fonctionne hors ligne) -->
+<script src="app/Views/front/assets/js/morph3d.js"></script>
 <script src="app/Views/front/assets/js/barre-cta.js"></script>
 </body>
 

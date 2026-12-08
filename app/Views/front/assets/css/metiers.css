@@ -1,0 +1,226 @@
+/* =====================================================================
+   MAHARA · Métiers avancés (chargée sur toutes les pages du front office)
+   1. Cloche des notifications      2. Thème sombre        3. Accessibilité
+   4. Paramètres                    5. Composants communs (badges, étoiles, score, messagerie, forum)
+   ===================================================================== */
+
+/* ---------- 1. Cloche des notifications ---------- */
+.navbar-actions { align-items: center; }
+.navbar-outil { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 10px;
+                border-radius: 12px; border: 1px solid var(--border); background: var(--white); color: var(--navy);
+                font-weight: 800; font-size: 13px; text-decoration: none; cursor: pointer; }
+.navbar-outil:hover { background: var(--bg); color: var(--navy); }
+.navbar-outil .icon { width: 20px; height: 20px; }
+.cloche { position: relative; }
+.cloche-bouton { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+                 border-radius: 12px; border: 1px solid var(--border); background: var(--white); color: var(--navy); cursor: pointer; }
+.cloche-bouton:hover { background: var(--bg); }
+.cloche-bouton .icon { width: 20px; height: 20px; }
+.cloche-bouton.sonne .icon { animation: cloche-sonne .7s ease; transform-origin: 50% 10%; }
+@keyframes cloche-sonne { 20% { transform: rotate(16deg); } 40% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } 80% { transform: rotate(-5deg); } }
+.cloche-badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+                background: var(--orange); color: #fff; font-size: 11px; font-weight: 800; line-height: 20px; text-align: center;
+                box-shadow: 0 0 0 2px var(--white); }
+.cloche-panneau { position: absolute; right: 0; top: calc(100% + 10px); z-index: 1200; width: 360px; max-width: calc(100vw - 32px);
+                  background: var(--white); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 18px 44px rgba(28, 51, 95, .18); overflow: hidden; }
+.cloche-entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.cloche-tout-lire { background: none; border: 0; color: var(--blue); font-weight: 700; font-size: 13px; cursor: pointer; padding: 4px; }
+.cloche-liste { list-style: none; margin: 0; padding: 0; max-height: 380px; overflow-y: auto; }
+.cloche-item { display: flex; gap: 12px; padding: 12px 16px; text-decoration: none; color: var(--text); border-bottom: 1px solid var(--bg); }
+a.cloche-item:hover { background: var(--bg); color: var(--text); }
+.cloche-item.non-lue { background: var(--blue-light); }
+.cloche-item.non-lue .cloche-texte span { font-weight: 800; }
+.cloche-icone { font-size: 20px; line-height: 1.2; }
+.cloche-texte { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.cloche-texte small { color: var(--muted); font-size: 12px; }
+.cloche-vide { padding: 24px 16px; color: var(--muted); text-align: center; font-size: 14px; }
+.cloche-pied { display: block; padding: 12px 16px; text-align: center; font-weight: 800; font-size: 14px; text-decoration: none; background: var(--bg); }
+.notif-liste { list-style: none; margin: 0; padding: 0; }
+.notif-liste li { border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
+
+/* ---------- 2. Thème sombre (html.theme-sombre, voir assets/js/preferences.js ; data-theme : bouton du module Recrutement) ---------- */
+html.theme-sombre, html[data-theme="sombre"] {
+  --white: #0F1A2E;
+  --bg: #16233D;
+  --text: #E7EEF8;
+  --muted: #A9B9D2;
+  --border: #2A3C5E;
+  --navy: #DCE7F7;
+  --blue: #6FB1F0;
+  --blue-light: #1B3152;
+  --orange-light: #3A2A1B;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+html.theme-sombre body, html[data-theme="sombre"] body { background: var(--white); color: var(--text); }
+html.theme-sombre .navbar.scrolled { background: rgba(15, 26, 46, .88); }
+html.theme-sombre .btn-primary, html.theme-sombre .btn-dark { color: #0F1A2E; }
+html.theme-sombre .form-control { background: #0B1424; color: var(--text); }
+html.theme-sombre .badge-green { background: #173826; color: #9BE3B5; }
+html.theme-sombre .badge-red { background: #3D1A1A; color: #F5A9A9; }
+html.theme-sombre .alert-success { background: #173826; color: #9BE3B5; border-color: #24553A; }
+html.theme-sombre .alert-danger { background: #3D1A1A; color: #F5A9A9; border-color: #5E2A2A; }
+html.theme-sombre img[src$="logo-icone.png"] { filter: drop-shadow(0 0 1px rgba(255,255,255,.6)); }
+
+/* ---------- 3. Accessibilité ---------- */
+html.a11y-taille body { zoom: var(--echelle-texte, 1); }
+html.a11y-contraste { --muted: var(--text); --border: #1C335F; }
+html.a11y-contraste.theme-sombre { --border: #DCE7F7; }
+html.a11y-contraste body { filter: contrast(1.12); }
+html.a11y-contraste .btn, html.a11y-contraste .form-control, html.a11y-contraste .card { border-width: 2px; }
+html.a11y-liens a:not(.btn):not(.navbar-brand):not(.cloche-item) { text-decoration: underline !important; text-underline-offset: 3px; }
+html.a11y-dys body, html.a11y-dys h1, html.a11y-dys h2, html.a11y-dys h3, html.a11y-dys h4,
+html.a11y-dys .btn, html.a11y-dys .form-control {
+  font-family: Verdana, Tahoma, 'Trebuchet MS', sans-serif !important; letter-spacing: .04em; word-spacing: .12em;
+}
+html.a11y-dys body { line-height: 1.8; }
+html.a11y-animations *, html.a11y-animations *::before, html.a11y-animations *::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
+}
+/* Focus clavier toujours visible */
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.lien-evitement { position: absolute; left: -9999px; top: 8px; z-index: 2000; padding: 10px 16px; border-radius: 10px;
+                  background: var(--navy); color: var(--white); font-weight: 800; }
+.lien-evitement:focus { left: 8px; }
+
+/* ---------- 4. Page Paramètres ---------- */
+.param-grille { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.param-carte h2 { font-size: 22px; margin-bottom: 4px; }
+.param-carte > p { color: var(--muted); margin-bottom: 18px; font-size: 14px; }
+.param-ligne { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--border); }
+.param-ligne:first-of-type { border-top: 0; }
+.param-ligne label, .param-ligne .param-libelle { font-weight: 700; }
+.param-ligne small { display: block; color: var(--muted); font-weight: 600; font-size: 13px; }
+.param-choix { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.param-choix input { position: absolute; opacity: 0; pointer-events: none; }
+.param-choix label { padding: 8px 14px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; font-size: 14px; }
+.param-choix input:checked + label { background: var(--navy); color: var(--white); border-color: var(--navy); }
+.param-choix input:focus-visible + label { outline: 3px solid var(--orange); outline-offset: 2px; }
+.interrupteur { position: relative; width: 48px; height: 28px; flex: none; }
+.interrupteur input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.interrupteur span { position: absolute; inset: 0; border-radius: 999px; background: var(--border); transition: background .2s; }
+.interrupteur span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.interrupteur input:checked + span { background: var(--orange); }
+.interrupteur input:checked + span::after { transform: translateX(20px); }
+.interrupteur input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+.param-ok { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1500; padding: 10px 18px; border-radius: 999px;
+            background: var(--navy); color: var(--white); font-weight: 800; box-shadow: var(--shadow); }
+.code-secret { font-family: Consolas, monospace; font-size: 18px; letter-spacing: 2px; padding: 10px 14px; border-radius: 10px; background: var(--bg); word-break: break-all; }
+
+/* ---------- 5. Composants communs ---------- */
+.badge-urgent { background: #FDECEC; color: #A61B1B; }
+.badge-citoyen { background: #E3F5EA; color: #1B6B3A; }
+html.theme-sombre .badge-urgent { background: #3D1A1A; color: #F5A9A9; }
+html.theme-sombre .badge-citoyen { background: #173826; color: #9BE3B5; }
+.etoiles { color: var(--orange); letter-spacing: 1px; white-space: nowrap; }
+.etoiles .vide { color: var(--border); }
+.score-match { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; }
+.score-match .jauge { width: 64px; height: 8px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.score-match .jauge i { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--orange)); }
+.raisons { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; color: var(--muted); }
+.raisons li::before { content: "✓ "; color: #22A55B; font-weight: 800; }
+.confiance { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--bg); }
+.confiance strong { font-size: 20px; font-family: var(--font-title); }
+.confiance .niveau-eleve { color: #1B6B3A; } .confiance .niveau-moyen { color: #9A4A08; } .confiance .niveau-faible { color: #A61B1B; }
+html.theme-sombre .confiance .niveau-eleve { color: #9BE3B5; } html.theme-sombre .confiance .niveau-moyen { color: #FFC48A; } html.theme-sombre .confiance .niveau-faible { color: #F5A9A9; }
+
+/* Messagerie et forum */
+.chat { display: flex; flex-direction: column; height: 60vh; min-height: 380px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--white); }
+.chat-fil { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+.chat-bulle { max-width: 75%; padding: 10px 14px; border-radius: 16px; background: var(--white); border: 1px solid var(--border); align-self: flex-start; white-space: pre-wrap; word-wrap: break-word; }
+.chat-bulle.moi { align-self: flex-end; background: var(--navy); color: var(--white); border-color: var(--navy); }
+.chat-bulle small { display: block; margin-top: 4px; font-size: 11px; opacity: .7; }
+.chat-form { display: flex; gap: 10px; padding: 12px; border-top: 1px solid var(--border); }
+.chat-form textarea { flex: 1; min-height: 46px; max-height: 140px; resize: vertical; }
+.conv-liste { list-style: none; margin: 0; padding: 0; }
+.conv-liste a { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px; text-decoration: none; color: var(--text); }
+.conv-liste a:hover { background: var(--bg); color: var(--text); }
+.conv-liste .non-lus { background: var(--orange); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 800; align-self: center; }
+.forum-message { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; background: var(--white); }
+.forum-message .entete { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.forum-message .contenu { white-space: pre-wrap; word-wrap: break-word; }
+.forum-reponses { margin: 10px 0 0 22px; padding-left: 14px; border-left: 3px solid var(--border); }
+
+@media (max-width: 992px) {
+  .param-grille { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .cloche-panneau { position: fixed; left: 16px; right: 16px; top: 70px; width: auto; }
+  .chat-bulle { max-width: 90%; }
+}
+
+/* ---------- 6. Carte de la candidature (distance étudiant ↔ mission) ---------- */
+.carte-candidature { display: grid; grid-template-columns: 190px 1fr; gap: 16px; align-items: center; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.carte-candidature svg { width: 100%; height: auto; max-height: 360px; }
+.carte-candidature .carte-gouvernorats path { fill: #C9DDF2; stroke: var(--white); stroke-width: 1.2; }
+html.theme-sombre .carte-candidature .carte-gouvernorats path { fill: #24406A; stroke: #0E1422; }
+.carte-candidature .pt-mission { fill: var(--orange); stroke: #fff; stroke-width: 2; }
+.carte-candidature .pt-etudiant { fill: #1C335F; stroke: #fff; stroke-width: 2; }
+.carte-candidature .trajet { stroke: #1C335F; stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+.carte-candidature .distance { font-family: var(--font-title); font-size: 30px; font-weight: 800; color: var(--navy); line-height: 1; }
+@media (max-width: 640px) { .carte-candidature { grid-template-columns: 1fr; } }
+
+/* ---------- 7. Candidatures : la ligne d'avis passe sous la carte ---------- */
+.candidate-card { flex-wrap: wrap; }
+
+/* ---------- Barre de navigation : le logo ne doit jamais être écrasé par les liens ---------- */
+.navbar-brand, .navbar-actions { flex-shrink: 0; }
+.navbar-brand span { white-space: nowrap; }
+.navbar-actions { align-items: center; }
+@media (min-width: 993px) {
+  .navbar-collapse { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; }
+}
+/* La barre de navigation a besoin de plus de place que le contenu (1200px) */
+.navbar .container { max-width: 1440px; }
+/* Écrans moyens, ou membre avec beaucoup de liens : liens et outils plus compacts */
+@media (max-width: 1440px) and (min-width: 993px) {
+  .navbar .container { gap: 14px; }
+  .navbar-nav { gap: 2px; }
+  .nav-link { padding: 8px 9px; font-size: 14px; }
+  .navbar-actions { gap: 6px; }
+  .navbar-outil { min-width: 38px; height: 38px; padding: 0 8px; }
+  .navbar-brand img { height: 40px; }
+  .navbar-brand span { font-size: 24px; }
+}
+@media (min-width: 1441px) {
+  .navbar-chargee .nav-link { padding: 9px 11px; font-size: 14.5px; }
+  .navbar-chargee .navbar-actions { gap: 8px; }
+}
+/* Membre avec beaucoup de liens (étudiant, client) : menu burger plus tôt pour garder une barre lisible */
+@media (max-width: 1320px) and (min-width: 993px) {
+  .navbar-chargee .navbar-toggler { display: block; order: 3; }
+  .navbar-chargee .navbar-brand { margin-right: auto; }
+  .navbar-chargee .navbar-collapse { display: none; position: absolute; top: 76px; left: 0; right: 0; background: var(--white); border-bottom: 1px solid #E3E7EE; padding: 12px 24px 20px; }
+  .navbar-chargee .navbar-collapse.open { display: block; }
+  .navbar-chargee .navbar-nav { flex-direction: column; align-items: stretch; }
+  .navbar-chargee .nav-link { font-size: 15px; padding: 10px 14px; }
+}
+html.theme-sombre .navbar-chargee .navbar-collapse, html[data-theme="sombre"] .navbar-chargee .navbar-collapse { background: var(--white); }
+
+/* ---------- Face ID par caméra : fenêtre de capture ---------- */
+.visage-fenetre { position: fixed; inset: 0; z-index: 2000; background: rgba(12, 22, 42, .72); display: grid; place-items: center; padding: 16px; }
+.visage-boite { background: var(--white, #fff); border-radius: 18px; padding: 22px; width: min(440px, 100%); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.visage-boite h3 { margin: 0 0 14px; font-size: 20px; }
+.visage-video { position: relative; border-radius: 14px; overflow: hidden; background: #0F1A2E; aspect-ratio: 4 / 3; }
+.visage-video video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }   /* effet miroir, plus naturel */
+.visage-ovale { position: absolute; left: 50%; top: 50%; width: 46%; height: 72%; transform: translate(-50%, -50%); border: 3px dashed rgba(255,255,255,.75); border-radius: 50%; box-shadow: 0 0 0 999px rgba(15,26,46,.35); transition: border-color .2s; }
+.visage-fenetre[data-etat="ok"] .visage-ovale { border-color: #3BD07A; border-style: solid; }
+.visage-fenetre[data-etat="action"] .visage-ovale { border-color: #F3852C; border-style: solid; }
+.visage-fenetre[data-etat="attention"] .visage-ovale { border-color: #FFB4B4; }
+.visage-consigne { font-weight: 800; font-size: 17px; margin: 14px 0 8px; min-height: 26px; color: var(--navy, #1C335F); }
+.visage-barre { height: 6px; border-radius: 99px; background: #E3E7EE; overflow: hidden; margin-bottom: 10px; }
+.visage-barre span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #1C335F, #F3852C); transition: width .3s; }
+.visage-note { font-size: 13px; color: var(--muted, #6b7280); margin: 0 0 12px; }
+.btn-visage { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; }
+.separateur-ou { display: flex; align-items: center; gap: 10px; color: var(--muted, #6b7280); font-size: 13px; font-weight: 700; margin: 14px 0 4px; }
+.separateur-ou::before, .separateur-ou::after { content: ""; flex: 1; height: 1px; background: #E3E7EE; }
+
+/* ---------- Google Maps : lieu des missions ---------- */
+.carte-zone { width: 100%; height: 340px; border-radius: 14px; overflow: hidden; background: #E8ECF2; border: 1px solid #E3E7EE; }
+.carte-zone iframe { width: 100%; height: 100%; border: 0; display: block; }
+.carte-choix .carte-zone { height: 300px; }
+.carte-outils { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0 6px; }
+.carte-distance { flex: 1; min-width: 140px; font-weight: 800; color: var(--navy, #1C335F); }
+.carte-mission .form-help { display: block; margin-top: 4px; }
+.choix-lieu { margin-top: 12px; }
+@media (max-width: 640px) { .carte-zone { height: 260px; } }

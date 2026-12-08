@@ -53,6 +53,9 @@ $currentPage = 'mes-missions';
                             <td><span class="badge <?= $badges[$m['statut']] ?? '' ?>"><?= e($statuts[$m['statut']] ?? $m['statut']) ?></span></td>
                             <td><div class="card-actions">
                                 <a href="index.php?page=candidatures-recues" class="btn btn-blue btn-sm">Candidatures</a>
+<?php if (!empty($m['latitude'])): ?>
+                                <a href="index.php?page=mission-lieu&amp;id_mission=<?= (int) $m['id_mission'] ?>" class="btn btn-outline btn-sm" title="Voir sur Google Maps">📍 Carte</a>
+<?php endif; ?>
 <?php if ($m['statut'] === 'ouverte'): ?>
                                 <a href="index.php?page=publier-mission&amp;id=<?= (int) $m['id_mission'] ?>" class="btn btn-outline btn-sm">Modifier</a>
 <?php endif; ?>

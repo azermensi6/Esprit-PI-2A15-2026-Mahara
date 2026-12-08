@@ -73,6 +73,7 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
                         <div class="form-group"><label for="mdp2">Confirmer le mot de passe</label><input id="mdp2" name="confirmation" type="password" class="form-control" autocomplete="new-password"><?= $err('confirmation') ?></div>
                     </div>
                     <p class="form-help" style="margin-top:14px">Le client indique à la place le nom de son commerce ou de son activité, et le recruteur le nom de son entreprise.</p>
+<?php require __DIR__ . '/includes/captcha.php'; ?>
                     <div class="form-actions"><button type="submit" class="btn btn-primary">Créer mon compte</button></div>
                     <p class="text-muted" style="margin-top:16px">Déjà un compte ? <a href="index.php?<?= e(http_build_query(['page' => 'connexion'] + (($redirect ?? 'accueil') !== 'accueil' ? ['redirect' => $redirect] + ($retourParams ?? []) : []))) ?>" style="font-weight:800">Connexion</a></p>
                 </div>

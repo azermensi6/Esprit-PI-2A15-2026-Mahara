@@ -2,7 +2,11 @@
 
 namespace App\Controllers;
 
+use App\Models\Lieu;
 use App\Models\Candidature;
+use App\Models\Matching;
+use App\Models\Notification;
+use App\Models\Tunisie;
 use PDOException;
 
 class PostulerController extends Controller
@@ -49,29 +53,42 @@ class PostulerController extends Controller
         }
 
         $erreur = '';
+        $citoyenne = ($mission['type_mission'] ?? 'standard') === 'citoyenne';
+
+        // Métier avancé · carte : ville de l'étudiant (profil par défaut), jamais son adresse exacte
+        $profil = Matching::profil((int) $user['id']);
+        $old = ['message' => '', 'prix_propose' => $citoyenne ? '0' : (string) (0 + $mission['budget']), 'ville' => Tunisie::cle($profil['ville'])];
 
         // Traitement du formulaire.
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->verifierCsrf();
             $message = input($_POST, 'message');   // pas d'erreur fatale si le champ arrive sous forme de tableau
+            $ville   = input($_POST, 'ville');
+            $old     = ['message' => $message, 'prix_propose' => input($_POST, 'prix_propose'), 'ville' => $ville];
 
-            $prix = filter_var(
+            $prix = $citoyenne ? 0.0 : filter_var(           // mission citoyenne : bénévole, pas de prix
                 $_POST['prix_propose'] ?? null,
                 FILTER_VALIDATE_FLOAT
             );
 
-            if ($message === '') {
-                $erreur = 'Le message est obligatoire.';
-            } elseif ($prix === false || $prix <= 0) {
+            if (mb_strlen($message) < 10) {
+                $erreur = 'Présente-toi en au moins 10 caractères.';
+            } elseif (!$citoyenne && ($prix === false || $prix <= 0 || $prix > 100000)) {
                 $erreur = 'Veuillez saisir un prix valide.';
+            } elseif ($ville !== '' && !isset(Tunisie::VILLES[$ville])) {
+                $erreur = 'Choisis ta ville dans la liste.';
             } else {
                 try {
                     Candidature::create(
                         (int) $user['id'],
                         (int) $idMission,
                         $message,
-                        (float) $prix
+                        (float) $prix,
+                        $ville !== '' ? Tunisie::VILLES[$ville][0] : null
                     );
+                    Notification::envoyer((int) $mission['id_client'], 'candidature',
+                        $user['prenom'] . ' a postulé à « ' . $mission['titre'] . ' »' . ($citoyenne ? '' : ' (' . (0 + $prix) . ' TND)'),
+                        'index.php?page=candidatures-recues');
 
                     header('Location: index.php?page=mes-candidatures&success=1');
                     exit;
@@ -86,11 +103,24 @@ class PostulerController extends Controller
             }
         }
 
+        // Métier avancé · Google Maps : zone de la mission (≈ 1 km tant que la candidature n'est pas acceptée)
+        $pointCarte = null;
+        if (Lieu::aUnLieu($mission)) {
+            autoriserService('cartes');
+            $pointCarte = Lieu::point($mission, Lieu::acces($mission, currentUser()) ?? 'approx');
+        }
+
         // Affichage de la vue.
         $this->renderFront('postuler', [
-            'mission' => $mission,
-            'erreur' => $erreur,
-            'idMission' => (int) $idMission
+            'pointCarte' => $pointCarte,
+            'cleCartes'  => googleMapsCle(),
+            'mission'   => $mission,
+            'erreur'    => $erreur,
+            'idMission' => (int) $idMission,
+            'old'       => $old,
+            'citoyenne' => $citoyenne,
+            'villes'    => Tunisie::listeVilles(),
+            'match'     => Matching::score($mission, $profil),
         ]);
     }
 }

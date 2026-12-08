@@ -13,3 +13,7 @@
 
     <!-- Template Stylesheet -->
     <link href="app/Views/front/assets/css/style.css" rel="stylesheet">
+    <!-- Métiers avancés : cloche, thème sombre, accessibilité, paramètres, messagerie… -->
+    <link href="app/Views/front/assets/css/metiers.css" rel="stylesheet">
+    <!-- Préférences (thème, accessibilité, devise) appliquées AVANT l'affichage de la page -->
+    <script src="app/Views/front/assets/js/preferences.js"></script>

@@ -62,6 +62,13 @@ class PortfolioController extends Controller
             "SELECT COUNT(*) FROM paiement p JOIN candidature c ON c.id_candidature = p.id_candidature
              WHERE c.id_etudiant = :id AND p.statut = 'libere'"
         );
+        // Métier avancé · missions citoyennes validées par un organisme : nombre et points gagnés
+        try {
+            $s['citoyennes']      = $compter("SELECT COUNT(*) FROM candidature c JOIN mission m ON m.id_mission = c.id_mission WHERE c.id_etudiant = :id AND c.statut = 'livree' AND m.type_mission = 'citoyenne'");
+            $s['points_citoyens'] = $compter("SELECT COALESCE(SUM(m.points), 0) FROM candidature c JOIN mission m ON m.id_mission = c.id_mission WHERE c.id_etudiant = :id AND c.statut = 'livree' AND m.type_mission = 'citoyenne'");
+        } catch (\PDOException) {
+            $s['citoyennes'] = $s['points_citoyens'] = 0;            // base pas encore mise à jour
+        }
         return $s;
     }
 

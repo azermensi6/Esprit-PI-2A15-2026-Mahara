@@ -1,4 +1,10 @@
 <?php
+/**
+ * Vue : candidatures reçues par le client (P4).
+ * Reçoit : $candidatures, $profils (niveau P1), $message, $confiance (note de confiance), $matching (score + distance), $idClient, $csrfToken
+ */
+use App\Models\Confiance;
+
 $pageTitle = 'Mahara | Candidatures reçues';
 $currentPage = 'candidatures-recues';
 
@@ -30,7 +36,7 @@ $labelsStatut = [
         </ol>
 
         <h1>Candidatures reçues</h1>
-        <p>Consulte les propositions des étudiants et gère les candidatures.</p>
+        <p>Compare les candidats (note de confiance, adéquation, distance), discute avec eux, puis suis la mission jusqu'au paiement.</p>
     </div>
 </section>
 
@@ -38,9 +44,7 @@ $labelsStatut = [
     <div class="container">
 
         <?php if ($message): ?>
-            <div class="alert alert-info">
-                <?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?>
-            </div>
+            <div class="alert alert-info" role="status"><?= e($message) ?></div>
         <?php endif; ?>
 
         <div class="stack">
@@ -54,142 +58,120 @@ $labelsStatut = [
             <?php else: ?>
 
                 <?php foreach ($candidatures as $c): ?>
-
+<?php
+    $profil    = $profils[$c['id_etudiant']] ?? null;
+    $conf      = $confiance[$c['id_etudiant']] ?? null;
+    $match     = $matching[$c['id_candidature']] ?? null;
+    $citoyenne = ($c['type_mission'] ?? 'standard') === 'citoyenne';
+?>
                     <article class="card candidate-card">
 
-                        <span class="avatar">
-                            <?= e(mb_strtoupper(
-                                mb_substr($c['prenom_etudiant'], 0, 1) .
-                                mb_substr($c['nom_etudiant'], 0, 1)
-                            )) ?>
-                        </span>
+                        <span class="avatar"><?= e(mb_strtoupper(mb_substr($c['prenom_etudiant'], 0, 1) . mb_substr($c['nom_etudiant'], 0, 1))) ?></span>
 
                         <div class="candidate-body">
 
                             <div class="top">
-                                <h3>
-                                    <?= htmlspecialchars(
-                                        $c['prenom_etudiant'] . ' ' . $c['nom_etudiant'],
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ) ?>
-                                </h3>
-
-<?php $profil = $profils[$c['id_etudiant']] ?? null; ?>
+                                <h3><a href="index.php?page=profil-etudiant&amp;id=<?= (int) $c['id_etudiant'] ?>" style="color:inherit"><?= e($c['prenom_etudiant'] . ' ' . $c['nom_etudiant']) ?></a></h3>
 <?php if ($profil && $profil['verifie']): ?>
                                 <span class="verified-tag" title="Carte étudiante vérifiée">✓ Étudiant vérifié</span>
 <?php endif; ?>
 <?php if ($profil): ?>
                                 <span class="badge badge-outline" title="Niveau Mahara (<?= (int) $profil['points'] ?> points)"><?= e($profil['niveau']) ?> · <?= (int) $profil['points'] ?> pts</span>
 <?php endif; ?>
-                                <span class="badge">
-                                    <?= htmlspecialchars(
-                                        $labelsStatut[$c['statut']] ?? $c['statut'],
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ) ?>
-                                </span>
+                                <span class="badge"><?= e($labelsStatut[$c['statut']] ?? $c['statut']) ?></span>
+<?php if ($c['statut_paiement']): ?>
+                                <span class="badge <?= $c['statut_paiement'] === 'libere' ? 'badge-green' : 'badge-orange' ?>">Paiement <?= $c['statut_paiement'] === 'bloque' ? 'bloqué chez Mahara' : e($c['statut_paiement']) ?></span>
+<?php endif; ?>
                             </div>
 
-                            <p class="text-muted">
-                                <?= nl2br(htmlspecialchars(
-                                    $c['message'] ?? 'Aucun message',
-                                    ENT_QUOTES,
-                                    'UTF-8'
-                                )) ?>
-                            </p>
+                            <!-- Métiers avancés : note de confiance + adéquation à la mission + distance -->
+                            <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0">
+<?php if ($conf): ?>
+                                <span class="confiance" title="<?= e(implode(' · ', array_map(fn($k, $v) => $k . ' ' . $v, array_keys($conf['detail']), $conf['detail']))) ?>">
+                                    <strong class="niveau-<?= $conf['niveau'] ?>"><?= (int) $conf['score'] ?></strong>
+                                    <span><small>Note de confiance</small><br><?= Confiance::etoiles($conf['moyenne']) ?> <small><?= (int) $conf['nb_avis'] ?> avis · <?= (int) $conf['reussies'] ?> mission(s)</small></span>
+                                </span>
+<?php endif; ?>
+<?php if ($match): ?>
+                                <span class="confiance" title="<?= e(implode(' · ', $match['raisons'])) ?>">
+                                    <span class="score-match"><span class="jauge"><i style="width:<?= (int) $match['score'] ?>%"></i></span><?= (int) $match['score'] ?> %</span>
+                                    <small>adapté à ta mission<?= $match['distance'] !== null ? '<br>📍 ' . e($c['ville_etudiant']) . ' · ' . (int) $match['distance'] . ' km' : ($c['ville_etudiant'] ? '<br>📍 ' . e($c['ville_etudiant']) : '') ?></small>
+                                </span>
+<?php endif; ?>
+                            </div>
+
+                            <p class="text-muted"><?= nl2br(e($c['message'] ?? 'Aucun message')) ?></p>
 
                             <div class="meta">
-
-                                <span>
-                                    Mission :
-                                    <strong>
-                                        <?= htmlspecialchars(
-                                            $c['mission'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
-                                    </strong>
-                                </span>
-
-                                <span>
-                                    Prix proposé :
-                                    <strong>
-                                        <?= number_format(
-                                            (float) $c['prix_propose'],
-                                            2,
-                                            ',',
-                                            ' '
-                                        ) ?> TND
-                                    </strong>
-                                </span>
-
-                                <span>
-                                    <?= date(
-                                        'd/m/Y',
-                                        strtotime($c['date_candidature'])
-                                    ) ?>
-                                </span>
-
+                                <span>Mission : <strong><?= e($c['mission']) ?></strong><?= $citoyenne ? ' <span class="badge badge-citoyen">🏛️ Citoyenne</span>' : '' ?></span>
+<?php if (!$citoyenne): ?>
+                                <span>Prix proposé : <strong><?= prix($c['prix_propose'], 2) ?></strong></span>
+<?php endif; ?>
+                                <span><?= e(dateFr($c['date_candidature'])) ?></span>
                             </div>
                         </div>
 
-                        <?php if ($c['statut'] === 'en_attente'): ?>
+                        <div class="card-actions">
+                            <a href="index.php?page=conversation&amp;id=<?= (int) $c['id_candidature'] ?>" class="btn btn-outline btn-sm">💬 Discuter<?= (int) $c['messages_non_lus'] > 0 ? ' (' . (int) $c['messages_non_lus'] . ')' : '' ?></a>
+<?php if ($c['statut'] === 'en_attente'): ?>
+                            <form method="post" action="index.php?page=candidatures-recues">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
+                                <input type="hidden" name="id_candidature" value="<?= (int) $c['id_candidature'] ?>">
+                                <input type="hidden" name="statut" value="acceptee">
+                                <button type="submit" name="changer_statut" class="btn btn-primary btn-sm">Accepter</button>
+                            </form>
+                            <form method="post" action="index.php?page=candidatures-recues">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
+                                <input type="hidden" name="id_candidature" value="<?= (int) $c['id_candidature'] ?>">
+                                <input type="hidden" name="statut" value="refusee">
+                                <button type="submit" name="changer_statut" class="btn btn-outline btn-sm" data-confirm="Refuser cette candidature ?">Refuser</button>
+                            </form>
+<?php elseif ($c['statut'] === 'acceptee' && $citoyenne): ?>
+                            <form method="post" action="index.php?page=candidatures-recues">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
+                                <input type="hidden" name="id_candidature" value="<?= (int) $c['id_candidature'] ?>">
+                                <button type="submit" name="action_avancee" value="participation" class="btn btn-primary btn-sm">Valider la participation (+<?= (int) $c['points'] ?> pts)</button>
+                            </form>
+<?php elseif ($c['statut'] === 'acceptee' && !$c['id_paiement']): ?>
+                            <a href="index.php?page=payer&amp;id_candidature=<?= (int) $c['id_candidature'] ?>" class="btn btn-primary btn-sm">Payer</a>
+<?php elseif ($c['statut'] === 'acceptee'): ?>
+                            <span class="text-muted" style="font-size:13px">En attente de la livraison</span>
+<?php elseif ($c['statut'] === 'livree' && $c['statut_paiement'] === 'bloque'): ?>
+                            <form method="post" action="index.php?page=candidatures-recues">
+                                <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
+                                <input type="hidden" name="id_candidature" value="<?= (int) $c['id_candidature'] ?>">
+                                <button type="submit" name="action_avancee" value="confirmer" class="btn btn-primary btn-sm" data-confirm="Confirmer la livraison et verser le paiement à l'étudiant ?">Confirmer la livraison</button>
+                            </form>
+<?php endif; ?>
+<?php if ($c['id_paiement']): ?>
+                            <a href="index.php?page=facture&amp;id=<?= (int) $c['id_paiement'] ?>" class="btn btn-outline btn-sm">Facture</a>
+<?php endif; ?>
+                        </div>
 
-                            <div class="card-actions">
-
-                                <form method="post"
-                                      action="index.php?page=candidatures-recues">
-                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
-
-                                    <input type="hidden"
-                                           name="id_candidature"
-                                           value="<?= (int) $c['id_candidature'] ?>">
-
-                                    <input type="hidden"
-                                           name="statut"
-                                           value="acceptee">
-
-                                    <button type="submit"
-                                            name="changer_statut"
-                                            class="btn btn-primary btn-sm">
-                                        Accepter
-                                    </button>
-                                </form>
-
-                                <form method="post"
-                                      action="index.php?page=candidatures-recues">
-                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
-
-                                    <input type="hidden"
-                                           name="id_candidature"
-                                           value="<?= (int) $c['id_candidature'] ?>">
-
-                                    <input type="hidden"
-                                           name="statut"
-                                           value="refusee">
-
-                                    <button type="submit"
-                                            name="changer_statut"
-                                            class="btn btn-outline btn-sm">
-                                        Refuser
-                                    </button>
-                                </form>
-
+<?php if (Confiance::peutNoter($c + ['id_client' => $idClient], $idClient)): ?>
+                        <!-- Métier avancé : avis du client (une seule fois, après le paiement libéré) -->
+                        <form method="post" action="index.php?page=candidatures-recues" style="flex-basis:100%;border-top:1px solid var(--border);padding-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                            <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
+                            <input type="hidden" name="id_candidature" value="<?= (int) $c['id_candidature'] ?>">
+                            <div class="form-group">
+                                <label for="note-<?= (int) $c['id_candidature'] ?>">Ta note</label>
+                                <select id="note-<?= (int) $c['id_candidature'] ?>" name="note" class="form-control" required>
+                                    <option value="5">★★★★★ Excellent</option>
+                                    <option value="4">★★★★☆ Très bien</option>
+                                    <option value="3">★★★☆☆ Correct</option>
+                                    <option value="2">★★☆☆☆ Décevant</option>
+                                    <option value="1">★☆☆☆☆ Mauvais</option>
+                                </select>
                             </div>
-
-                        <?php elseif ($c['statut'] === 'acceptee'): ?>
-
-                            <div class="card-actions">
-
-                                <a href="index.php?page=payer&id_candidature=<?= (int) $c['id_candidature'] ?>"
-                                   class="btn btn-primary btn-sm">
-                                    Payer
-                                </a>
-
+                            <div class="form-group" style="flex:1;min-width:220px">
+                                <label for="com-<?= (int) $c['id_candidature'] ?>">Commentaire (facultatif)</label>
+                                <input id="com-<?= (int) $c['id_candidature'] ?>" name="commentaire" class="form-control" maxlength="500" placeholder="Qualité, respect des délais, communication…">
                             </div>
-
-                        <?php endif; ?>
+                            <button type="submit" name="action_avancee" value="avis" class="btn btn-dark btn-sm">Publier mon avis</button>
+                        </form>
+<?php elseif (!empty($c['note_avis'])): ?>
+                        <p style="flex-basis:100%;font-size:14px" class="text-muted">Ton avis : <?= Confiance::etoiles((float) $c['note_avis']) ?></p>
+<?php endif; ?>
 
                     </article>
 

@@ -62,7 +62,7 @@ $badges = ['en_attente' => '', 'en_cours' => 'badge-orange', 'resolue' => 'badge
                         <?php endif; ?>
                         <?php foreach ($reclamations as $r): /** @var App\Models\Reclamation $r */ ?>
                         <tr>
-                            <td><strong><?= e($r->getSujet()) ?></strong><small><?= e(mb_strimwidth($r->getDescription(), 0, 90, '…')) ?></small></td>
+                            <td><strong><?= $r->isAutomatique() ? '<span title="Créée automatiquement par Mahara (délai dépassé)">🤖</span> ' : '' ?><?= e($r->getSujet()) ?></strong><small><?= e(mb_strimwidth($r->getDescription(), 0, 90, '…')) ?></small></td>
                             <td class="nowrap"><?= e($types[$r->getTypeProbleme()] ?? $r->getTypeProbleme()) ?></td>
                             <td class="nowrap"><?= e(dateFr($r->getDateReclamation())) ?></td>
                             <td><span class="badge <?= $badges[$r->getStatut()] ?? '' ?>"><?= e($statuts[$r->getStatut()] ?? $r->getStatut()) ?></span></td>

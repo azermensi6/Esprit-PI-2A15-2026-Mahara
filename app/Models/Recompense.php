@@ -36,7 +36,8 @@ class Recompense
                 + $s['avec_description'] * $p['description']
                 + ($s['verifie'] ? $p['verifie'] : 0)
                 + $s['acceptees'] * $p['acceptee']
-                + $s['payees'] * $p['payee'];
+                + $s['payees'] * $p['payee']
+                + ($s['points_citoyens'] ?? 0);              // métier avancé : points des missions citoyennes
 
         // Niveau atteint et progression vers le suivant
         $seuils = array_keys(self::NIVEAUX);
@@ -76,6 +77,7 @@ class Recompense
             ['verifie', 'Étudiant vérifié', 'Faire vérifier ta carte étudiante', 'shield', $s['verifie'] ? 1 : 0, 1],
             ['premiere-mission', 'Première mission', 'Être choisi par un client', 'handshake', $s['acceptees'], 1],
             ['pro', 'Pro de Mahara', 'Terminer 3 missions payées', 'trophy', $s['payees'], 3],
+            ['citoyen', 'Citoyen engagé', 'Participer à une mission citoyenne (municipalité, association)', 'heart', $s['citoyennes'] ?? 0, 1],
         ];
 
         return array_map(fn(array $b) => [

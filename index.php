@@ -32,14 +32,12 @@ $_SESSION['last_activity'] = time();
 header('X-Frame-Options: DENY');                         // anti clickjacking
 header('X-Content-Type-Options: nosniff');               // empêche le navigateur de deviner le type des fichiers
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; "    // limite le XSS : aucun script extérieur ni écrit dans la page
-     . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-     . "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; "
-     . "form-action 'self'; frame-ancestors 'none'; base-uri 'self'");
+// Content-Security-Policy : envoyée par envoyerCsp() (app/helpers.php) une fois les fonctions chargées
 
 // ---------- 4. Chargement des classes ----------
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/app/helpers.php';
+envoyerCsp();                                            // limite le XSS : aucun script extérieur ni écrit dans la page
 
 // App\Controllers\X -> app/Controllers/X.php ; App\Models\X -> app/Models/X.php
 spl_autoload_register(function (string $class): void {

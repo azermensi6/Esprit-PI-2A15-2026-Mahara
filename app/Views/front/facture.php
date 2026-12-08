@@ -141,15 +141,14 @@ $numero = 'MAH-' . str_pad(
                 <tbody>
                     <tr>
                         <td><?= $e($facture['mission_titre']) ?></td>
-                        <td>
-                            <?= number_format(
-                                (float) $facture['montant'],
-                                2,
-                                ',',
-                                ' '
-                            ) ?> TND
-                        </td>
+                        <td><?= number_format((float) ($facture['prix_propose'] ?? $facture['montant']), 2, ',', ' ') ?> TND</td>
                     </tr>
+<?php if ((float) ($facture['frais_urgence'] ?? 0) > 0): ?>
+                    <tr>
+                        <td>Frais d'urgence (mission prioritaire)</td>
+                        <td><?= number_format((float) $facture['frais_urgence'], 2, ',', ' ') ?> TND</td>
+                    </tr>
+<?php endif; ?>
                 </tbody>
             </table>
 
@@ -177,6 +176,15 @@ $numero = 'MAH-' . str_pad(
                 </span>
             </div>
 
+<?php if ((float) ($facture['commission'] ?? 0) > 0): ?>
+            <p class="text-muted" style="margin-top:14px;font-size:14px">
+                Répartition : l'étudiant reçoit <?= number_format((float) $facture['prix_propose'] - (float) $facture['commission'], 2, ',', ' ') ?> TND ;
+                commission Mahara <?= $e(rtrim(rtrim(number_format((float) $facture['taux_commission'], 2, ',', ''), '0'), ',')) ?> % (<?= number_format((float) $facture['commission'], 2, ',', ' ') ?> TND) prélevée sur sa part<?= (float) $facture['frais_urgence'] > 0 ? ', frais d\'urgence conservés par Mahara' : '' ?>.
+<?php if (!empty($facture['confirme_biometrie'])): ?>
+                <br>👆 Paiement confirmé par Face ID / empreinte.
+<?php endif; ?>
+            </p>
+<?php endif; ?>
             <p style="text-align:center;margin-top:30px">
                 Merci d'avoir utilisé Mahara !
             </p>

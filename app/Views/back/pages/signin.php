@@ -40,6 +40,13 @@ require_once __DIR__ . '/../partials/head.php';
             <input id="mdp" name="mot_de_passe" type="password" autocomplete="current-password" />
             <small data-erreur="mot_de_passe" style="color:#d62828"></small>
           </div>
+<?php if (!empty($captcha)): ?>
+          <div class="input-style">
+            <label for="captcha">Vérification : recopie le code</label>
+            <img src="index.php?page=captcha&amp;t=<?= time() ?>" alt="Code de vérification à recopier" width="220" height="72" style="border-radius:8px;margin-bottom:8px;display:block">
+            <input id="captcha" name="captcha" type="text" maxlength="5" autocomplete="off" />
+          </div>
+<?php endif; ?>
           <button type="submit" class="main-btn orange-btn" style="width:100%">Se connecter</button>
         </form>
       </div>

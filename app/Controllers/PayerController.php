@@ -2,7 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Models\Notification;
 use App\Models\Paiement;
+use App\Models\Visage;
+use App\Models\WebAuthn;
 use PDOException;
 
 class PayerController extends Controller
@@ -57,6 +60,13 @@ class PayerController extends Controller
         }
 
         $erreur = null;
+        $detail = Paiement::calculer((float) $candidature['prix_propose'], (bool) $candidature['urgente']);
+        // Face ID par caméra (prioritaire) ou clé d'accès Windows Hello / empreinte, activés dans Paramètres
+        $modeBiometrie = Visage::actif((int) $user['id']) ? 'visage' : (WebAuthn::aDesCles((int) $user['id']) ? 'cle' : null);
+        $avecBiometrie = $modeBiometrie !== null;
+        if ($modeBiometrie === 'visage') {
+            autoriserService('visage');
+        }
 
         // Traiter le formulaire de paiement
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -74,20 +84,26 @@ class PayerController extends Controller
 
                 $erreur = 'Veuillez choisir un mode de paiement valide.';
 
+            } elseif ($avecBiometrie && !CleAccesController::confirme('paiement-' . (int) $idCandidature)) {
+
+                // Métier avancé : une clé d'accès existe -> le paiement doit être confirmé par Face ID / empreinte
+                $erreur = 'Confirme le paiement avec ton visage (Face ID) avant de payer.';
+
             } else {
 
                 try {
-                    // Recuperer le montant depuis la base de donnees
-                    $montant = (float) $candidature['prix_propose'];
-
-                    // Enregistrer le paiement
+                    // Montants recalculés côté serveur (jamais envoyés par le formulaire)
                     $idPaiement = Paiement::createForClient(
                         (int) $idCandidature,
-                        $montant,
-                        $mode
+                        $detail,
+                        $mode,
+                        $avecBiometrie
                     );
 
                     if ($idPaiement > 0) {
+                        Notification::envoyer((int) $candidature['id_etudiant'], 'paiement',
+                            '💳 Le client a payé « ' . $candidature['mission_titre'] . ' » : le montant est bloqué chez Mahara jusqu\'à ta livraison.',
+                            'index.php?page=mes-candidatures');
                         header(
                             'Location: index.php?page=facture&id=' .
                             $idPaiement
@@ -119,8 +135,11 @@ class PayerController extends Controller
 
         // Afficher le formulaire
         $this->renderFront('payer', [
-            'candidature' => $candidature,
-            'erreur' => $erreur
+            'candidature'   => $candidature,
+            'erreur'        => $erreur,
+            'detail'        => $detail,
+            'avecBiometrie' => $avecBiometrie,
+            'modeBiometrie' => $modeBiometrie,
         ]);
     }
 }

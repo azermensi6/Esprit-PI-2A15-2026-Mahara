@@ -71,7 +71,7 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-reclamations'] + 
                     <?php foreach ($reclamations as $r): /** @var App\Models\Reclamation $r */ $id = $r->getId(); ?>
                     <tr>
                       <td class="text-muted"><?= $id ?></td>
-                      <td class="min-width"><strong><?= e($r->getSujet()) ?></strong><br><small class="text-muted"><?= e(mb_strimwidth($r->getDescription(), 0, 70, '…')) ?></small></td>
+                      <td class="min-width"><strong><?= $r->isAutomatique() ? '<span title="Créée automatiquement par Mahara (délai dépassé)">🤖</span> ' : '' ?><?= e($r->getSujet()) ?></strong><br><small class="text-muted"><?= e(mb_strimwidth($r->getDescription(), 0, 70, '…')) ?></small></td>
                       <td class="min-width"><?= e($r->getAuteur()) ?><br><small class="text-muted"><?= e($roles[$r->getAuteurRole()] ?? $r->getAuteurRole()) ?> · <?= e($r->getAuteurEmail()) ?></small></td>
                       <td class="nowrap"><?= e($types[$r->getTypeProbleme()] ?? $r->getTypeProbleme()) ?></td>
                       <td><span class="status-btn <?= $badges[$r->getStatut()] ?? '' ?>"><?= e($statuts[$r->getStatut()] ?? $r->getStatut()) ?></span></td>
