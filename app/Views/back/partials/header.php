@@ -12,6 +12,10 @@
             </form>
           </div>
           <div class="header-right">
+            <a href="index.php?page=notifications" class="header-icon-btn" data-notification-link data-count-url="index.php?page=notifications-count" aria-label="Notifications non lues : <?= (int) ($notificationsUnread ?? 0) ?>" title="Centre de notifications">
+              <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+              <span class="count" data-notification-badge <?= empty($notificationsUnread) ? 'hidden' : '' ?>><?= (int) ($notificationsUnread ?? 0) ?></span>
+            </a>
 <?php $enAttente = ($aTraiter['admin-reclamations'] ?? 0) + ($aTraiter['admin-utilisateurs'] ?? 0); ?>
             <a href="index.php?page=<?= ($aTraiter['admin-reclamations'] ?? 0) > 0 || ($aTraiter['admin-utilisateurs'] ?? 0) === 0 ? 'admin-reclamations' : 'admin-utilisateurs&amp;statut=en_attente' ?>" class="header-icon-btn" aria-label="<?= $enAttente ?> élément(s) à traiter" title="<?= (int) ($aTraiter['admin-reclamations'] ?? 0) ?> réclamation(s) · <?= (int) ($aTraiter['admin-utilisateurs'] ?? 0) ?> compte(s) à valider"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><?php if ($enAttente > 0): ?><span class="dot"></span><?php endif; ?></a>
             <div class="profile-box">

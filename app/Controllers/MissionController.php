@@ -194,7 +194,7 @@ class MissionController extends Controller
 
         $categories    = $this->categories();
         $idsCategories = array_map(fn($c) => (int) $c['id_categorie'], $categories);
-        $champs = ['titre', 'id_categorie', 'ville', 'budget', 'delai_jours', 'description'];
+        $champs = ['titre', 'id_categorie', 'ville', 'budget', 'delai_jours', 'description', 'formation_requise'];
         $old    = array_fill_keys($champs, '');
         if ($mission) {
             foreach ($champs as $c) {
@@ -216,20 +216,21 @@ class MissionController extends Controller
                     'titre' => $old['titre'], 'description' => $old['description'],
                     'budget' => (float) $old['budget'], 'delai' => (int) $old['delai_jours'],
                     'ville' => $old['ville'] !== '' ? $old['ville'] : null, 'cat' => (int) $old['id_categorie'],
+                    'formation' => $old['formation_requise'] !== '' ? mb_substr(trim($old['formation_requise']), 0, 120) : null,
                     'client' => $idClient,
                 ];
                 if ($mission) {
                     $stmt = $this->db->prepare(
                         'UPDATE mission SET titre = :titre, description = :description, budget = :budget,
-                                delai_jours = :delai, ville = :ville, id_categorie = :cat
+                                delai_jours = :delai, ville = :ville, id_categorie = :cat, formation_requise = :formation
                          WHERE id_mission = :id AND id_client = :client'
                     );
                     $stmt->execute($valeurs + ['id' => $id]);
                     setFlash('success', 'Mission modifiée.');
                 } else {
                     $stmt = $this->db->prepare(
-                        'INSERT INTO mission (titre, description, budget, delai_jours, ville, id_categorie, id_client)
-                         VALUES (:titre, :description, :budget, :delai, :ville, :cat, :client)'
+                        'INSERT INTO mission (titre, description, budget, delai_jours, ville, id_categorie, id_client, formation_requise)
+                         VALUES (:titre, :description, :budget, :delai, :ville, :cat, :client, :formation)'
                     );
                     $stmt->execute($valeurs);
                     setFlash('success', 'Mission publiée : les étudiants peuvent maintenant postuler.');

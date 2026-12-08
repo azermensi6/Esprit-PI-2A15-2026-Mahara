@@ -35,6 +35,7 @@ $modules = [
     'P2 · Missions' => [
         ['Catégories', 'admin-categories', ['admin-categories', 'admin-categorie-form'], 'tag'],
         ['Missions', 'admin-missions', ['admin-missions', 'admin-mission-form'], 'list'],
+        ['Services étudiants', 'admin-services', ['admin-services'], 'brief'],
     ],
     'P3 · Recrutement' => [
         ['Entreprises', 'admin-entreprises', ['admin-entreprises', 'admin-entreprise-form'], 'building'],
@@ -43,6 +44,13 @@ $modules = [
     ],
     'P4 · Paiements' => [
         ['Paiements', 'admin-paiements', ['admin-paiements', 'admin-paiement-form'], 'card'],
+        ['Commandes', 'admin-commandes', ['admin-commandes'], 'list'],
+        ['Remboursements', 'admin-remboursements', ['admin-remboursements'], 'card'],
+        ['Factures confirmées', 'admin-factures', ['admin-factures'], 'card'],
+        ['Commissions', 'admin-commissions', ['admin-commissions'], 'chart'],
+        ['Score des candidats', 'admin-scores-candidats', ['admin-scores-candidats'], 'chart'],
+        ['Sécurité OTP', 'admin-securite', ['admin-securite'], 'shield'],
+        ['Historique candidatures', 'admin-historique-candidatures', ['admin-historique-candidatures'], 'list'],
     ],
     'P5 · Formations' => [
         ['Catégories de formation', 'admin-categories-formation', ['admin-categories-formation', 'admin-categorie-formation-form'], 'folder'],

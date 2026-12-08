@@ -16,7 +16,7 @@ $isEdit = !empty($paiement['id_paiement']);
                 <?= $isEdit ? 'Modifier un paiement' : 'Ajouter un paiement' ?>
             </h2>
 
-            <p>Remplissez les informations du paiement.</p>
+            <p>Outil de test uniquement. Ces opérations ne déclenchent ni débit, ni encaissement, ni libération réelle.</p>
         </div>
 
         <?php if ($erreur): ?>

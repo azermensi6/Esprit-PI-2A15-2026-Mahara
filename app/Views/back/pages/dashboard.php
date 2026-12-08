@@ -28,6 +28,19 @@ $tnd    = fn(float $v) => number_format($v, 0, ',', ' ') . ' TND';
             <a href="index.php?page=admin-paiements" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Volume versé aux étudiants</div><div class="value blue"><?= $tnd($stats['verse']) ?></div><div class="trend neutral"><?= $tnd($stats['bloque']) ?> bloqué(s) en attente</div></a>
           </div>
 
+          <div class="row-grid cols-4 mb-30">
+            <a href="index.php?page=admin-commandes" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Commandes</div><div class="value"><?= (int) $stats['commandes'] ?></div><div class="trend neutral">Créées après acceptation</div></a>
+            <a href="index.php?page=admin-reclamations" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Commandes en litige</div><div class="value"><?= (int) $stats['retard'] ?></div><div class="trend neutral"><?= (int) $stats['reclamationsAutomatiques'] ?> réclamation(s) automatique(s)</div></a>
+            <a href="index.php?page=admin-services" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Services publiés</div><div class="value"><?= (int)$stats['services'] ?></div><div class="trend neutral">Catalogue étudiants</div></a>
+            <a href="index.php?page=admin-historique-candidatures" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Candidatures</div><div class="value"><?= (int)$stats['candidatures'] ?></div><div class="trend neutral"><?= (int)$stats['candidaturesEnAttente'] ?> en attente · <?= (int)$stats['candidaturesAcceptees'] ?> acceptées · <?= (int)$stats['candidaturesRefusees'] ?> refusées</div></a>
+          </div>
+          <div class="row-grid cols-4 mb-30">
+            <a href="index.php?page=admin-utilisateurs&amp;role=client" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Clients</div><div class="value"><?= (int)$stats['clients'] ?></div><div class="trend neutral">Comptes particuliers et entreprises</div></a>
+            <a href="index.php?page=admin-paiements" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Paiements</div><div class="value"><?= (int)$stats['paiements'] ?></div><div class="trend neutral"><?= (int)$stats['paiementsAttente'] ?> en attente hors test</div></a>
+            <a href="index.php?page=admin-commissions" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Commissions Mahara</div><div class="value"><?= $tnd((float)$stats['commissions']) ?></div><div class="trend neutral"><?= $tnd((float)$stats['commissionsMois']) ?> ce mois (hors test)</div></a>
+            <a href="index.php?page=admin-securite" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Sécurité · 30 jours</div><div class="value"><?= (int)$stats['alertesSecurite'] ?></div><div class="trend neutral"><?= (int)$stats['remboursements'] ?> remboursements à examiner</div></a>
+          </div>
+
           <div class="row-grid cols-wide mb-30">
             <div class="card-style">
               <div class="card-head"><h3>Comptes à valider</h3><a href="index.php?page=admin-utilisateurs&amp;statut=en_attente">Voir les <?= $nbComptes ?></a></div>

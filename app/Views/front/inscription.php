@@ -65,6 +65,9 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
 <?php endif; ?>
 
                     <div class="form-grid">
+                        <div class="form-group full" id="client-type-fields"><label for="type_client">Profil client</label><select id="type_client" name="type_client" class="form-control"><option value="">Choisir un profil</option><option value="particulier" <?= ($old['type_client'] ?? '')==='particulier'?'selected':'' ?>>Particulier</option><option value="entreprise" <?= ($old['type_client'] ?? '')==='entreprise'?'selected':'' ?>>Entreprise</option></select></div>
+                        <div class="form-group" id="company-name-field"><label for="nom_entreprise">Nom de l’entreprise</label><input id="nom_entreprise" name="nom_entreprise" value="<?= $v('nom_entreprise') ?>" type="text" class="form-control" maxlength="150"></div>
+                        <div class="form-group" id="tax-id-field"><label for="identifiant_fiscal">Identifiant fiscal (facultatif)</label><input id="identifiant_fiscal" name="identifiant_fiscal" value="<?= $v('identifiant_fiscal') ?>" type="text" class="form-control" maxlength="80"></div>
                         <div class="form-group"><label for="nom">Nom</label><input id="nom" name="nom" value="<?= $v('nom') ?>" type="text" class="form-control" maxlength="50"><?= $err('nom') ?></div>
                         <div class="form-group"><label for="prenom">Prénom</label><input id="prenom" name="prenom" value="<?= $v('prenom') ?>" type="text" class="form-control" maxlength="50"><?= $err('prenom') ?></div>
                         <div class="form-group"><label for="email">Email</label><input id="email" name="email" value="<?= $v('email') ?>" type="email" class="form-control" maxlength="100" autocomplete="email" placeholder="prenom.nom@universite.tn"><?= $err('email') ?></div>

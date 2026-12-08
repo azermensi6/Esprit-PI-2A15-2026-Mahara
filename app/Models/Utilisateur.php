@@ -23,6 +23,11 @@ class Utilisateur
     private string $statut = 'en_attente';   // en_attente, actif ou suspendu
     private string $dateInscription = '';
     private int $nbReclamations = 0;   // calculé par la jointure avec reclamation
+    private ?string $niveauEtude = null;
+    private ?string $disponibilite = null;
+    private ?string $typeClient = null;
+    private ?string $nomEntreprise = null;
+    private ?string $identifiantFiscal = null;
 
     // ------------------------------------------------------------
     // GETTERS
@@ -78,6 +83,12 @@ class Utilisateur
         return $this->nbReclamations;
     }
 
+    public function getNiveauEtude(): ?string { return $this->niveauEtude; }
+    public function getDisponibilite(): ?string { return $this->disponibilite; }
+    public function getTypeClient(): ?string { return $this->typeClient; }
+    public function getNomEntreprise(): ?string { return $this->nomEntreprise; }
+    public function getIdentifiantFiscal(): ?string { return $this->identifiantFiscal; }
+
     // ------------------------------------------------------------
     // SETTERS
     // ------------------------------------------------------------
@@ -132,6 +143,12 @@ class Utilisateur
         $this->nbReclamations = $nbReclamations;
     }
 
+    public function setNiveauEtude(?string $value): void { $this->niveauEtude = $value; }
+    public function setDisponibilite(?string $value): void { $this->disponibilite = $value; }
+    public function setTypeClient(?string $value): void { $this->typeClient = $value; }
+    public function setNomEntreprise(?string $value): void { $this->nomEntreprise = $value; }
+    public function setIdentifiantFiscal(?string $value): void { $this->identifiantFiscal = $value; }
+
     // ------------------------------------------------------------
     // CONVERSION : ligne SQL (tableau) -> objet
     // ------------------------------------------------------------
@@ -150,6 +167,11 @@ class Utilisateur
         $utilisateur->setStatut((string) ($row['statut'] ?? 'en_attente'));
         $utilisateur->setDateInscription((string) ($row['date_inscription'] ?? ''));
         $utilisateur->setNbReclamations((int) ($row['nb_reclamations'] ?? 0));
+        $utilisateur->setNiveauEtude(isset($row['niveau_etude']) ? (string) $row['niveau_etude'] : null);
+        $utilisateur->setDisponibilite(isset($row['disponibilite']) ? (string) $row['disponibilite'] : null);
+        $utilisateur->setTypeClient(isset($row['type_client']) ? (string) $row['type_client'] : null);
+        $utilisateur->setNomEntreprise(isset($row['nom_entreprise']) ? (string) $row['nom_entreprise'] : null);
+        $utilisateur->setIdentifiantFiscal(isset($row['identifiant_fiscal']) ? (string) $row['identifiant_fiscal'] : null);
 
         return $utilisateur;
     }

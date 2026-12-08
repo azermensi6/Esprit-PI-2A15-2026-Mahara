@@ -23,6 +23,11 @@ class AdminPaiementFormController extends Controller
         $candidatures = Paiement::candidaturesDisponibles();
         $erreur = null;
 
+        if ($paiement && (int) ($paiement['mode_test'] ?? 1) === 0) {
+            setFlash('danger', 'Les transactions réelles sont immuables depuis le formulaire admin; leur statut dépend du fournisseur.');
+            $this->redirect('admin-paiements');
+        }
+
         // Vérifier si le paiement existe
         if ($id && !$paiement) {
             header('Location: index.php?page=admin-paiements');
@@ -76,7 +81,8 @@ class AdminPaiementFormController extends Controller
                             (float) $montant,
                             $mode,
                             $statut,
-                            (int) $idCandidature
+                            (int) $idCandidature,
+                            (int) $_SESSION['user_id']
                         );
                     }
 

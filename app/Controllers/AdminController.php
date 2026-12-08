@@ -34,15 +34,31 @@ class AdminController extends Controller
 
         $stats = [
             'etudiants'  => $this->compter("SELECT COUNT(*) FROM utilisateur WHERE role = 'etudiant'"),
+            'clients'    => $this->compter("SELECT COUNT(*) FROM utilisateur WHERE role = 'client'"),
+            'recruteurs' => $this->compter("SELECT COUNT(*) FROM utilisateur WHERE role = 'recruteur'"),
             'pros'       => $this->compter("SELECT COUNT(*) FROM utilisateur WHERE role IN ('client','recruteur')"),
             'ouvertes'   => $this->compter("SELECT COUNT(*) FROM mission WHERE statut = 'ouverte'"),
             'en_cours'   => $this->compter("SELECT COUNT(*) FROM mission WHERE statut = 'en_cours'"),
             'terminees'  => $this->compter("SELECT COUNT(*) FROM mission WHERE statut = 'terminee'"),
-            'verse'      => (float) $this->db->query("SELECT COALESCE(SUM(montant), 0) FROM paiement WHERE statut = 'libere'")->fetchColumn(),
-            'bloque'     => (float) $this->db->query("SELECT COALESCE(SUM(montant), 0) FROM paiement WHERE statut = 'bloque'")->fetchColumn(),
+            'verse'      => (float) $this->db->query("SELECT COALESCE(SUM(montant), 0) FROM paiement WHERE mode_test = 0 AND statut = 'libere'")->fetchColumn(),
+            'bloque'     => (float) $this->db->query("SELECT COALESCE(SUM(montant), 0) FROM paiement WHERE mode_test = 0 AND statut = 'bloque'")->fetchColumn(),
             'offres'     => $this->compter('SELECT COUNT(*) FROM offre_emploi'),
             'formations' => $this->compter('SELECT COUNT(*) FROM formation'),
             'reclamations' => $this->compter("SELECT COUNT(*) FROM reclamation WHERE statut IN ('en_attente','en_cours')"),
+            'commandes'   => $this->compter('SELECT COUNT(*) FROM commande'),
+            'retard'      => $this->compter("SELECT COUNT(*) FROM commande WHERE statut = 'litige'"),
+            'reclamationsAutomatiques' => $this->compter('SELECT COUNT(*) FROM reclamation_automatique'),
+            'services' => $this->compter("SELECT COUNT(*) FROM service_etudiant WHERE statut='publie'"),
+            'candidatures' => $this->compter('SELECT COUNT(*) FROM candidature'),
+            'candidaturesAcceptees' => $this->compter("SELECT COUNT(*) FROM candidature WHERE statut='acceptee'"),
+            'candidaturesRefusees' => $this->compter("SELECT COUNT(*) FROM candidature WHERE statut='refusee'"),
+            'candidaturesEnAttente' => $this->compter("SELECT COUNT(*) FROM candidature WHERE statut='en_attente'"),
+            'paiements' => $this->compter('SELECT COUNT(*) FROM paiement'),
+            'paiementsAttente' => $this->compter("SELECT COUNT(*) FROM paiement WHERE mode_test=0 AND statut='bloque'"),
+            'commissions' => (float)$this->db->query("SELECT COALESCE(SUM(montant_commission),0) FROM paiement WHERE mode_test=0 AND statut IN ('bloque','libere')")->fetchColumn(),
+            'commissionsMois' => (float)$this->db->query("SELECT COALESCE(SUM(montant_commission),0) FROM paiement WHERE mode_test=0 AND statut IN ('bloque','libere') AND date_paiement>=DATE_FORMAT(CURRENT_DATE,'%Y-%m-01')")->fetchColumn(),
+            'remboursements' => $this->compter("SELECT COUNT(*) FROM remboursement WHERE statut IN ('demande','examen')"),
+            'alertesSecurite' => $this->compter("SELECT COUNT(*) FROM evenement_securite WHERE date_creation>=DATE_SUB(CURRENT_TIMESTAMP,INTERVAL 30 DAY)"),
         ];
 
         $comptes = $this->db->query(
@@ -78,6 +94,31 @@ class AdminController extends Controller
             'nbEntreprises'     => $this->compter("SELECT COUNT(*) FROM entreprise WHERE statut = 'en_attente'"),
             'statutsMission'    => MissionController::STATUTS,
         ]);
+    }
+
+    public function historiqueCandidatures(): void
+    {
+        $this->page('admin-historique-candidatures', 'Historique des candidatures');
+        $page = max(1, (int) ($_GET['p'] ?? 1));
+        $perPage = 50;
+        $stmt = $this->db->prepare(
+            'SELECT h.*, c.id_mission, m.titre AS mission,
+                    CONCAT(et.prenom, " ", et.nom) AS etudiant,
+                    CONCAT(a.prenom, " ", a.nom) AS acteur
+             FROM historique_candidature h
+             JOIN candidature c ON c.id_candidature = h.id_candidature
+             JOIN mission m ON m.id_mission = c.id_mission
+             JOIN utilisateur et ON et.id_utilisateur = c.id_etudiant
+             LEFT JOIN utilisateur a ON a.id_utilisateur = h.id_acteur
+             ORDER BY h.date_action DESC, h.id_historique DESC
+             LIMIT :limite OFFSET :decalage'
+        );
+        $stmt->bindValue('limite', $perPage, \PDO::PARAM_INT);
+        $stmt->bindValue('decalage', ($page - 1) * $perPage, \PDO::PARAM_INT);
+        $stmt->execute();
+        $historique = $stmt->fetchAll();
+        $total = $this->compter('SELECT COUNT(*) FROM historique_candidature');
+        $this->render('historique-candidatures', compact('historique', 'page', 'perPage', 'total'));
     }
 
     // ==============================================================

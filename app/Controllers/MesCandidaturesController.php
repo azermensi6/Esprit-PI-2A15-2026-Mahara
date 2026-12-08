@@ -33,10 +33,18 @@ class MesCandidaturesController extends Controller
         }
 
         $candidatures = Candidature::mesCandidatures((int) $user['id']);
+        $historiques = Candidature::historiquesPourCandidatures(
+            array_column($candidatures, 'id_candidature')
+        );
+        $stmt=$this->db->prepare("SELECT COALESCE(SUM(CASE WHEN p.statut='libere' THEN p.montant_net_etudiant ELSE 0 END),0) AS verse,COALESCE(SUM(CASE WHEN p.statut='bloque' THEN p.montant_net_etudiant ELSE 0 END),0) AS attente,COALESCE(SUM(CASE WHEN p.statut IN ('bloque','libere') THEN p.montant_commission ELSE 0 END),0) AS commissions FROM paiement p JOIN candidature c ON c.id_candidature=p.id_candidature WHERE c.id_etudiant=:student AND p.mode_test=0");$stmt->execute(['student'=>$user['id']]);$revenus=$stmt->fetch(\PDO::FETCH_ASSOC);
+        $flash = takeFlash();
 
         $this->renderFront('mes-candidatures', compact(
             'candidatures',
-            'message'
+            'historiques',
+            'revenus',
+            'message',
+            'flash'
         ));
     }
 }

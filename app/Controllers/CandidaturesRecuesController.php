@@ -6,6 +6,18 @@ use App\Models\Candidature;
 
 class CandidaturesRecuesController extends Controller
 {
+    public function comparer(): void
+    {
+        $this->requireLogin('candidatures-recues');
+        $user = currentUser();
+        if (!in_array($user['role'], ['client', 'admin'], true)) { $this->redirect('accueil'); }
+        $idMission = (int) input($_GET, 'id_mission');
+        $data = Candidature::comparison($idMission);
+        if (!$data['mission'] || ($user['role'] === 'client' && (int)$data['mission']['id_client'] !== (int)$user['id'])) {
+            http_response_code(404); $this->redirect('candidatures-recues');
+        }
+        $this->renderFront('comparaison-candidats', ['mission'=>$data['mission'],'candidats'=>$data['candidats'],'poids'=>$data['poids'],'flash'=>takeFlash()]);
+    }
     public function index(): void
     {
         $this->requireLogin('candidatures-recues');
@@ -27,7 +39,7 @@ class CandidaturesRecuesController extends Controller
             $statut = $_POST['statut'] ?? '';
 
             if ($id && $user['role'] === 'client'
-                && Candidature::changerStatut($id, (int) $user['id'], $statut)) {
+                && Candidature::changerStatut($id, (int) $user['id'], $statut, (int) $user['id'])) {
                 $message = 'Statut de la candidature mis à jour.';
             } else {
                 $message = 'Impossible de modifier cette candidature.';
@@ -35,6 +47,11 @@ class CandidaturesRecuesController extends Controller
         }
 
         $candidatures = Candidature::candidaturesRecues((int) $user['id']);
+        $flash = takeFlash();
+        $historiques = [];
+        foreach ($candidatures as $candidature) {
+            $historiques[(int) $candidature['id_candidature']] = Candidature::historique((int) $candidature['id_candidature']);
+        }
 
         // P1 · métier avancé : le client voit si le candidat est vérifié et son niveau sur Mahara
         $portfolio = new PortfolioController();
@@ -50,8 +67,10 @@ class CandidaturesRecuesController extends Controller
 
         $this->renderFront('candidatures-recues', compact(
             'candidatures',
+            'historiques',
             'profils',
-            'message'
+            'message',
+            'flash'
         ));
     }
 }

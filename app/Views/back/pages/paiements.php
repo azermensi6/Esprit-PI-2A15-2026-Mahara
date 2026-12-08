@@ -16,6 +16,8 @@
             </div>
         <?php endif; ?>
 
+        <form method="get" action="index.php" class="filter-form"><input type="hidden" name="page" value="admin-paiements"><input type="hidden" name="p" value="1"><label>Recherche <input type="search" name="q" value="<?= e($q) ?>" maxlength="80" placeholder="ID, transaction, mission, étudiant ou client"></label><button class="main-btn primary-btn btn-sm">Rechercher</button></form>
+
         <div class="tables-wrapper">
             <div class="card-style mb-30">
 
@@ -26,6 +28,8 @@
                     </a>
                 </div>
 
+                <?php if ($total > 0): ?><nav aria-label="Pagination des paiements" style="display:flex;gap:12px;align-items:center;margin:20px 0"><span>Page <?= (int)$page ?> / <?= (int)$pages ?> · <?= (int)$total ?> paiement(s)</span><?php if($page>1): ?><a class="main-btn light-btn btn-sm" href="index.php?page=admin-paiements&amp;p=<?= (int)($page-1) ?>&amp;q=<?= rawurlencode($q) ?>">Précédent</a><?php endif; ?><?php if($page<$pages): ?><a class="main-btn light-btn btn-sm" href="index.php?page=admin-paiements&amp;p=<?= (int)($page+1) ?>&amp;q=<?= rawurlencode($q) ?>">Suivant</a><?php endif; ?></nav><?php endif; ?>
+
                 <div class="table-wrapper">
                     <table class="table">
                         <thead>
@@ -35,6 +39,9 @@
                                 <th>Étudiant</th>
                                 <th>Client</th>
                                 <th>Montant</th>
+                                <th>Prix étudiant</th>
+                                <th>Commission</th>
+                                <th>Référence</th>
                                 <th>Mode</th>
                                 <th>Date</th>
                                 <th>Statut</th>
@@ -45,7 +52,7 @@
                         <tbody>
                         <?php if (empty($paiements)): ?>
                             <tr>
-                                <td colspan="9">
+                                <td colspan="12">
                                     Aucun paiement enregistré.
                                 </td>
                             </tr>
@@ -82,6 +89,10 @@
                                         ) ?> TND
                                     </td>
 
+                                    <td><?= $p['prix_etudiant'] !== null ? number_format((float) $p['prix_etudiant'], 2, ',', ' ') . ' TND' : '—' ?></td>
+                                    <td><?= $p['montant_commission'] !== null ? number_format((float) $p['montant_commission'], 2, ',', ' ') . ' TND (' . number_format((float) $p['taux_commission'], 2, ',', ' ') . '%)' : '—' ?></td>
+                                    <td><?= e($p['reference_transaction'] ?? '—') ?></td>
+
                                     <td>
                                         <?= htmlspecialchars($p['mode_paiement']) ?>
                                     </td>
@@ -97,6 +108,7 @@
 
                                     <td>
                                         <?= htmlspecialchars($p['statut']) ?>
+                                        <span class="badge"><?= !empty($p['mode_test']) ? 'TEST · non encaissé' : 'RÉEL' ?></span>
                                     </td>
 
                                     <td>
@@ -105,21 +117,6 @@
                                                class="main-btn light-btn btn-sm">
                                                 Modifier
                                             </a>
-
-                                            <form method="post"
-                                                  action="index.php?page=admin-paiements">
-                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
-
-                                                <input type="hidden"
-                                                       name="id_paiement"
-                                                       value="<?= (int) $p['id_paiement'] ?>">
-
-                                                <button data-confirm="Supprimer ce paiement ?" type="submit"
-                                                        name="supprimer"
-                                                        class="main-btn danger-btn btn-sm">
-                                                    Supprimer
-                                                </button>
-                                            </form>
                                         </div>
                                     </td>
                                 </tr>

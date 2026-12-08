@@ -152,4 +152,24 @@
       if (label) label.textContent = option.dataset.label || '';
     });
   });
+
+  var clientTypeFields = document.getElementById('client-type-fields');
+  if (clientTypeFields) {
+    var companyField = document.getElementById('company-name-field');
+    var taxField = document.getElementById('tax-id-field');
+    var clientType = document.getElementById('type_client');
+    var roleInputs = document.querySelectorAll('input[name="role"]');
+    function updateClientFields() {
+      var isClient = Array.from(roleInputs).some(function (input) { return input.checked && input.value === 'client'; });
+      clientTypeFields.hidden = !isClient;
+      var isCompany = isClient && clientType.value === 'entreprise';
+      companyField.hidden = !isCompany;
+      taxField.hidden = !isCompany;
+      document.getElementById('nom_entreprise').required = isCompany;
+      clientType.required = isClient;
+    }
+    roleInputs.forEach(function (input) { input.addEventListener('change', updateClientFields); });
+    clientType.addEventListener('change', updateClientFields);
+    updateClientFields();
+  }
 })();

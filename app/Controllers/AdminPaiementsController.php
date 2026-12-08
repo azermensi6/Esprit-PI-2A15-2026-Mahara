@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Models\Paiement;
-use PDOException;
 
 class AdminPaiementsController extends Controller
 {
@@ -17,41 +16,12 @@ class AdminPaiementsController extends Controller
         $this->page  = 'admin-paiements';
         $this->title = 'Paiements | Mahara Admin';
 
-        $message = null;
+        $flash = takeFlash();
+        $message = $flash['message'] ?? null;
 
-        // Supprimer un paiement
-        if (
-            $_SERVER['REQUEST_METHOD'] === 'POST'
-            && isset($_POST['supprimer'])
-        ) {
-            $this->verifierCsrf();
-            $id = filter_input(
-                INPUT_POST,
-                'id_paiement',
-                FILTER_VALIDATE_INT
-            );
+        $q=mb_substr(trim(input($_GET,'q')),0,80);$limit=30;$total=Paiement::compterAdmin($q);$pages=max(1,(int)ceil($total/$limit));$page=min(max(1,(int)input($_GET,'p')),$pages);
+        $paiements = Paiement::allWithDetails($q,$limit,($page-1)*$limit);
 
-            if ($id) {
-                try {
-                    $success = Paiement::delete((int) $id);
-
-                    $message = $success
-                        ? 'Paiement supprimé avec succès.'
-                        : 'Impossible de supprimer ce paiement.';
-                } catch (PDOException $e) {
-                    $message = 'Erreur lors de la suppression du paiement.';
-                }
-            } else {
-                $message = 'Identifiant du paiement invalide.';
-            }
-        }
-
-        // Charger les paiements
-        $paiements = Paiement::allWithDetails();
-
-        $this->render('paiements', compact(
-            'paiements',
-            'message'
-        ));
+        $this->render('paiements', compact('paiements','message','q','page','pages','total'));
     }
 }

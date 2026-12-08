@@ -1,0 +1,13 @@
+{
+  "name": "mahara/marketplace",
+  "description": "Mahara student freelance marketplace",
+  "type": "project",
+  "require": {
+    "php": ">=8.1",
+    "dompdf/dompdf": "^3.1"
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {}
+  }
+}

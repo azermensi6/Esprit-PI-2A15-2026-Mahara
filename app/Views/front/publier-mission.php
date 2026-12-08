@@ -67,6 +67,7 @@ $currentPage = 'publier-mission';
                         <input id="delai" name="delai_jours" type="number" min="1" max="365" class="form-control" value="<?= e($old['delai_jours']) ?>">
 <small class="form-error" data-erreur="delai_jours"><?= e($errors['delai_jours'] ?? '') ?></small>
                     </div>
+                    <div class="form-group full"><label for="formation">Formation souhaitée (facultatif)</label><input id="formation" name="formation_requise" type="text" maxlength="120" class="form-control" value="<?= e($old['formation_requise'] ?? '') ?>"><span class="form-help">Ce critère reste indicatif et sera comparé aux informations déclarées par les étudiants.</span></div>
                     <div class="form-group full">
                         <label for="description">Description</label>
                         <textarea id="description" name="description" class="form-control" placeholder="Explique ce que tu attends, le résultat souhaité, les contraintes…"><?= e($old['description']) ?></textarea>

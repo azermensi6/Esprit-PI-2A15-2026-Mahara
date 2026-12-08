@@ -42,6 +42,7 @@ abstract class Controller
         $title       = $this->title;
         $currentPage = $this->page;
         $aTraiter    = $this->elementsATraiter();
+        $notificationsUnread = \App\Models\Notification::nonLues((int) $_SESSION['user_id']);
 
         require_once __DIR__ . '/../Views/back/layout.php';
     }
@@ -54,8 +55,9 @@ abstract class Controller
             'admin-utilisateurs' => $compter("SELECT COUNT(*) FROM utilisateur WHERE statut = 'en_attente'"),
             'admin-reclamations' => $compter("SELECT COUNT(*) FROM reclamation WHERE statut = 'en_attente'"),
             'admin-entreprises'  => $compter("SELECT COUNT(*) FROM entreprise WHERE statut = 'en_attente'"),
-            'admin-paiements'    => $compter("SELECT COUNT(*) FROM paiement WHERE statut = 'bloque'"),
+            'admin-paiements'    => $compter("SELECT COUNT(*) FROM paiement WHERE mode_test = 0 AND statut = 'bloque'"),
             'admin-verifications' => $compter("SELECT COUNT(*) FROM verification_etudiant WHERE statut = 'en_attente'"),
+            'admin-remboursements' => $compter("SELECT COUNT(*) FROM remboursement WHERE statut = 'demande'"),
         ];
     }
 
@@ -77,6 +79,9 @@ abstract class Controller
     protected function renderFront(string $view, array $data = []): void
     {
         $data['csrfToken'] = AuthController::getCsrfToken();
+        $data['notificationsUnread'] = isLoggedIn()
+            ? \App\Models\Notification::nonLues((int) $_SESSION['user_id'])
+            : 0;
         extract($data);
         require_once __DIR__ . '/../Views/front/' . $view . '.php';
     }

@@ -1,6 +1,11 @@
 <?php
 $pageTitle   = 'Mahara | Postuler';
 $currentPage = 'postuler';
+$mission = $mission ?? [];
+$erreur = $erreur ?? '';
+$idMission = (int) ($idMission ?? $mission['id_mission'] ?? 0);
+$e = static fn($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
+$budget = (float) ($mission['budget'] ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -30,9 +35,12 @@ $currentPage = 'postuler';
     <section class="section">
         <div class="container">
             <div class="detail-grid">
-                <form class="card" action="#" method="post">
+                <form class="card" action="index.php?page=postuler&amp;id_mission=<?= $idMission ?>" method="post">
                     <input type="hidden" name="csrf_token" value="<?= e($csrfToken ?? '') ?>">
                     <h3 style="margin-bottom:20px">Ta candidature</h3>
+                    <?php if ($erreur !== ''): ?>
+                        <p class="form-help" role="alert"><?= $e($erreur) ?></p>
+                    <?php endif; ?>
                     <div class="form-grid">
                         <div class="form-group full">
                             <label for="message">Message au client</label>
@@ -40,8 +48,8 @@ $currentPage = 'postuler';
                         </div>
                         <div class="form-group">
                             <label for="prix">Prix proposé (TND)</label>
-                            <input id="prix" name="prix_propose" type="number" min="0" step="0.5" class="form-control" value="80" required>
-                            <span class="form-help">Budget du client : 80 TND</span>
+                            <input id="prix" name="prix_propose" type="number" min="0.01" step="0.01" class="form-control" value="<?= $e($budget) ?>" required>
+                            <span class="form-help">Budget du client : <?= $e(number_format($budget, 2, ',', ' ')) ?> TND</span>
                         </div>
                     </div>
                     <label class="check" style="margin-top:18px"><input type="checkbox" name="joindre_portfolio" checked> Joindre mon portfolio Mahara</label>
@@ -51,13 +59,12 @@ $currentPage = 'postuler';
                     </div>
                 </form>
                 <aside class="card">
-                    <span class="badge">Traduction</span>
-                    <h3 style="margin:12px 0 8px">Traduire une plaquette de 4 pages</h3>
-                    <p class="text-muted" style="margin-bottom:16px">Plaquette de 4 pages, français vers anglais.</p>
-                    <div class="info-row"><span>Budget</span><strong>80 TND</strong></div>
-                    <div class="info-row"><span>Délai</span><strong>4 jours</strong></div>
-                    <div class="info-row"><span>Ville</span><strong>Tunis</strong></div>
-                    <div class="info-row"><span>Client</span><strong>Karim Ben Salah</strong></div>
+                    <span class="badge"><?= $e($mission['categorie'] ?? 'Mission') ?></span>
+                    <h3 style="margin:12px 0 8px"><?= $e($mission['titre'] ?? '') ?></h3>
+                    <p class="text-muted" style="margin-bottom:16px"><?= nl2br($e($mission['description'] ?? '')) ?></p>
+                    <div class="info-row"><span>Budget</span><strong><?= $e(number_format($budget, 2, ',', ' ')) ?> TND</strong></div>
+                    <div class="info-row"><span>Délai</span><strong><?= $e($mission['delai_jours'] ?? '') ?> jours</strong></div>
+                    <div class="info-row"><span>Ville</span><strong><?= $e($mission['ville'] ?? 'Non précisée') ?></strong></div>
                     <p class="form-help" style="margin-top:16px">Le paiement est bloqué par Mahara quand ta candidature est acceptée, puis versé à la livraison.</p>
                 </aside>
             </div>

@@ -64,12 +64,15 @@ class UtilisateurController extends Controller
     /** UPDATE (admin) : toutes les informations sauf le mot de passe */
     public function update(Utilisateur $u): bool
     {
+        $current = $this->db->prepare('SELECT email FROM utilisateur WHERE id_utilisateur=:id');
+        $current->execute(['id'=>$u->getId()]);
+        $emailChanged = (string)$current->fetchColumn() !== $u->getEmail();
         $stmt = $this->db->prepare(
             'UPDATE utilisateur
              SET nom = :nom, prenom = :prenom, email = :email, telephone = :telephone, role = :role, statut = :statut
              WHERE id_utilisateur = :id'
         );
-        return $stmt->execute([
+        $saved = $stmt->execute([
             'nom'       => $u->getNom(),
             'prenom'    => $u->getPrenom(),
             'email'     => $u->getEmail(),
@@ -78,6 +81,8 @@ class UtilisateurController extends Controller
             'statut'    => $u->getStatut(),
             'id'        => $u->getId(),
         ]);
+        if($saved && $emailChanged){$this->db->prepare('UPDATE utilisateur SET email_verifie=0,date_email_verifie=NULL WHERE id_utilisateur=:id')->execute(['id'=>$u->getId()]);$this->db->prepare('UPDATE verification_email SET date_utilisation=CURRENT_TIMESTAMP WHERE id_utilisateur=:id AND date_utilisation IS NULL')->execute(['id'=>$u->getId()]);}
+        return $saved;
     }
 
     /** UPDATE : nouveau mot de passe (reçu déjà haché) */
@@ -278,7 +283,10 @@ class UtilisateurController extends Controller
 
         $id   = (int) $_SESSION['user_id'];
         $user = $this->auth->findById($id);
-        $old  = ['nom' => $user->getNom(), 'prenom' => $user->getPrenom(), 'email' => $user->getEmail(), 'telephone' => $user->getTelephone()];
+        $verifyQuery = $this->db->prepare('SELECT email_verifie FROM utilisateur WHERE id_utilisateur=:id');
+        $verifyQuery->execute(['id'=>$id]);
+        $emailVerifie = (bool)$verifyQuery->fetchColumn();
+        $old  = ['nom' => $user->getNom(), 'prenom' => $user->getPrenom(), 'email' => $user->getEmail(), 'telephone' => $user->getTelephone(), 'niveau_etude' => $user->getNiveauEtude() ?? '', 'disponibilite' => $user->getDisponibilite() ?? '', 'type_client'=>$user->getTypeClient() ?? '', 'nom_entreprise'=>$user->getNomEntreprise() ?? '', 'identifiant_fiscal'=>$user->getIdentifiantFiscal() ?? ''];
         $errors = [];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -288,11 +296,19 @@ class UtilisateurController extends Controller
                 $old[$champ] = input($_POST, $champ);
             }
             $old['telephone'] = str_replace(' ', '', $old['telephone']);
+            $old['niveau_etude'] = mb_substr(trim(input($_POST, 'niveau_etude')), 0, 120);
+            $old['disponibilite'] = input($_POST, 'disponibilite');
             $actuel = input($_POST, 'mot_de_passe_actuel', false);
             $mdp    = input($_POST, 'mot_de_passe', false);
             $mdp2   = input($_POST, 'confirmation', false);
 
             $errors = $this->auth->validerIdentite($old, $id);
+            if ($user->getRole() === 'etudiant' && $old['disponibilite'] !== '' && !in_array($old['disponibilite'], ['immediate','partielle','indisponible'], true)) $errors['disponibilite'] = 'Disponibilité invalide.';
+            if($user->getRole()==='client'){
+                if(!in_array($old['type_client'],['particulier','entreprise'],true))$errors['type_client']='Choisissez particulier ou entreprise.';
+                if($old['type_client']==='entreprise' && (mb_strlen($old['nom_entreprise'])<2 || mb_strlen($old['nom_entreprise'])>150))$errors['nom_entreprise']='Nom de société requis (2 à 150 caractères).';
+                if($old['identifiant_fiscal']!=='' && !preg_match('/^[\p{L}\p{N} .\/-]{3,80}$/u',$old['identifiant_fiscal']))$errors['identifiant_fiscal']='Identifiant fiscal invalide.';
+            }
 
             // Changement de mot de passe seulement si l'un des champs est rempli
             if ($mdp !== '' || $actuel !== '') {
@@ -312,6 +328,11 @@ class UtilisateurController extends Controller
                 $user->setEmail($old['email']);
                 $user->setTelephone($old['telephone']);
                 $this->update($user);
+                if ($user->getRole() === 'etudiant') {
+                    $stmt = $this->db->prepare('UPDATE utilisateur SET niveau_etude=:niveau, disponibilite=:dispo WHERE id_utilisateur=:id');
+                    $stmt->execute(['niveau'=>$old['niveau_etude'] !== '' ? $old['niveau_etude'] : null, 'dispo'=>$old['disponibilite'] !== '' ? $old['disponibilite'] : null, 'id'=>$id]);
+                }
+                if($user->getRole()==='client'){$stmt=$this->db->prepare('UPDATE utilisateur SET type_client=:type,nom_entreprise=:societe,identifiant_fiscal=:fiscal WHERE id_utilisateur=:id');$stmt->execute(['type'=>$old['type_client'],'societe'=>$old['type_client']==='entreprise'?$old['nom_entreprise']:null,'fiscal'=>$old['type_client']==='entreprise'&&$old['identifiant_fiscal']!==''?$old['identifiant_fiscal']:null,'id'=>$id]);}
                 if ($mdp !== '') {
                     $this->updateMotDePasse($id, password_hash($mdp, PASSWORD_DEFAULT));
                 }
@@ -322,6 +343,7 @@ class UtilisateurController extends Controller
 
         $this->renderFront('profil', [
             'user'    => $user,
+            'emailVerifie' => $emailVerifie,
             'old'     => $old,
             'errors'  => $errors,
             'roles'   => ['etudiant' => 'Étudiant freelance'] + self::ROLES,
