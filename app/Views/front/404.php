@@ -20,7 +20,7 @@ $currentPage = '404';
         <div class="container">
             <div class="code">404</div>
             <h2 style="margin:10px 0 12px">Page introuvable</h2>
-            <p class="text-muted" style="margin-bottom:26px">La page que tu cherches n'existe pas ou a été déplacée.</p>
+            <p class="text-muted" style="margin-bottom:26px">La page que vous cherchez n'existe pas ou a été déplacée.</p>
             <a href="index.php?page=accueil" class="btn btn-primary">Retour à l'accueil</a>
         </div>
     </section>

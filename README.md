@@ -42,8 +42,14 @@ La table **Utilisateur** est commune et réalisée par les 5 membres. Chaque mem
 | P1 · Portfolio | Membre 1 | Competence, Realisation | `realisation.id_competence` → `competence` | Étudiant : gérer ses réalisations (choisir une compétence) · admin : gérer les compétences |
 | P2 · Missions | Membre 2 | Categorie, Mission | `mission.id_categorie` → `categorie` | Étudiant : consulter et rechercher les missions · client : publier une mission (choisir une catégorie) · admin : gérer les catégories, modérer les missions |
 | P3 · Recrutement | Membre 3 | Entreprise, Offre_emploi | `offre_emploi.id_entreprise` → `entreprise` | Étudiant : consulter les offres d'emploi · recruteur : gérer son entreprise, publier une offre d'emploi · admin : vérifier les entreprises |
-| P4 · Candidatures et paiements | Membre 4 | Candidature, Paiement | `paiement.id_candidature` → `candidature` | Étudiant : postuler à une mission, suivre ses candidatures · client : choisir un candidat, payer une mission · admin : gérer les paiements |
+| P4 · Candidatures et paiements | Membre 4 | Candidature, Paiement | `paiement.id_candidature` → `candidature` | Étudiant : postuler à une mission, suivre ses candidatures · client : choisir un candidat, payer une mission · admin : suivre les candidatures, gérer les paiements |
 | P5 · Formations | Membre 5 | Categorie_formation, Formation | `formation.id_categorie_formation` → `categorie_formation` | Étudiant : consulter et rechercher les formations · admin : gérer les formations et leurs catégories |
+
+**Jointures visibles partout.** Chaque module affiche sa jointure de la même façon :
+- **back office** : dans la liste « parent » (compétences, catégories, entreprises, catégories de formation), le nombre d'éléments est un lien vers la liste « enfant » filtrée ; chaque liste « enfant » a un filtre par parent et un badge cliquable. Pour P4, la page *Candidatures* montre le paiement de chaque candidature (ou le bouton « Créer le paiement ») ;
+- **front office** : les badges de compétence ou de catégorie filtrent la liste, le filtre des missions affiche le nombre de missions par catégorie, une formation propose les autres formations de sa catégorie, et le client voit « Payée · Voir la facture » sur une candidature déjà payée.
+
+**Réclamations (table commune).** Les modules proposés dépendent du rôle (un recruteur ne voit que Mon compte, Recrutement et Autre). L'utilisateur peut aussi choisir **l'élément précis** concerné : sa réalisation, sa mission, une offre, son paiement ou une formation (`reclamation.id_element` + `libelle_element`). Dans le back office, l'administrateur filtre par module et par rôle et ouvre l'élément concerné en un clic.
 
 ## Diagrammes
 
@@ -94,6 +100,8 @@ WHERE m.statut = 'ouverte';
 * Démarrez Apache et MySQL depuis l'interface de WAMP/XAMPP.
 
 * Ouvrez [http://localhost/phpmyadmin](http://localhost/phpmyadmin), cliquez sur **Importer** et choisissez le fichier `database/mahara.sql`.
+
+* Base déjà importée avant les dernières mises à jour ? Exécutez une seule fois, dans l'onglet **SQL** de phpMyAdmin, les scripts qui manquent : `database/p3-logo-entreprise.sql`, `database/p3-poste-accessible.sql`, `database/p1-verification-etudiant.sql` (vérification de la carte étudiante par OCR), `database/reclamation-element.sql` (élément concerné par une réclamation) `database/metiers-avances.sql` (métiers avancés : double authentification, Face ID, messagerie, notifications…) puis `database/p4-candidatures-paiements.sql` (P4 : historique des candidatures et des paiements, preuve de livraison, référence de paiement, remboursements), ces deux derniers aussi depuis le back office › **Mise à jour de la base**.
 
 * Accédez au projet via [http://localhost/Projet_Mahara_devs_2A15](http://localhost/Projet_Mahara_devs_2A15).
 

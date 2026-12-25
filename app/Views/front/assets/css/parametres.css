@@ -1,0 +1,191 @@
+/* =====================================================================
+ * Paramètres d'affichage — commun au front office et au back office
+ * (chargé après theme-sombre.css ; les réglages sont posés sur <html>
+ *  par parametres.js : data-texte, data-contraste, data-animations,
+ *  data-liens, data-lecture, data-densite).
+ *   1. Effets des réglages sur toutes les pages
+ *   2. Page « Paramètres » (tuiles, interrupteurs, aperçu) ; la partie « Sécurité du compte »
+ *      et la barre de navigation utilisent les styles de metiers.css.
+ * Seules les variables communes aux deux templates sont utilisées
+ * (--white, --bg, --navy, --text, --muted, --border, --blue, --orange…).
+ * ===================================================================== */
+
+/* =====================================================================
+ * 1. EFFETS DES RÉGLAGES
+ * ===================================================================== */
+
+/* ---------- Taille du texte : le contenu de la page est agrandi (les styles du template sont en px).
+   La barre de navigation du site garde sa taille pour que tous ses liens restent sur une ligne. ---------- */
+html[data-texte="grand"] body > :not(#spinner):not(#preloader):not(.navbar):not(.overlay):not(.scroll-progress):not(.confetti-canvas) { zoom: 1.12; }
+html[data-texte="tres-grand"] body > :not(#spinner):not(#preloader):not(.navbar):not(.overlay):not(.scroll-progress):not(.confetti-canvas) { zoom: 1.25; }
+
+/* ---------- Contraste élevé : textes plus foncés (ou plus clairs en mode sombre), bordures marquées ---------- */
+html[data-contraste="eleve"]:not([data-theme="sombre"]) {
+  --muted: #1C335F;
+  --border: #5B6B88;
+  --line: #8995AB;
+  --blue: #1A568C;
+}
+html[data-contraste="eleve"][data-theme="sombre"] {
+  --text: #FFFFFF;
+  --navy: #FFFFFF;
+  --muted: #E1E8F4;
+  --border: #8FA2C4;
+  --line: #66789B;
+  --blue: #9CCDF7;
+}
+html[data-contraste="eleve"] :focus-visible { outline: 3px solid var(--orange) !important; outline-offset: 2px !important; }
+html[data-contraste="eleve"] ::placeholder { color: var(--muted); opacity: 1; }
+
+/* ---------- Réduire les animations ---------- */
+html[data-animations="reduites"],
+html[data-animations="reduites"] *,
+html[data-animations="reduites"] *::before,
+html[data-animations="reduites"] *::after {
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---------- Souligner les liens (pas les boutons ni les menus) ---------- */
+html[data-liens="soulignes"] a:not(.btn):not(.main-btn):not(.navbar-brand):not(.nav-link):not(.back-to-top):not(.card-style):not(.qualite-pill) {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+html[data-liens="soulignes"] .sidebar-nav a,
+html[data-liens="soulignes"] .navbar-logo a { text-decoration: none !important; }
+
+/* ---------- Lecture facilitée : police simple, plus d'espace ---------- */
+html[data-lecture="facile"] { --font-body: Verdana, Tahoma, Arial, sans-serif; }
+html[data-lecture="facile"] body { letter-spacing: .03em; word-spacing: .12em; line-height: 1.8; }
+html[data-lecture="facile"] p,
+html[data-lecture="facile"] li,
+html[data-lecture="facile"] td,
+html[data-lecture="facile"] label { line-height: 1.8; }
+
+/* ---------- Back office : tableaux compacts ---------- */
+html[data-densite="compacte"] .table th,
+html[data-densite="compacte"] .table td { padding-top: 5px; padding-bottom: 5px; }
+html[data-densite="compacte"] .list-row { padding: 7px 0; }
+
+/* =====================================================================
+ * 2. PAGE « PARAMÈTRES » (apparence, langue, devise, accessibilité)
+ * ===================================================================== */
+.param-disposition { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.param-bloc + .param-bloc { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--border); }
+.param-bloc > h3 { margin: 0 0 4px; }
+.param-bloc > p { margin: 0 0 16px; color: var(--muted); font-size: 14px; font-weight: 600; }
+
+/* ---------- Choix uniques (thème, taille) : tuiles ---------- */
+.param-groupe { border: 0; margin: 0 0 18px; padding: 0; min-width: 0; }
+.param-groupe legend { padding: 0; margin-bottom: 10px; font-weight: 800; font-size: 15px; color: var(--navy); }
+.param-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.param-tuile { position: relative; display: block; cursor: pointer; }
+.param-tuile input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.param-tuile-corps {
+  display: flex; flex-direction: column; gap: 6px; height: 100%;
+  padding: 12px; border: 2px solid var(--border); border-radius: 14px;
+  background: var(--white); color: var(--text);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.param-tuile:hover .param-tuile-corps { border-color: var(--blue); }
+.param-tuile input:checked + .param-tuile-corps { border-color: var(--orange); background: var(--orange-light); box-shadow: 0 0 0 3px rgba(243, 133, 44, .22); }
+.param-tuile input:focus-visible + .param-tuile-corps { outline: 3px solid var(--blue); outline-offset: 2px; }
+.param-tuile-titre { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; color: var(--navy); }
+.param-tuile-titre .param-coche { visibility: hidden; color: var(--orange); font-size: 18px; line-height: 1; }
+.param-tuile input:checked + .param-tuile-corps .param-coche { visibility: visible; }
+.param-tuile-desc { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--muted); }
+
+/* Miniatures des thèmes */
+.param-mini { height: 54px; border-radius: 9px; border: 1px solid var(--border); padding: 8px; display: grid; gap: 5px; align-content: start; }
+.param-mini span { display: block; height: 8px; border-radius: 4px; }
+.param-mini span:nth-child(2) { width: 70%; }
+.param-mini span:nth-child(3) { width: 45%; background: #F3852C !important; }
+.param-mini-clair { background: #F2F6FB; }
+.param-mini-clair span { background: #1C335F; }
+.param-mini-sombre { background: #0E1422; }
+.param-mini-sombre span { background: #E6EDF8; }
+.param-mini-auto { background: linear-gradient(110deg, #F2F6FB 0 50%, #0E1422 50% 100%); }
+.param-mini-auto span { background: #6C7E9E; }
+
+/* Tailles du texte */
+.param-taille-exemple { font-family: var(--font-title); font-weight: 800; color: var(--navy); line-height: 1.1; }
+.param-taille-normal { font-size: 20px; }
+.param-taille-grand { font-size: 24px; }
+.param-taille-tres-grand { font-size: 29px; }
+
+/* ---------- Options (cases à cocher en interrupteurs) ---------- */
+.param-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 13px 0; border-top: 1px solid var(--border); cursor: pointer; }
+.param-options .param-option:first-child { border-top: 0; padding-top: 4px; }
+.param-option strong { display: block; color: var(--navy); font-size: 15px; }
+.param-option small { display: block; margin-top: 2px; color: var(--muted); font-weight: 600; font-size: 13px; line-height: 1.4; }
+input.param-interrupteur {
+  -webkit-appearance: none; appearance: none; position: relative; flex: none;
+  width: 48px; height: 28px; margin: 0; border-radius: 999px; cursor: pointer;
+  background: var(--border); border: 2px solid transparent;
+  transition: background-color .15s ease;
+}
+input.param-interrupteur::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
+  background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .15s ease;
+}
+input.param-interrupteur:checked { background: var(--orange); }
+input.param-interrupteur:checked::before { transform: translateX(20px); }
+input.param-interrupteur:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+html[data-contraste="eleve"] input.param-interrupteur { border-color: var(--navy); }
+
+/* ---------- Bas du formulaire ---------- */
+.param-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.param-statut { min-height: 22px; font-weight: 800; color: #1E7A46; }
+html[data-theme="sombre"] .param-statut { color: #6FD69A; }
+.param-note { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.param-theme-actuel { display: block; min-height: 18px; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+
+/* ---------- Aperçu ---------- */
+.param-apercu h3 { margin: 0 0 4px; }
+.param-apercu > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.param-apercu-carte { border: 1px solid var(--border); border-radius: 14px; padding: 18px; background: var(--bg); }
+.param-apercu-carte h4 { margin: 0 0 6px; font-family: var(--font-title); font-size: 19px; color: var(--navy); }
+.param-apercu-carte p { margin: 0 0 10px; color: var(--text); }
+.param-apercu-carte .param-apercu-discret { color: var(--muted); font-size: 14px; }
+.param-apercu-boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+/* ---------- Langue (liens) et aide sous un choix ---------- */
+.param-legende { display: block; margin-bottom: 10px; font-weight: 800; font-size: 15px; color: var(--navy); }
+.param-langues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.param-langue {
+  display: flex; align-items: center; gap: 10px; padding: 12px; border: 2px solid var(--border); border-radius: 14px;
+  background: var(--white); color: var(--navy); font-weight: 800; text-decoration: none !important;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.param-langue:hover { border-color: var(--blue); }
+.param-langue:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.param-langue[aria-current="true"] { border-color: var(--orange); background: var(--orange-light); box-shadow: 0 0 0 3px rgba(243, 133, 44, .22); }
+.param-langue-code { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--bg); font-size: 13px; }
+.param-langue .param-coche { margin-left: auto; visibility: hidden; color: var(--orange); font-size: 18px; }
+.param-langue[aria-current="true"] .param-coche { visibility: visible; }
+.param-aide { display: block; margin-top: 10px; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--muted); }
+.param-aide strong { color: var(--navy); }
+
+@media (max-width: 900px) {
+  .param-disposition { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .param-tuiles { grid-template-columns: 1fr; }
+}
+
+/* ---------- Page « Paramètres » : partie « Sécurité du compte » (cartes de metiers.css) ---------- */
+.param-securite { margin-top: 40px; scroll-margin-top: 90px; }
+.param-securite > h2 { margin: 0 0 4px; font-size: clamp(26px, 3vw, 32px); }
+.param-securite > p { margin: 0 0 18px; color: var(--muted); font-weight: 600; }
+
+/* ---------- Petit téléphone : barre de navigation moins chargée (la langue reste dans la page Paramètres) ---------- */
+@media (max-width: 480px) {
+  .navbar-actions .navbar-outil[lang] { display: none; }        /* bouton EN / FR */
+  .navbar-actions .navbar-outil { min-width: 36px; height: 36px; padding: 0 8px; }
+  .navbar-brand img { height: 32px; }
+  .navbar-brand span { font-size: 21px; }
+}

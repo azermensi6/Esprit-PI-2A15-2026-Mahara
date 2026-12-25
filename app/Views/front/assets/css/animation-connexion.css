@@ -1,0 +1,78 @@
+/* =====================================================================
+   MAHARA · Animation d'accueil après la connexion (voir includes/animation-connexion.php)
+   Chronologie (≈ 3 s) : vignettes 0 → 1,1 s · titre 1,1 → 1,9 s · bonjour 1,7 s · sortie 2,7 → 3,3 s
+   ===================================================================== */
+.anim-connexion {
+  position: fixed; inset: 0; z-index: 99999; overflow: hidden; cursor: pointer;
+  display: grid; place-items: center; background: #EDEBE3; color: #1C335F;
+  font-family: 'Nunito', Arial, sans-serif;
+  animation: anim-sortie .6s cubic-bezier(.7, 0, .3, 1) 2.7s forwards;
+}
+.anim-connexion.passee { animation: anim-sortie .35s cubic-bezier(.7, 0, .3, 1) forwards; }
+
+/* 1. Planche de vignettes */
+.anim-grille {
+  position: absolute; inset: 6vh 5vw 14vh; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(3, 1fr);
+  gap: 3vh 2.5vw; align-items: center; justify-items: center;
+  animation: anim-grille-flou .6s ease 1.1s forwards;
+}
+.anim-vignette {
+  width: min(9vw, 92px); aspect-ratio: 3 / 4; border-radius: 6px; background: #DAD7CC;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  opacity: 0; transform: translateY(14px) scale(.96);
+  filter: grayscale(1); color: #6b6f78;
+  animation: anim-vignette .45s ease forwards; animation-delay: calc(var(--i) * 35ms);
+}
+.anim-vignette b { font-size: min(3vw, 28px); line-height: 1; opacity: .55; }
+.anim-vignette small { font-size: min(1.1vw, 11px); font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.anim-vignette.allumee { background: #1C335F; color: #fff; filter: none; animation-name: anim-vignette, anim-allume; animation-duration: .45s, .5s; animation-delay: calc(var(--i) * 35ms), calc(.55s + var(--i) * 20ms); }
+.anim-vignette.allumee:nth-child(2n) { background: #F3852C; }
+.anim-vignette.allumee b { opacity: 1; }
+
+/* 2. Grand titre */
+.anim-titre {
+  position: relative; display: flex; overflow: hidden; line-height: .9;
+  font-family: 'Baloo 2', 'Nunito', Arial, sans-serif; font-weight: 800; font-size: clamp(64px, 17vw, 260px); letter-spacing: -.02em;
+}
+.anim-titre span { display: inline-block; transform: translateY(105%); animation: anim-lettre .7s cubic-bezier(.2, .8, .2, 1) forwards; animation-delay: calc(1.1s + var(--l) * 60ms); }
+.anim-titre span:nth-child(odd) { color: #1C335F; }
+.anim-titre span:nth-child(even) { color: #F3852C; }
+
+/* 3. Bonjour */
+.anim-bonjour {
+  position: absolute; left: 0; right: 0; bottom: 12vh; text-align: center; margin: 0;
+  font-size: clamp(18px, 2.2vw, 26px); opacity: 0; transform: translateY(12px);
+  animation: anim-apparait .5s ease 1.7s forwards;
+}
+.anim-bonjour span { display: block; font-size: .7em; color: #5b6b86; margin-top: 4px; }
+.anim-passer { position: absolute; right: 24px; bottom: 20px; font-size: 12px; color: #8a8f99; opacity: 0; animation: anim-apparait .4s ease .8s forwards; }
+
+@keyframes anim-vignette { to { opacity: 1; transform: none; } }
+@keyframes anim-allume { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes anim-grille-flou { to { opacity: .18; filter: blur(2px); transform: scale(1.04); } }
+@keyframes anim-lettre { to { transform: none; } }
+@keyframes anim-apparait { to { opacity: 1; transform: none; } }
+@keyframes anim-sortie { 0% { transform: none; } 100% { transform: translateY(-100%); visibility: hidden; pointer-events: none; } }
+
+/* Thème sombre */
+html.theme-sombre .anim-connexion, html[data-theme="sombre"] .anim-connexion { background: #0F1A2E; color: #E7EEF8; }
+html.theme-sombre .anim-vignette, html[data-theme="sombre"] .anim-vignette { background: #1B2A45; color: #A9B9D2; }
+html.theme-sombre .anim-titre span:nth-child(odd), html[data-theme="sombre"] .anim-titre span:nth-child(odd) { color: #DCE7F7; }
+
+/* Petits écrans : grille plus légère */
+@media (max-width: 640px) {
+  .anim-grille { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(6, 1fr); inset: 4vh 6vw 18vh; }
+  .anim-vignette { width: 16vw; }
+  .anim-vignette b { font-size: 6vw; }
+  .anim-vignette small { font-size: 2.4vw; }
+}
+
+/* Accessibilité : animations réduites (système ou Paramètres Mahara) -> simple fondu court */
+@media (prefers-reduced-motion: reduce) {
+  .anim-connexion { animation: anim-fondu .3s ease 1.2s forwards; }
+  .anim-vignette, .anim-titre span, .anim-bonjour, .anim-passer, .anim-grille { animation: none; opacity: 1; transform: none; }
+  .anim-grille { opacity: .18; }
+}
+html.a11y-animations .anim-connexion { animation: anim-fondu .3s ease 1.2s forwards !important; animation-duration: .3s !important; }
+html.a11y-animations .anim-vignette, html.a11y-animations .anim-titre span, html.a11y-animations .anim-bonjour { opacity: 1; transform: none; }
+@keyframes anim-fondu { to { opacity: 0; visibility: hidden; pointer-events: none; } }

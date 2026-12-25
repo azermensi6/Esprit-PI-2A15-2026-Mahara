@@ -1,85 +1,86 @@
+<?php
+/**
+ * Vue : tableau de bord du back office (chiffres réels de la base).
+ * Reçoit : $stats, $comptes, $nbComptes, $parCategorie, $dernieresMissions, $entreprises, $nbEntreprises, $statutsMission
+ */
+$roles  = ['etudiant' => ['Étudiant', 'warning-btn'], 'client' => ['Client', 'light-btn'], 'recruteur' => ['Recruteur', ''], 'admin' => ['Admin', '']];
+$badges = ['ouverte' => '', 'en_cours' => 'warning-btn', 'terminee' => 'success-btn', 'annulee' => 'danger-btn'];
+$maxCat = max(1, ...array_map(fn($c) => (int) $c['nb'], $parCategorie ?: [['nb' => 1]]));
+$tnd    = fn(float $v) => number_format($v, 0, ',', ' ') . ' TND';
+?>
       <!-- ========== section start ========== -->
       <section class="section">
         <div class="container-fluid">
-          <!-- ========== title-wrapper start ========== -->
           <div class="title-wrapper pt-30 mb-30">
             <div class="row">
               <div>
                 <h2>Tableau de bord</h2>
-                <p>Vue d'ensemble de la plateforme · données d'exemple</p>
+                <p>Vue d'ensemble de la plateforme · <?= dateFr(date('Y-m-d')) ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item active" aria-current="page">Tableau de bord</li></ol></nav>
             </div>
           </div>
-          <!-- ========== title-wrapper end ========== -->
 
           <div class="row-grid cols-4 mb-30">
-            <div class="card-style icon-card"><div class="label">Étudiants inscrits</div><div class="value ">1 248</div><div class="trend ">+86 ce mois</div></div>
-            <div class="card-style icon-card"><div class="label">Clients et recruteurs</div><div class="value ">312</div><div class="trend ">+24 ce mois</div></div>
-            <div class="card-style icon-card"><div class="label">Missions en cours</div><div class="value ">74</div><div class="trend neutral">196 terminées</div></div>
-            <div class="card-style icon-card"><div class="label">Volume payé</div><div class="value blue">18 450 TND</div><div class="trend ">+12 % par rapport au mois dernier</div></div>
+            <a href="index.php?page=admin-utilisateurs&amp;role=etudiant" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Étudiants inscrits</div><div class="value"><?= $stats['etudiants'] ?></div><div class="trend neutral"><?= $nbComptes ?> compte(s) à valider</div></a>
+            <a href="index.php?page=admin-utilisateurs" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Clients et recruteurs</div><div class="value"><?= $stats['pros'] ?></div><div class="trend neutral"><?= $stats['offres'] ?> offre(s) d'emploi</div></a>
+            <a href="index.php?page=admin-missions&amp;statut=en_cours" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Missions en cours</div><div class="value"><?= $stats['en_cours'] ?></div><div class="trend neutral"><?= $stats['ouvertes'] ?> ouverte(s) · <?= $stats['terminees'] ?> terminée(s)</div></a>
+            <a href="index.php?page=admin-paiements" class="card-style icon-card" style="text-decoration:none;color:inherit"><div class="label">Volume versé aux étudiants</div><div class="value blue"><?= $tnd($stats['verse']) ?></div><div class="trend neutral"><?= $tnd($stats['bloque']) ?> bloqué(s) en attente</div></a>
           </div>
 
           <div class="row-grid cols-wide mb-30">
             <div class="card-style">
-              <div class="card-head"><h3>Comptes à valider</h3><a href="index.php?page=admin-utilisateurs">Voir les 12</a></div>
+              <div class="card-head"><h3>Comptes à valider</h3><a href="index.php?page=admin-utilisateurs&amp;statut=en_attente">Voir les <?= $nbComptes ?></a></div>
+<?php if ($comptes === []): ?>
+              <p class="text-muted">Aucun compte en attente de validation.</p>
+<?php else: ?>
               <div class="table-wrapper">
                 <table class="table">
-                  <thead><tr><th>Nom</th><th>Type</th><th>Justificatif</th><th style="text-align:right">Action</th></tr></thead>
+                  <thead><tr><th>Nom</th><th>Type</th><th>Inscription</th><th style="text-align:right">Action</th></tr></thead>
                   <tbody>
+<?php foreach ($comptes as $u): [$libRole, $classeRole] = $roles[$u['role']] ?? [$u['role'], '']; ?>
                     <tr>
-                      <td class="min-width"><strong>Yasmine B.</strong></td>
-                      <td><span class="status-btn warning-btn">Étudiant</span></td>
-                      <td class="text-muted">Email universitaire vérifié</td>
-                      <td><div class="action"><button type="button" class="main-btn primary-btn btn-sm">Valider</button><button type="button" class="main-btn light-btn btn-sm">Refuser</button></div></td>
+                      <td class="min-width"><strong><?= e($u['prenom'] . ' ' . $u['nom']) ?></strong><br><small class="text-muted"><?= e($u['email']) ?></small></td>
+                      <td><span class="status-btn <?= $classeRole ?>"><?= e($libRole) ?></span></td>
+                      <td class="text-muted"><?= dateFr($u['date_inscription']) ?></td>
+                      <td><div class="action"><a href="index.php?page=admin-utilisateur-form&amp;id=<?= (int) $u['id_utilisateur'] ?>" class="main-btn primary-btn btn-sm">Examiner</a></div></td>
                     </tr>
-                    <tr>
-                      <td class="min-width"><strong>Mehdi T.</strong></td>
-                      <td><span class="status-btn warning-btn">Étudiant</span></td>
-                      <td class="text-muted">Carte étudiant à vérifier</td>
-                      <td><div class="action"><button type="button" class="main-btn primary-btn btn-sm">Valider</button><button type="button" class="main-btn light-btn btn-sm">Refuser</button></div></td>
-                    </tr>
-                    <tr>
-                      <td class="min-width"><strong>Agence Digitale Sfax</strong></td>
-                      <td><span class="status-btn ">Recruteur</span></td>
-                      <td class="text-muted">Registre de commerce à vérifier</td>
-                      <td><div class="action"><button type="button" class="main-btn primary-btn btn-sm">Valider</button><button type="button" class="main-btn light-btn btn-sm">Refuser</button></div></td>
-                    </tr>
-                    <tr>
-                      <td class="min-width"><strong>Pâtisserie La Marsa</strong></td>
-                      <td><span class="status-btn light-btn">Client</span></td>
-                      <td class="text-muted">Téléphone vérifié</td>
-                      <td><div class="action"><button type="button" class="main-btn primary-btn btn-sm">Valider</button><button type="button" class="main-btn light-btn btn-sm">Refuser</button></div></td>
-                    </tr>
+<?php endforeach; ?>
                   </tbody>
                 </table>
               </div>
+<?php endif; ?>
             </div>
             <div class="card-style">
-              <div class="card-head"><h3>Missions par catégorie</h3></div>
+              <div class="card-head"><h3>Missions par catégorie</h3><a href="index.php?page=admin-categories">Catégories</a></div>
               <div class="bars">
-              <div class="bar-row"><span>Design</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="num">82</span></div>
-              <div class="bar-row"><span>Développement web</span><div class="bar-track"><div class="bar-fill" style="width:78%"></div></div><span class="num">64</span></div>
-              <div class="bar-row"><span>Réseaux sociaux</span><div class="bar-track"><div class="bar-fill" style="width:66%"></div></div><span class="num">54</span></div>
-              <div class="bar-row"><span>Traduction</span><div class="bar-track"><div class="bar-fill" style="width:46%"></div></div><span class="num">38</span></div>
-              <div class="bar-row"><span>Cours particuliers</span><div class="bar-track"><div class="bar-fill" style="width:39%"></div></div><span class="num">32</span></div>
+<?php foreach ($parCategorie as $c): ?>
+                <div class="bar-row"><span><?= e($c['nom']) ?></span><div class="bar-track"><div class="bar-fill" style="width:<?= round((int) $c['nb'] / $maxCat * 100) ?>%"></div></div><span class="num"><?= (int) $c['nb'] ?></span></div>
+<?php endforeach; ?>
               </div>
-              <p class="text-muted" style="margin-top:14px;font-size:13px;font-weight:600">270 missions publiées depuis le lancement.</p>
+              <p class="text-muted" style="margin-top:14px;font-size:13px;font-weight:600"><?= array_sum(array_column($parCategorie, 'nb')) ?> mission(s) publiée(s) depuis le lancement.</p>
             </div>
           </div>
 
           <div class="row-grid cols-2 mb-30">
             <div class="card-style">
-              <div class="card-head"><h3>Missions à modérer</h3><a href="index.php?page=admin-missions">Voir les 5</a></div>
-              <div class="list-row"><div><strong>Logo pour une boutique de vêtements</strong><small>Client : Boutique Nour · 90 TND · Sousse</small></div><span class="status-btn warning-btn">Budget trop bas</span></div>
-              <div class="list-row"><div><strong>Site vitrine pour un cabinet</strong><small>Client : Cabinet Ben Salah · 600 TND · Tunis</small></div><span class="status-btn">Nouvelle</span></div>
-              <div class="list-row"><div><strong>Rédaction de 10 fiches produit</strong><small>Client : Épicerie Bio Ariana · 150 TND · Ariana</small></div><span class="status-btn warning-btn">Signalée</span></div>
+              <div class="card-head"><h3>Dernières missions</h3><a href="index.php?page=admin-missions">Toutes les missions</a></div>
+<?php if ($dernieresMissions === []): ?>
+              <p class="text-muted">Aucune mission publiée.</p>
+<?php endif; ?>
+<?php foreach ($dernieresMissions as $m): ?>
+              <div class="list-row"><div><strong><?= e($m['titre']) ?></strong><small>Client : <?= e($m['client']) ?> · <?= e(0 + $m['budget']) ?> TND · <?= e($m['ville'] ?: 'À distance') ?></small></div><a href="index.php?page=admin-mission-form&amp;id=<?= (int) $m['id_mission'] ?>" class="status-btn <?= $badges[$m['statut']] ?? '' ?>" style="text-decoration:none"><?= e($statutsMission[$m['statut']] ?? $m['statut']) ?></a></div>
+<?php endforeach; ?>
             </div>
             <div class="card-style">
-              <div class="card-head"><h3>Entreprises à vérifier</h3><a href="index.php?page=admin-entreprises">Voir les 2</a></div>
-              <div class="list-row"><div><strong>Start-up Ariana</strong><small>Logiciels · Ariana · 1 offre en attente</small></div><a href="index.php?page=admin-entreprise-form" class="main-btn orange-btn btn-sm">Vérifier</a></div>
-              <div class="list-row"><div><strong>Studio Créatif Nabeul</strong><small>Design · Nabeul · aucune offre</small></div><a href="index.php?page=admin-entreprise-form" class="main-btn orange-btn btn-sm">Vérifier</a></div>
-              <div class="list-row"><div><strong>Formations à venir</strong><small>Initiation à Canva et Figma · 01/12/2026</small></div><a href="index.php?page=admin-formations" class="main-btn light-btn btn-sm">Formations</a></div>
+              <div class="card-head"><h3>Entreprises à vérifier</h3><a href="index.php?page=admin-entreprises">Voir les <?= $nbEntreprises ?></a></div>
+<?php if ($entreprises === []): ?>
+              <p class="text-muted">Aucune entreprise en attente de vérification.</p>
+<?php endif; ?>
+<?php foreach ($entreprises as $en): ?>
+              <div class="list-row"><div><strong><?= e($en['nom']) ?></strong><small><?= e($en['secteur'] ?: 'Secteur non précisé') ?> · <?= e($en['ville'] ?: '—') ?> · <?= (int) $en['nb_offres'] ?> offre(s)</small></div><a href="index.php?page=admin-entreprise-form&amp;id=<?= (int) $en['id_entreprise'] ?>" class="main-btn orange-btn btn-sm">Vérifier</a></div>
+<?php endforeach; ?>
+              <div class="list-row"><div><strong>Réclamations ouvertes</strong><small><?= $stats['reclamations'] ?> en attente ou en cours · <?= $stats['formations'] ?> formation(s) au catalogue</small></div><a href="index.php?page=admin-reclamations" class="main-btn light-btn btn-sm">Traiter</a></div>
             </div>
           </div>
         </div>

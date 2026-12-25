@@ -41,8 +41,34 @@ abstract class Controller
 
         $title       = $this->title;
         $currentPage = $this->page;
+        $aTraiter    = $this->elementsATraiter();
 
         require_once __DIR__ . '/../Views/back/layout.php';
+    }
+
+    /** Pastilles du menu du back office : nombre d'éléments en attente par page */
+    private function elementsATraiter(): array
+    {
+        // Une table absente (ex : verification_etudiant pas encore importée) donne 0 au lieu de bloquer tout le back office
+        $compter = function (string $sql): int {
+            try {
+                return (int) $this->db->query($sql)->fetchColumn();
+            } catch (\PDOException $e) {
+                return 0;
+            }
+        };
+        $pastilles = [
+            'admin-utilisateurs' => $compter("SELECT COUNT(*) FROM utilisateur WHERE statut = 'en_attente'"),
+            'admin-reclamations' => $compter("SELECT COUNT(*) FROM reclamation WHERE statut = 'en_attente'"),
+            'admin-entreprises'  => $compter("SELECT COUNT(*) FROM entreprise WHERE statut = 'en_attente'"),
+            'admin-candidatures' => $compter("SELECT COUNT(*) FROM candidature c LEFT JOIN paiement p ON p.id_candidature = c.id_candidature
+                                              WHERE c.statut = 'acceptee' AND p.id_paiement IS NULL"),
+            'admin-paiements'    => $compter("SELECT COUNT(*) FROM paiement WHERE statut = 'bloque'"),
+            'admin-remboursements' => $compter("SELECT COUNT(*) FROM remboursement WHERE statut = 'demande'"),   // P4
+            'admin-verifications' => $compter("SELECT COUNT(*) FROM verification_etudiant WHERE statut = 'en_attente'"),
+        ];
+        $pastilles['admin-organismes'] = $compter("SELECT COUNT(*) FROM utilisateur WHERE organisme = 'demande'");   // métiers avancés
+        return $pastilles;
     }
 
     /** Back office : page complète sans layout (ex : connexion admin) */
@@ -68,9 +94,22 @@ abstract class Controller
     }
 
     /** Front office : réservé aux utilisateurs connectés (raccourci vers AuthController::requireAuth) */
-    protected function requireLogin(string $page): void
+    protected function requireLogin(string $page, array $params = []): void
     {
-        AuthController::requireAuth($page);
+        AuthController::requireAuth($page, 'connexion', $params);
+    }
+
+    /**
+     * Front office : page réservée à certains rôles (ex : ['client']).
+     * Connecté avec un autre rôle -> retour à l'accueil avec un message (pas de page blanche).
+     */
+    protected function requireFrontRole(array $roles, string $page, array $params = []): void
+    {
+        AuthController::requireAuth($page, 'connexion', $params);
+        if (!in_array($_SESSION['role'] ?? '', $roles, true)) {
+            setFlash('danger', 'Cette page n\'est pas disponible pour votre type de compte.');
+            $this->redirect('accueil');
+        }
     }
 
     /** Back office : réservé aux administrateurs. À appeler AVANT tout traitement. */

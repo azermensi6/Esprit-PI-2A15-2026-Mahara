@@ -1,7 +1,8 @@
 <?php
 /**
  * Vue : liste des réclamations (back office).
- * Reçoit : $reclamations (Reclamation[]), $stats, $filtres, $types, $statuts, $roles, $flash, $csrfToken
+ * Reçoit : $reclamations (Reclamation[]), $stats, $parType (nombre par module), $filtres (q, statut, type, role),
+ *          $types, $elements (libellé + page admin de chaque élément), $statuts, $roles, $flash, $csrfToken
  */
 $badges    = ['en_attente' => 'warning-btn', 'en_cours' => '', 'resolue' => 'success-btn', 'rejetee' => 'danger-btn'];
 $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-reclamations'] + array_filter($filtres));
@@ -13,22 +14,18 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-reclamations'] + 
             <div class="row">
               <div>
                 <h2>Réclamations</h2>
-                <p>Réclamations déposées par les utilisateurs, tous modules confondus</p>
+                <p>Commun · <?= count($reclamations) ?> réclamation(s)<?= isset($types[$filtres['type']]) ? ' du module « ' . e($types[$filtres['type']]) . ' »' : ', tous modules confondus' ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item active" aria-current="page">Réclamations</li></ol></nav>
             </div>
           </div>
 
-          <?php if (!empty($flash)): ?>
-            <div role="alert" style="padding:12px 16px;border-radius:8px;margin-bottom:20px;color:#fff;background:<?= $flash['type'] === 'success' ? '#2e9e5b' : '#d62828' ?>">
-              <?= e($flash['message']) ?>
-            </div>
-          <?php endif; ?>
+<?php require __DIR__ . '/../partials/flash.php'; ?>
 
           <!-- Compteurs par statut : un clic filtre la liste -->
           <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
             <?php foreach ($statuts as $statut => $libelle): ?>
-              <a href="index.php?page=admin-reclamations&amp;statut=<?= e($statut) ?>" class="card-style" style="padding:14px 20px;min-width:150px;text-decoration:none">
+              <a href="index.php?page=admin-reclamations&amp;statut=<?= e($statut) ?>" class="card-style" style="padding:14px 20px;min-width:150px;text-decoration:none<?= $filtres['statut'] === $statut ? ';outline:2px solid var(--orange)' : '' ?>">
                 <small class="text-muted"><?= e($libelle) ?></small><br><strong style="font-size:22px"><?= (int) $stats[$statut] ?></strong>
               </a>
             <?php endforeach; ?>
@@ -40,7 +37,7 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-reclamations'] + 
                 <form class="left" action="index.php" method="get">
                   <input type="hidden" name="page" value="admin-reclamations">
                   <label for="f-q" style="position:absolute;left:-9999px">Rechercher</label>
-                  <input id="f-q" name="q" type="search" class="form-control" placeholder="Sujet, nom ou email" value="<?= e($filtres['q']) ?>" style="width:220px;max-width:100%" />
+                  <input id="f-q" name="q" type="search" class="form-control" placeholder="Sujet, nom, email ou élément" value="<?= e($filtres['q']) ?>" style="width:220px;max-width:100%" />
                   <label for="f-statut" style="position:absolute;left:-9999px">Statut</label>
                   <select id="f-statut" name="statut" class="form-control js-autosubmit" style="width:auto">
                     <option value="">Tous les statuts</option>
@@ -52,7 +49,14 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-reclamations'] + 
                   <select id="f-type" name="type" class="form-control js-autosubmit" style="width:auto">
                     <option value="">Tous les modules</option>
                     <?php foreach ($types as $valeur => $libelle): ?>
-                      <option value="<?= e($valeur) ?>"<?= $filtres['type'] === $valeur ? ' selected' : '' ?>><?= e($libelle) ?></option>
+                      <option value="<?= e($valeur) ?>"<?= $filtres['type'] === $valeur ? ' selected' : '' ?>><?= e($libelle) ?> (<?= (int) ($parType[$valeur] ?? 0) ?>)</option>
+                    <?php endforeach; ?>
+                  </select>
+                  <label for="f-role" style="position:absolute;left:-9999px">Rôle de l'auteur</label>
+                  <select id="f-role" name="role" class="form-control js-autosubmit" style="width:auto">
+                    <option value="">Tous les rôles</option>
+                    <?php foreach ($roles as $valeur => $libelle): ?>
+                      <option value="<?= e($valeur) ?>"<?= $filtres['role'] === $valeur ? ' selected' : '' ?>><?= e($libelle) ?></option>
                     <?php endforeach; ?>
                   </select>
                   <button type="submit" class="main-btn light-btn btn-sm">Rechercher</button>
@@ -62,7 +66,7 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-reclamations'] + 
               <div class="table-wrapper">
                 <table class="table">
                   <thead>
-                    <tr><th>#</th><th>Réclamation</th><th>Auteur</th><th>Module</th><th>Statut</th><th>Date</th><th>Traitée par</th><th style="text-align:right">Actions</th></tr>
+                    <tr><th>#</th><th>Réclamation</th><th>Auteur</th><th>Module et élément</th><th>Statut</th><th>Date</th><th>Traitée par</th><th style="text-align:right">Actions</th></tr>
                   </thead>
                   <tbody>
                     <?php if ($reclamations === []): ?>
@@ -71,9 +75,19 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-reclamations'] + 
                     <?php foreach ($reclamations as $r): /** @var App\Models\Reclamation $r */ $id = $r->getId(); ?>
                     <tr>
                       <td class="text-muted"><?= $id ?></td>
-                      <td class="min-width"><strong><?= e($r->getSujet()) ?></strong><br><small class="text-muted"><?= e(mb_strimwidth($r->getDescription(), 0, 70, '…')) ?></small></td>
+                      <td class="min-width"><strong><?= $r->isAutomatique() ? '<span title="Créée automatiquement par Mahara (délai dépassé)">🤖</span> ' : '' ?><?= e($r->getSujet()) ?></strong><br><small class="text-muted"><?= e(mb_strimwidth($r->getDescription(), 0, 70, '…')) ?></small></td>
                       <td class="min-width"><?= e($r->getAuteur()) ?><br><small class="text-muted"><?= e($roles[$r->getAuteurRole()] ?? $r->getAuteurRole()) ?> · <?= e($r->getAuteurEmail()) ?></small></td>
-                      <td class="nowrap"><?= e($types[$r->getTypeProbleme()] ?? $r->getTypeProbleme()) ?></td>
+                      <td class="min-width">
+                        <a href="index.php?page=admin-reclamations&amp;type=<?= e($r->getTypeProbleme()) ?>" class="status-btn light-btn" title="Toutes les réclamations de ce module"><?= e($types[$r->getTypeProbleme()] ?? $r->getTypeProbleme()) ?></a>
+                        <?php if ($r->getLibelleElement() !== null): $el = $elements[$r->getTypeProbleme()] ?? null; ?>
+                          <br><small class="text-muted"><?= e($el['libelle'] ?? 'Élément') ?> :</small>
+                          <?php if ($el !== null && $r->getIdElement() !== null): ?>
+                            <a href="index.php?page=<?= e($el['page_admin']) ?>&amp;id=<?= $r->getIdElement() ?>" title="Ouvrir dans le back office"><?= e($r->getLibelleElement()) ?></a>
+                          <?php else: ?>
+                            <?= e($r->getLibelleElement()) ?>
+                          <?php endif; ?>
+                        <?php endif; ?>
+                      </td>
                       <td><span class="status-btn <?= $badges[$r->getStatut()] ?? '' ?>"><?= e($statuts[$r->getStatut()] ?? $r->getStatut()) ?></span></td>
                       <td class="nowrap"><?= e(dateFr($r->getDateReclamation())) ?></td>
                       <td><?= $r->getAdmin() !== null ? e($r->getAdmin()) : '<span class="text-muted">Non attribuée</span>' ?></td>

@@ -209,6 +209,8 @@ class UtilisateurController extends Controller
                 $old[$champ] = input($_POST, $champ);
             }
             $old['telephone'] = str_replace(' ', '', $old['telephone']);
+            $old['nom']       = majusculeNom($old['nom']);        // « esra » -> « Esra »
+            $old['prenom']    = majusculeNom($old['prenom']);
             if ($moi) {
                 // Règle métier : l'admin ne peut pas retirer son propre rôle ni désactiver son compte
                 $old['role']   = 'admin';
@@ -288,6 +290,8 @@ class UtilisateurController extends Controller
                 $old[$champ] = input($_POST, $champ);
             }
             $old['telephone'] = str_replace(' ', '', $old['telephone']);
+            $old['nom']       = majusculeNom($old['nom']);        // « esra » -> « Esra »
+            $old['prenom']    = majusculeNom($old['prenom']);
             $actuel = input($_POST, 'mot_de_passe_actuel', false);
             $mdp    = input($_POST, 'mot_de_passe', false);
             $mdp2   = input($_POST, 'confirmation', false);
