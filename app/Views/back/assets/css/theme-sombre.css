@@ -1,0 +1,63 @@
+/* =====================================================================
+ * Mode sombre — back office (même choix que le front office :
+ * localStorage « mahara-theme », appliqué avant l'affichage par theme-sombre.js)
+ * On redéfinit les variables du template, puis on corrige les blocs qui
+ * utilisaient --navy comme FOND et --white comme TEXTE (barre latérale,
+ * boutons principaux, panneau de la page de connexion).
+ * ===================================================================== */
+
+/* ---------- Couleurs ---------- */
+html[data-theme="sombre"] {
+  --white: #141C2C;          /* cartes, en-tête, champs */
+  --bg: #0E1422;             /* fond de page */
+  --navy: #E6EDF8;           /* titres et texte principal */
+  --navy-2: #1F2E4A;         /* survol dans la barre latérale */
+  --text: #E6EDF8;
+  --muted: #A8B5CB;
+  --border: #2B3854;
+  --line: #243049;
+  --blue: #6CB0EE;
+  --blue-light: #1C2C48;
+  --orange-light: #3A2816;
+  --success: #6FD69A;
+  --success-light: #143322;
+  --danger: #F28B82;
+  --danger-light: #3A1715;
+  color-scheme: dark;        /* champs, listes et barres de défilement sombres */
+}
+
+/* ---------- Barre latérale : reste un panneau sombre, texte clair ---------- */
+html[data-theme="sombre"] .sidebar-nav-wrapper { background: #0A101C; color: #E6EDF8; border-right: 1px solid var(--border); }
+html[data-theme="sombre"] .sidebar-nav .nav-item > a,
+html[data-theme="sombre"] .sidebar-nav .dropdown-nav a { color: #C9D6EA; }
+html[data-theme="sombre"] .sidebar-nav .nav-item.active > a,
+html[data-theme="sombre"] .sidebar-nav .dropdown-nav a.active { background: var(--orange); color: #1C335F; }
+html[data-theme="sombre"] .sidebar-nav .divider { background: var(--border); }
+
+/* ---------- Boutons ---------- */
+html[data-theme="sombre"] .primary-btn { background: var(--blue); color: #0E1422; }
+html[data-theme="sombre"] .primary-btn:hover { background: #F3852C; color: #0E1422; }
+html[data-theme="sombre"] .orange-btn,
+html[data-theme="sombre"] .orange-btn:hover { color: #1C335F; }       /* texte foncé sur l'orange */
+html[data-theme="sombre"] .light-btn { border-color: var(--border); }
+html[data-theme="sombre"] .danger-btn-outline { border-color: #6B2A26; }
+html[data-theme="sombre"] .status-btn.warning-btn { color: #F7B26A; }
+
+/* ---------- Tableaux, formulaires, fond du menu mobile ---------- */
+html[data-theme="sombre"] .table tbody tr:hover { background: #1A2438; }
+html[data-theme="sombre"] .input-style input,
+html[data-theme="sombre"] .input-style select,
+html[data-theme="sombre"] .input-style textarea,
+html[data-theme="sombre"] .form-control { border-color: var(--border); color: var(--text); }
+html[data-theme="sombre"] .overlay { background: rgba(0, 0, 0, .6); }
+
+/* ---------- Page de connexion : le panneau de gauche reste sombre ---------- */
+html[data-theme="sombre"] .signin-side { background: #0A101C; color: #E6EDF8; }
+html[data-theme="sombre"] .signin-side h1 { color: #E6EDF8; }
+
+/* ---------- Pastilles du menu (nombre d'éléments à traiter) ---------- */
+html[data-theme="sombre"] .sidebar-nav .count { color: #1C335F; }                         /* texte foncé sur l'orange */
+html[data-theme="sombre"] .sidebar-nav .nav-item.active .count { background: #0A101C; color: #FFFFFF; }
+
+/* ---------- P1 · Vérification des cartes étudiantes ---------- */
+html[data-theme="sombre"] .score-pill.score-moyen { color: #F7B26A; }

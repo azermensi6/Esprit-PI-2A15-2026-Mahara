@@ -27,7 +27,7 @@ $err = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color:#a
         <div class="container">
             <ol class="breadcrumb"><li><a href="index.php?page=accueil">Accueil</a></li><li>Mon profil</li></ol>
             <h1>Mon profil</h1>
-            <p>Mets à jour tes informations personnelles et ton mot de passe.</p>
+            <p>Mettez à jour vos informations personnelles et votre mot de passe.</p>
         </div>
     </section>
     <!-- Header End -->
@@ -60,7 +60,7 @@ $err = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color:#a
                     <div class="form-group"><label for="tel">Téléphone</label><input id="tel" name="telephone" type="tel" class="form-control" placeholder="Ex. 22 111 222" value="<?= e($old['telephone']) ?>"><?= $err('telephone') ?></div>
                 </div>
                 <h3 style="margin:28px 0 8px">Changer le mot de passe</h3>
-                <p class="form-help" style="margin-bottom:16px">Laisse ces champs vides pour garder ton mot de passe actuel (<?= (int) $mdpMin ?> caractères minimum).</p>
+                <p class="form-help" style="margin-bottom:16px">Laissez ces champs vides pour garder votre mot de passe actuel (<?= (int) $mdpMin ?> caractères minimum).</p>
                 <div class="form-grid">
                     <div class="form-group full"><label for="mdp-actuel">Mot de passe actuel</label><input id="mdp-actuel" name="mot_de_passe_actuel" type="password" class="form-control" autocomplete="current-password"><?= $err('mot_de_passe_actuel') ?></div>
                     <div class="form-group"><label for="mdp">Nouveau mot de passe</label><input id="mdp" name="mot_de_passe" type="password" class="form-control" autocomplete="new-password"><?= $err('mot_de_passe') ?></div>

@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-
-=======
 <?php
 /**
  * index.php : point d'entrée unique de Mahara (front controller).
@@ -32,17 +29,15 @@ if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > 
 $_SESSION['last_activity'] = time();
 
 // ---------- 3. En-têtes HTTP de sécurité ----------
-header('X-Frame-Options: DENY');                         // anti clickjacking
+header('X-Frame-Options: SAMEORIGIN');                   // anti clickjacking : seul ce site peut afficher ses pages
 header('X-Content-Type-Options: nosniff');               // empêche le navigateur de deviner le type des fichiers
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; "    // limite le XSS : aucun script extérieur ni écrit dans la page
-     . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-     . "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; "
-     . "form-action 'self'; frame-ancestors 'none'; base-uri 'self'");
+// Content-Security-Policy : envoyée par envoyerCsp() (app/helpers.php) une fois les fonctions chargées
 
 // ---------- 4. Chargement des classes ----------
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/app/helpers.php';
+envoyerCsp();                                            // limite le XSS : aucun script extérieur ni écrit dans la page
 
 // App\Controllers\X -> app/Controllers/X.php ; App\Models\X -> app/Models/X.php
 spl_autoload_register(function (string $class): void {
@@ -68,4 +63,3 @@ if (!class_exists($class) || !method_exists($class, $method)) {
 }
 
 (new $class())->$method();
->>>>>>> 11a9998de9b82e15ddd1b87b801c8b3f9deea82d

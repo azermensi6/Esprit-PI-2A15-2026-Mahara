@@ -1,26 +1,4 @@
 <?php
-<<<<<<< HEAD
-
-$host = "localhost";
-$dbname = "mahara_db";
-$username = "root";
-$password = "";
-
-try {
-    $pdo = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
-        $username,
-        $password
-    );
-
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-} catch (PDOException $e) {
-    die("Erreur de connexion à la base de données : " . $e->getMessage());
-}
-
-?>
-=======
 /**
  * config/database.php
  * Connexion PDO sécurisée à la base « mahara » (patron Singleton).
@@ -55,4 +33,3 @@ class Database
         return self::$pdo;
     }
 }
->>>>>>> 11a9998de9b82e15ddd1b87b801c8b3f9deea82d

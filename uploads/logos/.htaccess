@@ -1,0 +1,11 @@
+Options -Indexes
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule php_module>
+    php_flag engine off
+</IfModule>
+Require all denied
+<FilesMatch "^[a-f0-9]{24}\.(png|jpg|webp)$">
+    Require all granted
+</FilesMatch>

@@ -83,6 +83,7 @@ CREATE TABLE entreprise (
     secteur       VARCHAR(60),
     ville         VARCHAR(60),
     site_web      VARCHAR(255),
+    logo          VARCHAR(255) NULL,                 -- fichier du logo (uploads/logos), NULL = initiales
     statut        ENUM('en_attente','verifiee','refusee') NOT NULL DEFAULT 'en_attente',  -- vérifiée par l'admin
     id_recruteur  INT NOT NULL,                      -- lien avec utilisateur
     FOREIGN KEY (id_recruteur) REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE
@@ -95,6 +96,7 @@ CREATE TABLE offre_emploi (
     description      TEXT,
     ville            VARCHAR(60),
     salaire          DECIMAL(10,2),                  -- par mois, en TND (NULL si non précisé)
+    `accessible`     TINYINT(1) NOT NULL DEFAULT 0,  -- 1 = poste accessible aux personnes en situation de handicap
     date_publication DATE NOT NULL,
     date_limite      DATE,
     id_entreprise    INT NOT NULL,                   -- jointure du module
@@ -165,6 +167,8 @@ CREATE TABLE IF NOT EXISTS reclamation (
     description      TEXT         NOT NULL,
     type_probleme    ENUM('compte','portfolio','mission','recrutement','paiement','formation','autre')
                      NOT NULL DEFAULT 'autre',               -- le module concerné
+    id_element       INT NULL,                                -- l'élément concerné dans ce module (réalisation, mission, offre, paiement ou formation)
+    libelle_element  VARCHAR(150) NULL,                       -- son titre au moment du dépôt (reste lisible si l'élément est supprimé)
     statut           ENUM('en_attente','en_cours','resolue','rejetee') NOT NULL DEFAULT 'en_attente',
     reponse          TEXT,                                    -- réponse de l'administrateur
     date_reclamation DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -173,6 +177,28 @@ CREATE TABLE IF NOT EXISTS reclamation (
     id_admin         INT NULL,                                -- jointure : l'admin qui traite (NULL = non attribuée)
     FOREIGN KEY (id_utilisateur) REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE,
     FOREIGN KEY (id_admin)       REFERENCES utilisateur(id_utilisateur) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+
+-- =====================================================================
+--  PERSONNE 1 · métier avancé : vérification de la carte étudiante (OCR)
+--  utilisateur  1 ---- 0,1  verification_etudiant
+-- =====================================================================
+CREATE TABLE verification_etudiant (
+    id_verification  INT AUTO_INCREMENT PRIMARY KEY,
+    fichier          VARCHAR(255) NOT NULL,                 -- nom aléatoire du fichier dans uploads/cartes
+    texte_ocr        TEXT,                                  -- texte reconnu par Tesseract.js dans le navigateur
+    score            TINYINT UNSIGNED NOT NULL DEFAULT 0,   -- 0 à 100 : concordance carte / compte
+    details          VARCHAR(255),                          -- éléments reconnus (prénom, nom, établissement…)
+    statut           ENUM('en_attente','verifiee','refusee') NOT NULL DEFAULT 'en_attente',
+    validation_auto  TINYINT(1) NOT NULL DEFAULT 0,         -- 1 = validée automatiquement par l'analyse OCR
+    motif_refus      VARCHAR(255),
+    date_envoi       DATETIME DEFAULT CURRENT_TIMESTAMP,
+    date_traitement  DATETIME,
+    id_etudiant      INT NOT NULL UNIQUE,                   -- une seule vérification par étudiant
+    id_admin         INT NULL,                              -- admin qui a validé ou refusé
+    FOREIGN KEY (id_etudiant) REFERENCES utilisateur(id_utilisateur) ON DELETE CASCADE,
+    FOREIGN KEY (id_admin)    REFERENCES utilisateur(id_utilisateur) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 
@@ -256,11 +282,11 @@ INSERT INTO formation (titre, description, niveau, duree_heures, mode, prix, dat
 ('Anglais professionnel',              'Emails, entretiens et présentations',          'intermediaire', 20, 'en_ligne',   40.00, '2027-01-15', 4);
 
 -- Commun : réclamations
-INSERT INTO reclamation (sujet, description, type_probleme, statut, reponse, date_traitement, id_utilisateur, id_admin) VALUES
-('Paiement non reçu',            'La mission « Logo pour une pâtisserie » est terminée mais je ne vois pas le paiement.', 'paiement',    'resolue',    'Le paiement a bien été libéré le 20/11, vérifiez votre compte.', NOW(), 2, 1),
-('Mission sans réponse',         'Le client ne répond plus depuis une semaine sur la mission de traduction.',             'mission',     'en_cours',   NULL,                                                         NULL,  8, 1),
-('Formation introuvable',        'La formation « JavaScript moderne » n''apparaît plus dans la liste.',                  'formation',   'en_attente', NULL,                                                         NULL,  3, NULL),
-('Entreprise pas encore vérifiée','Mon entreprise est en attente de vérification depuis 10 jours.',                       'recrutement', 'en_attente', NULL,                                                         NULL,  7, NULL);
+INSERT INTO reclamation (sujet, description, type_probleme, id_element, libelle_element, statut, reponse, date_traitement, id_utilisateur, id_admin) VALUES
+('Paiement non reçu',            'La mission « Logo pour une pâtisserie » est terminée mais je ne vois pas le paiement.', 'paiement',    2,    'Logo pour une pâtisserie · 90.00 TND', 'resolue',    'Le paiement a bien été libéré le 20/11, vérifiez votre compte.', NOW(), 2, 1),
+('Mission sans réponse',         'Le client ne répond plus depuis une semaine sur la mission de traduction.',             'mission',     4,    'Traduire une plaquette',            'en_cours',   NULL,                                                         NULL,  8, 1),
+('Formation introuvable',        'La formation « JavaScript moderne » n''apparaît plus dans la liste.',                  'formation',   3,    'JavaScript moderne',                'en_attente', NULL,                                                         NULL,  3, NULL),
+('Entreprise pas encore vérifiée','Mon entreprise est en attente de vérification depuis 10 jours.',                       'recrutement', NULL, NULL,                                'en_attente', NULL,                                                         NULL,  7, NULL);
 
 -- =====================================================================
 --  REQUÊTES AVEC JOINTURES (une par personne + une commune)

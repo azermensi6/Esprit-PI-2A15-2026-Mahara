@@ -11,71 +11,124 @@ return [
     'connexion'               => 'AuthController@connexion',
     'inscription'             => 'AuthController@inscription',
     'deconnexion'             => 'AuthController@deconnexion',
+    'mot-de-passe-oublie'     => 'AuthController@motDePasseOublie',
+    'reinitialiser-mot-de-passe' => 'AuthController@reinitialiserMotDePasse',
 
     // ---------- Front office : membres connectés (Commun) ----------
     'profil'                  => 'UtilisateurController@profil',
     'mes-reclamations'        => 'ReclamationController@mesReclamations',
     'reclamation-form'        => 'ReclamationController@formulaire',
 
-    // ---------- P1 · Portfolio ----------
-    'portfolio'               => 'PageController@portfolio',
-    'ajouter-realisation'     => 'PageController@ajouterRealisation',
+    // ---------- Métiers avancés communs ----------
+    'parametres'              => 'ParametresController',               // accessibilité, thème, langue, devise, sécurité
+    'langue'                  => 'ParametresController@langue',        // bilingue français / anglais
+    'mes-notifications'       => 'NotificationController@liste',
+    'notifications-live'      => 'NotificationController@live',        // JSON : cloche en temps réel
+    'notifications-lues'      => 'NotificationController@marquerLues', // JSON (POST)
+    'captcha'                 => 'AuthController@captcha',             // détecteur d'humain (image)
+    'double-authentification' => 'AuthController@doubleAuthentification',
+    'cle-acces-options'       => 'CleAccesController@options',         // Face ID / empreinte (WebAuthn)
+    'cle-acces-enregistrer'   => 'CleAccesController@enregistrer',
+    'biometrie-options'       => 'CleAccesController@optionsVerification',
+    'biometrie-verifier'      => 'CleAccesController@verifier',
+    'visage-enregistrer'      => 'VisageController@enregistrer',     // Face ID par caméra (face-api)
+    'visage-defi'             => 'VisageController@defi',
+    'visage-verifier'         => 'VisageController@verifier',
+    'messages'                => 'MessagerieController@liste',         // messagerie client ↔ étudiant
+    'conversation'            => 'MessagerieController@fil',
+    'messages-live'           => 'MessagerieController@live',          // JSON
+    'message-envoyer'         => 'MessagerieController@envoyer',       // JSON (POST)
+    'talents'                 => 'TalentController@annuaire',          // note de confiance des freelances
+    'profil-etudiant'         => 'TalentController@profil',
+    'assistant-message'       => 'AssistantController@message',        // JSON (POST) : chatbot
+    'assistant-cv'            => 'AssistantController@cv',             // JSON (POST) : amélioration du CV
+    'assistant-brouillon'     => 'AssistantController@brouillon',      // JSON (POST) : CV à partir du portfolio
 
-    // ---------- P2 · Missions ----------
-    'missions'                => 'PageController@missions',
-    'publier-mission'         => 'PageController@publierMission',
-    'mes-missions'            => 'PageController@mesMissions',
+    // ---------- P1 : Portfolio ----------
+    'portfolio'               => 'PortfolioController@index',
+    'ajouter-realisation'     => 'PortfolioController@formulaire',
+    'verification-etudiant'   => 'VerificationController@formulaire',   // métier avancé : carte étudiante (OCR)
+    'carte-etudiant'          => 'VerificationController@image',        // image protégée (propriétaire ou admin)
+
+    // ---------- P2 : Missions ----------
+    'missions'                => 'MissionController@liste',
+    'publier-mission'         => 'MissionController@publier',
+    'mes-missions'            => 'MissionController@mesMissions',
+    'missions-live'           => 'PageController@missionsLive',      // JSON : missions en direct (hero de l'accueil)
+    'mission-lieu'            => 'MissionLieuController@voir',       // Google Maps : lieu de la mission + ma position
 
     // ---------- P3 · Recrutement ----------
-    'offres'                  => 'PageController@offres',
-    'offre-detail'            => 'PageController@offreDetail',
-    'mon-entreprise'          => 'PageController@monEntreprise',
-    'publier-offre'           => 'PageController@publierOffre',
+    'offres'                  => 'OffreController@liste',
+    'offre-detail'            => 'OffreController@detail',
+    'entreprise'              => 'EntrepriseController@fiche',
+    'mon-entreprise'          => 'EntrepriseController@monEntreprise',
+    'publier-offre'           => 'OffreController@formulaire',
 
-    // ---------- P4 · Candidatures et paiements ----------
-    'postuler'                => 'PageController@postuler',
-    'mes-candidatures'        => 'PageController@mesCandidatures',
-    'candidatures-recues'     => 'PageController@candidaturesRecues',
-    'payer'                   => 'PageController@payer',
+    // ---------- P4 : Candidatures et paiements ----------
+    'postuler'                => 'PostulerController',
+    'mes-candidatures'        => 'MesCandidaturesController',
+    'candidatures-recues'     => 'CandidaturesRecuesController',
+    'payer'                   => 'PayerController',
+    'facture'                 => 'FactureController',
+    'mes-paiements'           => 'MesPaiementsController',          // factures + demande de remboursement (client)
+    'livrable'                => 'LivrableController@telecharger',  // preuve de livraison protégée
 
-    // ---------- P5 · Formations ----------
-    'formations'              => 'PageController@formations',
-    'formation-detail'        => 'PageController@formationDetail',
+    // ---------- P5 : Formations ----------
+    'formations'              => 'FormationController@catalogue',
+    'formation-detail'        => 'FormationController@detail',
+    'formation-action'        => 'FormationAvanceeController@action',  // inscription, fin, forum (POST)
+    'forum-fragment'          => 'FormationAvanceeController@fragment',
+    'certificat'              => 'FormationAvanceeController@certificat',
+    'verifier-certificat'     => 'FormationAvanceeController@verifier', // public : anti-fraude
 
     // ---------- Back office ----------
     'dashboard'               => 'AdminController@dashboard',
+    'admin-live'              => 'AdminLiveController',                // métier avancé : tableau de bord en direct
+    'admin-live-data'         => 'AdminLiveController@donnees',        // JSON
     'signin'                  => 'AuthController@signin',
-    'blank-page'              => 'AdminController@blankPage',
+    'admin-migrations'        => 'MigrationController',                // mise à jour de la base (métiers avancés)
+    'admin-parametres'        => 'AdminParametresController@index',  // clé API Google Maps
+    'admin-affichage'         => 'ParametresController@admin',       // thème, taille du texte, accessibilité (mêmes réglages que la page « parametres »)
+    'admin-recherche'         => 'RechercheController',              // recherche globale (barre de l'en-tête)
 
-    // ---------- Back office · Commun ----------
+    // ---------- Back office : Commun ----------
     'admin-utilisateurs'      => 'UtilisateurController@liste',
     'admin-utilisateur-form'  => 'UtilisateurController@formulaire',
     'admin-reclamations'      => 'ReclamationController@liste',
     'admin-reclamation-form'  => 'ReclamationController@traitement',
 
-    // ---------- Back office · P1 ----------
+    // ---------- Back office : P1 ----------
     'admin-competences'       => 'AdminController@competences',
     'admin-competence-form'   => 'AdminController@competenceForm',
     'admin-realisations'      => 'AdminController@realisations',
     'admin-realisation-form'  => 'AdminController@realisationForm',
+    'admin-verifications'     => 'VerificationController@liste',
+    'admin-verification-form' => 'VerificationController@traitement',
 
-    // ---------- Back office · P2 ----------
+    // ---------- Back office : P2 ----------
     'admin-categories'        => 'AdminController@categories',
     'admin-categorie-form'    => 'AdminController@categorieForm',
     'admin-missions'          => 'AdminController@missions',
+    'admin-organismes'        => 'OrganismeController@liste',          // métier avancé : missions citoyennes
     'admin-mission-form'      => 'AdminController@missionForm',
 
     // ---------- Back office · P3 ----------
-    'admin-entreprises'       => 'AdminController@entreprises',
-    'admin-entreprise-form'   => 'AdminController@entrepriseForm',
+    'admin-entreprises'       => 'EntrepriseController@liste',
+    'admin-entreprise-form'   => 'EntrepriseController@formulaire',
+    'admin-offres'            => 'OffreController@adminListe',
+    'admin-offre-form'        => 'OffreController@adminFormulaire',
+    'admin-statistiques-recrutement' => 'OffreController@statistiques',
 
-    // ---------- Back office · P4 ----------
-    'admin-paiements'         => 'AdminController@paiements',
-    'admin-paiement-form'     => 'AdminController@paiementForm',
+    // ---------- Back office : P4 ----------
+    'admin-candidatures'      => 'AdminCandidaturesController',     // candidatures + leur paiement (jointure)
+    'admin-paiements'         => 'AdminPaiementsController',
+    'admin-paiement-form'     => 'AdminPaiementFormController',
+    'admin-historique-candidatures' => 'AdminHistoriqueCandidaturesController',   // qui a changé quel statut, quand, pourquoi
+    'admin-remboursements'    => 'AdminRemboursementsController',   // demandes des clients : accepter / refuser
 
-    // ---------- Back office · P5 · Formations ----------
-    'admin-categories-formation'     => 'AdminController@categoriesFormation',
-    'admin-categorie-formation-form' => 'AdminController@categorieFormationForm',
-    'admin-formations'               => 'AdminController@formations',
-    'admin-formation-form'           => 'AdminController@formationForm',
+    // ---------- Back office : P5 : Formations ----------
+    'admin-categories-formation'     => 'CategorieFormationController@liste',
+    'admin-categorie-formation-form' => 'CategorieFormationController@formulaire',
+    'admin-formations'               => 'FormationController@liste',
+    'admin-formation-form'           => 'FormationController@formulaire',
 ];

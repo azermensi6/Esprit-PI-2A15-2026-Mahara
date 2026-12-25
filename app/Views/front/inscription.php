@@ -27,11 +27,15 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
     <section class="section section-alt">
         <div class="container" style="max-width:1040px">
             <div style="text-align:center;margin-bottom:28px">
-                <h1 style="font-size:clamp(32px,4vw,46px)">Crée ton compte</h1>
-                <p class="text-muted" style="font-size:18px;margin-top:8px">Commence par choisir ton type de compte.</p>
+                <h1 style="font-size:clamp(32px,4vw,46px)">Créez votre compte</h1>
+                <p class="text-muted" style="font-size:18px;margin-top:8px">Commencez par choisir votre type de compte.</p>
             </div>
             <form id="form-inscription" action="index.php?page=inscription" method="post" novalidate data-mdp-min="<?= (int) $mdpMin ?>">
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                <input type="hidden" name="redirect" value="<?= e($redirect ?? 'accueil') ?>">
+<?php foreach ($retourParams ?? [] as $cle => $valeur): ?>
+                <input type="hidden" name="retour[<?= e($cle) ?>]" value="<?= e($valeur) ?>">
+<?php endforeach; ?>
                 <fieldset class="role-choice" style="border:0;padding:0;margin:0 0 24px">
                     <legend style="position:absolute;left:-9999px">Type de compte</legend>
                     <label class="role-option<?= $old['role'] === 'etudiant' ? ' selected' : '' ?>" data-label="compte étudiant">
@@ -51,7 +55,7 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
                     </label>
                 </fieldset>
                 <div class="card">
-                    <h3 style="font-family:var(--font-body);font-size:20px;margin-bottom:18px">Tes informations · <span id="form-role-label"><?= $roleLabels[$old['role']] ?? 'compte étudiant' ?></span></h3>
+                    <h3 style="font-family:var(--font-body);font-size:20px;margin-bottom:18px">Vos informations · <span id="form-role-label"><?= $roleLabels[$old['role']] ?? 'compte étudiant' ?></span></h3>
 <?php if (!empty($errors)): ?>
                 <div role="alert" style="background:#fdecec;color:#a61b1b;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-weight:600">
 <?php foreach ($errors as $error): ?>
@@ -69,8 +73,9 @@ $err = fn(string $champ): string => '<small data-erreur="' . $champ . '" style="
                         <div class="form-group"><label for="mdp2">Confirmer le mot de passe</label><input id="mdp2" name="confirmation" type="password" class="form-control" autocomplete="new-password"><?= $err('confirmation') ?></div>
                     </div>
                     <p class="form-help" style="margin-top:14px">Le client indique à la place le nom de son commerce ou de son activité, et le recruteur le nom de son entreprise.</p>
+<?php require __DIR__ . '/includes/captcha.php'; ?>
                     <div class="form-actions"><button type="submit" class="btn btn-primary">Créer mon compte</button></div>
-                    <p class="text-muted" style="margin-top:16px">Déjà un compte ? <a href="index.php?page=connexion" style="font-weight:800">Connexion</a></p>
+                    <p class="text-muted" style="margin-top:16px">Déjà un compte ? <a href="index.php?<?= e(http_build_query(['page' => 'connexion'] + (($redirect ?? 'accueil') !== 'accueil' ? ['redirect' => $redirect] + ($retourParams ?? []) : []))) ?>" style="font-weight:800">Connexion</a></p>
                 </div>
             </form>
         </div>

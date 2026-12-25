@@ -1,7 +1,7 @@
 <?php
 /**
  * Vue : traitement d'une réclamation (back office).
- * Reçoit : $reclamation (Reclamation), $old, $errors, $types, $statuts, $statutsTraitement, $roles, $csrfToken
+ * Reçoit : $reclamation (Reclamation), $old, $errors, $types, $elements, $statuts, $statutsTraitement, $roles, $csrfToken
  */
 $r   = $reclamation;
 $err = fn(string $champ) => '<small class="field-error" data-erreur="' . $champ . '" style="color:#d62828">'
@@ -28,6 +28,17 @@ $err = fn(string $champ) => '<small class="field-error" data-erreur="' . $champ 
               déposée le <?= e(dateFr($r->getDateReclamation(), true)) ?> par
               <strong><?= e($r->getAuteur()) ?></strong> (<?= e($roles[$r->getAuteurRole()] ?? $r->getAuteurRole()) ?>, <?= e($r->getAuteurEmail()) ?>)
             </p>
+<?php if ($r->getLibelleElement() !== null): $el = $elements[$r->getTypeProbleme()] ?? null; ?>
+            <!-- Élément précis signalé : ouvert directement dans sa page du back office -->
+            <p style="margin-bottom:16px;padding:10px 14px;border-radius:8px;background:var(--blue-light)">
+              <?= e($el['libelle'] ?? 'Élément') ?> concerné :
+              <?php if ($el !== null && $r->getIdElement() !== null): ?>
+                <a href="index.php?page=<?= e($el['page_admin']) ?>&amp;id=<?= $r->getIdElement() ?>"><strong><?= e($r->getLibelleElement()) ?></strong></a>
+              <?php else: ?>
+                <strong><?= e($r->getLibelleElement()) ?></strong>
+              <?php endif; ?>
+            </p>
+<?php endif; ?>
             <p><?= nl2br(e($r->getDescription())) ?></p>
             <p class="text-muted" style="margin-top:16px">
               Statut actuel : <strong><?= e($statuts[$r->getStatut()] ?? $r->getStatut()) ?></strong>

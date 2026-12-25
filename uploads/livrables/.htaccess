@@ -1,0 +1,10 @@
+# Livrables des missions (P4) : JAMAIS accessibles directement par URL.
+# Le fichier est envoyé uniquement par index.php?page=livrable (étudiant, client de la mission ou administrateur).
+Options -Indexes
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule php_module>
+    php_flag engine off
+</IfModule>
+Require all denied

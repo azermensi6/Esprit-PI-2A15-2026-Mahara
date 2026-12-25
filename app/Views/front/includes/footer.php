@@ -7,43 +7,47 @@
                         <img src="app/Views/front/assets/img/logo-icone.png" alt="">
                         <span>MAHARA</span>
                     </a>
-                    <p style="margin-top:12px">La plateforme freelance des étudiants tunisiens. Ta mahara, ton avenir.</p>
+                    <p style="margin-top:12px"><?= e(t('footer.slogan')) ?></p>
                 </div>
                 <div>
-                    <h4>Liens rapides</h4>
+                    <h4><?= e(t('footer.liens')) ?></h4>
                     <ul>
 <?php if (isLoggedIn()): ?>
-                        <li><a href="index.php?page=missions">Missions</a></li>
-                        <li><a href="index.php?page=offres">Offres d'emploi</a></li>
-                        <li><a href="index.php?page=publier-mission">Publier une mission</a></li>
-                        <li><a href="index.php?page=profil">Mon profil</a></li>
+<?php foreach (array_slice($liensMembre ?? [], 0, 4, true) as $lienPage => $lienLibelle): ?>
+                        <li><a href="index.php?page=<?= $lienPage ?>"><?= e($lienLibelle) ?></a></li>
+<?php endforeach; ?>
+                        <li><a href="index.php?page=profil"><?= e(t('nav.profil')) ?></a></li>
 <?php else: ?>
-                        <li><a href="index.php?page=connexion">Connexion</a></li>
-                        <li><a href="index.php?page=inscription">Créer un compte</a></li>
+                        <li><a href="index.php?page=connexion"><?= e(t('nav.connexion')) ?></a></li>
+                        <li><a href="index.php?page=inscription"><?= e(t('nav.inscription')) ?></a></li>
+                        <li><a href="index.php?page=accueil#espaces">Les espaces</a></li>
+                        <li><a href="index.php?page=accueil#comment-ca-marche"><?= e(t('nav.comment')) ?></a></li>
 <?php endif; ?>
+                        <li><a href="index.php?page=parametres"><?= e(t('footer.accessibilite')) ?></a></li>
+                        <li><a href="index.php?page=verifier-certificat"><?= langue() === 'en' ? 'Verify a certificate' : 'Vérifier un certificat' ?></a></li>
                     </ul>
                 </div>
                 <div>
-                    <h4>Contact</h4>
+                    <h4><?= e(t('footer.contact')) ?></h4>
                     <ul>
-                        <li><a href="#">Ariana, Tunisie</a></li>
-                        <li><a href="#">contact@mahara.tn</a></li>
-                        <li><a href="#">+216 70 000 000</a></li>
+                        <li><span>Ariana, Tunisie</span></li>
+                        <li><a href="mailto:contact@mahara.tn">contact@mahara.tn</a></li>
+                        <li><a href="tel:+21670000000">+216 70 000 000</a></li>
                     </ul>
                 </div>
                 <div>
-                    <h4>Newsletter</h4>
-                    <p>Reçois les nouvelles missions chaque semaine.</p>
+                    <h4><?= e(t('footer.newsletter')) ?></h4>
+                    <p><?= e(t('footer.newsletter_texte')) ?></p>
                     <form class="newsletter" action="#" data-no-submit>
-                        <label for="newsletter-email" class="visually-hidden" style="position:absolute;left:-9999px">Email</label>
-                        <input id="newsletter-email" type="email" class="form-control" placeholder="Ton email">
+                        <label for="newsletter-email" class="visually-hidden">Email</label>
+                        <input id="newsletter-email" type="email" class="form-control" placeholder="Votre email" required>
                         <button type="submit" class="btn btn-dark btn-sm">OK</button>
                     </form>
                 </div>
             </div>
             <div class="footer-bottom">
                 <span>&copy; 2026 Mahara · Projet Technologies Web 2A · Esprit</span>
-                <span><a href="#">Conditions d'utilisation</a> · <a href="#">Confidentialité</a></span>
+                <span><a href="<?= isLoggedIn() ? 'index.php?page=reclamation-form' : 'mailto:contact@mahara.tn' ?>">Nous contacter</a></span>
             </div>
         </div>
     </footer>

@@ -13,6 +13,7 @@ require_once __DIR__ . '/partials/head.php';
 require_once __DIR__ . '/partials/sidebar.php';
 ?>
     <div class="overlay"></div>
+<?php require __DIR__ . '/../front/includes/animation-connexion.php'; ?>
     <!-- ======== sidebar-nav end =========== -->
 
     <!-- ======== main-wrapper start =========== -->

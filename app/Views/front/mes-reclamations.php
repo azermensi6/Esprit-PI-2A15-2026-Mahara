@@ -1,7 +1,7 @@
 <?php
 /**
  * Vue : réclamations de l'utilisateur connecté (front office).
- * Reçoit : $reclamations (Reclamation[]), $stats, $peutDeposer, $maxEnAttente, $types, $statuts, $flash, $csrfToken
+ * Reçoit : $reclamations (Reclamation[]), $stats, $peutDeposer, $maxEnAttente, $types, $statuts, $elements (libellés), $flash, $csrfToken
  */
 $pageTitle   = 'Mahara | Mes réclamations';
 $currentPage = 'mes-reclamations';
@@ -25,7 +25,7 @@ $badges = ['en_attente' => '', 'en_cours' => 'badge-orange', 'resolue' => 'badge
         <div class="container">
             <ol class="breadcrumb"><li><a href="index.php?page=accueil">Accueil</a></li><li>Mes réclamations</li></ol>
             <h1>Mes réclamations</h1>
-            <p>Signale un problème sur ton compte, une mission, un paiement, une offre ou une formation, et suis sa résolution.</p>
+            <p>Signalez un problème sur votre compte, une mission, un paiement, une offre ou une formation, et suivez sa résolution.</p>
         </div>
     </section>
     <!-- Header End -->
@@ -55,15 +55,20 @@ $badges = ['en_attente' => '', 'en_cours' => 'badge-orange', 'resolue' => 'badge
 
             <div class="card table-card">
                 <table class="data-table">
-                    <thead><tr><th>Réclamation</th><th>Module</th><th>Date</th><th>Statut</th><th>Réponse de l'équipe</th><th></th></tr></thead>
+                    <thead><tr><th>Réclamation</th><th>Module concerné</th><th>Date</th><th>Statut</th><th>Réponse de l'équipe</th><th></th></tr></thead>
                     <tbody>
                         <?php if ($reclamations === []): ?>
-                            <tr><td colspan="6" class="text-muted">Tu n'as encore déposé aucune réclamation.</td></tr>
+                            <tr><td colspan="6" class="text-muted">Vous n'avez encore déposé aucune réclamation.</td></tr>
                         <?php endif; ?>
                         <?php foreach ($reclamations as $r): /** @var App\Models\Reclamation $r */ ?>
                         <tr>
-                            <td><strong><?= e($r->getSujet()) ?></strong><small><?= e(mb_strimwidth($r->getDescription(), 0, 90, '…')) ?></small></td>
-                            <td class="nowrap"><?= e($types[$r->getTypeProbleme()] ?? $r->getTypeProbleme()) ?></td>
+                            <td><strong><?= $r->isAutomatique() ? '<span title="Créée automatiquement par Mahara (délai dépassé)">🤖</span> ' : '' ?><?= e($r->getSujet()) ?></strong><small><?= e(mb_strimwidth($r->getDescription(), 0, 90, '…')) ?></small></td>
+                            <td>
+                                <span class="nowrap"><?= e($types[$r->getTypeProbleme()] ?? $r->getTypeProbleme()) ?></span>
+                                <?php if ($r->getLibelleElement() !== null): ?>
+                                    <span class="reclamation-element"><?= e($elements[$r->getTypeProbleme()]['libelle'] ?? 'Élément') ?> : <?= e($r->getLibelleElement()) ?></span>
+                                <?php endif; ?>
+                            </td>
                             <td class="nowrap"><?= e(dateFr($r->getDateReclamation())) ?></td>
                             <td><span class="badge <?= $badges[$r->getStatut()] ?? '' ?>"><?= e($statuts[$r->getStatut()] ?? $r->getStatut()) ?></span></td>
                             <td>
