@@ -20,5 +20,11 @@ RUN sed -i 's/\r$//' /usr/local/bin/demarrer-mahara \
  && rm -rf /var/www/html/uploads \
  && ln -s /tmp/mahara/uploads /var/www/html/uploads
 
+# Vercel donne la même date (2018) à tous les fichiers : « ?v=filemtime » ne changerait jamais et les navigateurs
+# garderaient les anciens styles et scripts. On écrit donc un numéro de version propre à chaque déploiement.
+RUN v=$(date +%s) && find app/Views -name '*.php' -exec sed -i -E \
+      -e "s#<\?= @filemtime\([^?]*\) \?>#$v#g" \
+      -e "s#((href|src)=\"app/Views/[^\"?]+\.(css|js))\"#\1?v=$v\"#g" {} +
+
 EXPOSE 80
 CMD ["demarrer-mahara"]
