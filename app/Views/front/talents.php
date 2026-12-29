@@ -22,7 +22,7 @@ $currentPage = 'talents';
         <div class="container">
             <ol class="breadcrumb"><li><a href="index.php?page=accueil">Accueil</a></li><li>Talents</li></ol>
             <h1>Talents étudiants</h1>
-            <p>Classés par <strong>note de confiance</strong> : avis des clients après paiement, missions réussies, carte étudiante vérifiée, absence de litige.</p>
+            <p>Classés par <strong>note de confiance</strong> : avis des clients après paiement, missions réussies, carte étudiante vérifiée, absence de réclamation.</p>
         </div>
     </section>
 
@@ -52,7 +52,8 @@ $currentPage = 'talents';
 <?php foreach ($talents as $t): $c = $t['confiance']; ?>
                 <a class="card" href="index.php?page=profil-etudiant&amp;id=<?= (int) $t['id_utilisateur'] ?>" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:10px">
                     <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-                        <strong style="font-size:18px"><?= e($t['prenom'] . ' ' . mb_substr($t['nom'], 0, 1) . '.') ?></strong>
+                        <?= avatar((int) $t['id_utilisateur'], $t['prenom'], $t['nom']) ?>
+                        <strong style="font-size:18px;flex:1"><?= e($t['prenom'] . ' ' . mb_substr($t['nom'], 0, 1) . '.') ?></strong>
                         <span class="confiance"><strong class="niveau-<?= $c['niveau'] ?>"><?= (int) $c['score'] ?></strong><small>/100</small></span>
                     </div>
                     <div><?= Confiance::etoiles($c['moyenne']) ?> <small class="text-muted"><?= (int) $c['nb_avis'] ?> avis · <?= (int) $c['reussies'] ?> mission(s)</small></div>

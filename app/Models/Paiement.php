@@ -150,6 +150,9 @@ class Paiement extends Model
             // P4 · référence, montants figés et premier événement de l'historique
             $idPaiement = (int) self::db()->lastInsertId();
             self::completer($idPaiement);
+            if ($statut === 'bloque') {
+                self::fixerDateLimite($idCandidature);     // P4 · la mission payée a une date limite de livraison
+            }
             Historique::paiement($idPaiement, null, $statut, $idActeur, 'Paiement ajouté au back office');
         }
         return $ok;
@@ -295,41 +298,135 @@ class Paiement extends Model
     }
 
     /**
-     * Enregistrer un paiement depuis le Front Office
+     * P4 · Jeton d'idempotence du formulaire de paiement : le même pour une candidature tant que le client n'a pas payé.
+     * Double clic, touche F5 ou deux onglets ouverts envoient le même jeton => une seule ligne de paiement.
+     */
+    public static function jetonFormulaire(int $idCandidature): string
+    {
+        if (empty($_SESSION['jeton_paiement'][$idCandidature])) {
+            $_SESSION['jeton_paiement'][$idCandidature] = bin2hex(random_bytes(16));
+        }
+        return $_SESSION['jeton_paiement'][$idCandidature];
+    }
+
+    /** Clé enregistrée dans paiement.cle_idempotence (index unique) : empreinte du client, de la candidature et du jeton */
+    public static function cleIdempotence(int $idClient, int $idCandidature, string $jeton): string
+    {
+        return hash('sha256', $idClient . '|' . $idCandidature . '|' . $jeton);
+    }
+
+    /** Paiement déjà créé avec cette clé d'idempotence (null si aucun, ou colonne absente) */
+    public static function findByCle(string $cle): ?array
+    {
+        try {
+            $stmt = self::db()->prepare('SELECT * FROM paiement WHERE cle_idempotence = :c');
+            $stmt->execute(['c' => $cle]);
+            return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        } catch (PDOException) {
+            return null;
+        }
+    }
+
+    /**
+     * Enregistrer un paiement depuis le Front Office, SANS DOUBLON possible.
+     * Trois protections, de la plus douce à la plus stricte :
+     *   1. verrou de la candidature (SELECT … FOR UPDATE) : deux requêtes simultanées passent l'une après l'autre ;
+     *   2. vérification : un paiement existe déjà pour cette candidature ou cette clé d'idempotence => on le renvoie ;
+     *   3. contraintes UNIQUE de la base (id_candidature, cle_idempotence) : dernier filet si les deux premières échouent.
+     * Renvoie ['id' => id du paiement, 'doublon' => vrai si le paiement existait déjà].
      */
     public static function createForClient(
         int $idCandidature,
         array $detail,
         string $mode,
         bool $biometrie = false,
-        ?int $idClient = null
-    ): int {
-        // montant = ce que le client paie (prix + frais d'urgence) ; commission et taux enregistrés
-        $sql = "INSERT INTO paiement
-                    (montant, mode_paiement, statut, id_candidature, taux_commission, commission, frais_urgence, confirme_biometrie)
-                VALUES
-                    (:montant, :mode, 'bloque', :candidature, :taux, :commission, :frais, :bio)";
+        ?int $idClient = null,
+        ?string $cle = null
+    ): array {
+        $db = self::db();
+        $db->beginTransaction();
+        try {
+            $db->prepare('SELECT id_candidature FROM candidature WHERE id_candidature = :id FOR UPDATE')
+               ->execute(['id' => $idCandidature]);
 
-        $stmt = self::db()->prepare($sql);
+            $existant = self::findByCandidature($idCandidature) ?? ($cle !== null ? self::findByCle($cle) : null);
+            if ($existant) {
+                $db->commit();
+                JournalSecurite::ajouter('paiement_double', $idClient, $idCandidature, 'Paiement déjà enregistré (' . ($existant['reference_transaction'] ?? '#' . $existant['id_paiement']) . ') : aucun nouveau débit');
+                return ['id' => (int) $existant['id_paiement'], 'doublon' => true];
+            }
 
-        $stmt->execute([
-            'montant' => $detail['total'],
-            'mode' => $mode,
-            'candidature' => $idCandidature,
-            'taux' => $detail['taux_commission'],
-            'commission' => $detail['commission'],
-            'frais' => $detail['frais_urgence'],
-            'bio' => $biometrie ? 1 : 0
-        ]);
-
-        $idPaiement = (int) self::db()->lastInsertId();
-        if ($idPaiement > 0) {
-            // P4 · référence, montants figés et premier événement de l'historique
-            self::completer($idPaiement);
-            Historique::paiement($idPaiement, null, 'bloque', $idClient,
-                'Paiement du client : montant bloqué chez Mahara jusqu\'à la livraison' . ($biometrie ? ' (confirmé par Face ID / empreinte)' : ''));
+            // montant = ce que le client paie (prix + frais d'urgence) ; commission et taux enregistrés
+            $params = [
+                'montant' => $detail['total'],
+                'mode' => $mode,
+                'candidature' => $idCandidature,
+                'taux' => $detail['taux_commission'],
+                'commission' => $detail['commission'],
+                'frais' => $detail['frais_urgence'],
+                'bio' => $biometrie ? 1 : 0,
+            ];
+            try {
+                $db->prepare(
+                    "INSERT INTO paiement
+                        (montant, mode_paiement, statut, id_candidature, taux_commission, commission, frais_urgence, confirme_biometrie, cle_idempotence)
+                     VALUES (:montant, :mode, 'bloque', :candidature, :taux, :commission, :frais, :bio, :cle)"
+                )->execute($params + ['cle' => $cle]);
+            } catch (PDOException $e) {
+                if ($e->getCode() !== '42S22') {               // 42S22 = colonne cle_idempotence absente (base pas à jour)
+                    throw $e;
+                }
+                $db->prepare(
+                    "INSERT INTO paiement
+                        (montant, mode_paiement, statut, id_candidature, taux_commission, commission, frais_urgence, confirme_biometrie)
+                     VALUES (:montant, :mode, 'bloque', :candidature, :taux, :commission, :frais, :bio)"
+                )->execute($params);
+            }
+            $idPaiement = (int) $db->lastInsertId();
+            $db->commit();
+        } catch (PDOException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            // 23000 = contrainte UNIQUE : un autre envoi a gagné la course, on renvoie son paiement
+            $existant = $e->getCode() === '23000'
+                ? (self::findByCandidature($idCandidature) ?? ($cle !== null ? self::findByCle($cle) : null))
+                : null;
+            if ($existant) {
+                JournalSecurite::ajouter('paiement_double', $idClient, $idCandidature, 'Doublon bloqué par la contrainte d\'unicité de la base');
+                return ['id' => (int) $existant['id_paiement'], 'doublon' => true];
+            }
+            throw $e;
         }
-        return $idPaiement;
+
+        if ($idPaiement > 0) {
+            // P4 · référence, montants figés, date limite de livraison et premier événement de l'historique
+            self::completer($idPaiement);
+            self::fixerDateLimite($idCandidature);
+            Historique::paiement($idPaiement, null, 'bloque', $idClient,
+                'Paiement du client : montant bloqué chez Mahara (séquestre) jusqu\'à la livraison' . ($biometrie ? ' (confirmé par Face ID / empreinte)' : ''));
+            JournalSecurite::ajouter('paiement_cree', $idClient, $idCandidature, number_format((float) $detail['total'], 2, '.', '') . ' TND bloqués, mode ' . $mode);
+            unset($_SESSION['jeton_paiement'][$idCandidature]);
+        }
+        return ['id' => $idPaiement, 'doublon' => false];
+    }
+
+    /**
+     * P4 · Date limite de livraison : le délai de la mission commence au paiement (l'argent est en séquestre).
+     * Sert au rappel 24 h avant et à l'ouverture automatique d'un litige après dépassement (TachesAuto).
+     */
+    public static function fixerDateLimite(int $idCandidature): void
+    {
+        try {
+            self::db()->prepare(
+                "UPDATE candidature c
+                 JOIN mission m ON m.id_mission = c.id_mission
+                 SET c.date_limite = NOW() + INTERVAL m.delai_jours DAY, c.rappel_echeance = 0
+                 WHERE c.id_candidature = :id AND c.date_limite IS NULL"
+            )->execute(['id' => $idCandidature]);
+        } catch (PDOException) {
+            // colonne absente : la base n'a pas encore p4-paiements-avances.sql
+        }
     }
 
     /**
@@ -380,7 +477,7 @@ class Paiement extends Model
      */
     public static function findInvoiceForUser(
         int $idPaiement,
-        int $idClient
+        ?int $idClient                                     // null = administrateur (toutes les factures)
     ): ?array {
         $sql = "SELECT
                     p.*,
@@ -402,15 +499,16 @@ class Paiement extends Model
                     ON c.id_etudiant = et.id_utilisateur
                 INNER JOIN utilisateur cl
                     ON m.id_client = cl.id_utilisateur
-                WHERE p.id_paiement = :paiement
-                  AND cl.id_utilisateur = :client";
+                WHERE p.id_paiement = :paiement";
+        $params = ['paiement' => $idPaiement];
+        if ($idClient !== null) {
+            $sql .= ' AND cl.id_utilisateur = :client';
+            $params['client'] = $idClient;
+        }
 
         $stmt = self::db()->prepare($sql);
 
-        $stmt->execute([
-            'paiement' => $idPaiement,
-            'client' => $idClient
-        ]);
+        $stmt->execute($params);
 
         $result = $stmt->fetch(PDO::FETCH_ASSOC);
 

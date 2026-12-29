@@ -114,6 +114,16 @@ class FormationController extends Controller
         return array_map(fn(array $row) => Formation::fromArray($row), $stmt->fetchAll());
     }
 
+    /** Prochaines formations (accueil) : pas encore commencées, la plus proche d'abord */
+    public function aVenir(int $nombre): array
+    {
+        $stmt = $this->db->prepare(self::SELECT . ' WHERE f.date_debut IS NULL OR f.date_debut >= CURDATE()
+            ORDER BY f.date_debut IS NULL, f.date_debut, f.id_formation LIMIT :n');
+        $stmt->bindValue('n', $nombre, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function findById(int $id): ?Formation
     {
         $stmt = $this->db->prepare(self::SELECT . ' WHERE f.id_formation = :id');

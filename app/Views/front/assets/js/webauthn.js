@@ -95,7 +95,7 @@
       var statut = form.querySelector('[data-biometrie-statut]');
       var confirme = false;
       form.addEventListener('submit', function (e) {
-        if (confirme) return;
+        if (confirme || e.defaultPrevented) return;   // P4 : formulaire invalide (ex : code OTP manquant) -> pas de biométrie
         e.preventDefault();
         if (!disponible()) { if (statut) statut.textContent = 'Face ID / empreinte indisponible sur ce navigateur.'; return; }
         if (statut) statut.textContent = 'Confirmez le paiement avec votre visage ou votre empreinte…';

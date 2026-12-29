@@ -12,6 +12,39 @@
 
   var chargement = null;
 
+  /* ---------- Accord du visiteur (cookies.js) : rien n'est demandé à Google avant ---------- */
+  function accord() { return !!(window.MaharaCookies && window.MaharaCookies.autorise('cartes')); }
+
+  // Appelle afficher() quand la carte est acceptée, bloquer() quand elle est refusée ; suit les changements d'avis
+  function avecAccord(zone, afficher, bloquer) {
+    var visible = null, role = zone.getAttribute('role');
+    function mettreAJour() {
+      var oui = accord();
+      if (oui === visible) return;
+      visible = oui;
+      zone.innerHTML = '';
+      zone.classList.toggle('carte-attente', !oui);
+      if (oui) {
+        if (role) zone.setAttribute('role', role);
+        afficher();
+        return;
+      }
+      zone.setAttribute('role', 'group');                    // role="img" cacherait le bouton aux lecteurs d'écran
+      if (bloquer) bloquer();
+      var p = document.createElement('p');
+      p.textContent = 'La carte vient de Google Maps, qui peut déposer des cookies. Elle s\'affiche seulement si vous l\'acceptez.';
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-dark';
+      b.textContent = 'Accepter et afficher la carte';
+      b.addEventListener('click', function () { window.MaharaCookies.enregistrer('cartes'); });
+      zone.appendChild(p);
+      if (window.MaharaCookies) zone.appendChild(b);
+    }
+    document.addEventListener('mahara:cookies', mettreAJour);
+    mettreAJour();
+  }
+
   function chargerGoogleMaps(cle) {
     if (window.google && window.google.maps && window.google.maps.Map) return Promise.resolve(window.google.maps);
     if (!chargement) {
@@ -31,6 +64,7 @@
 
   // Carte Google intégrée (fonctionne sans clé API)
   function carteIntegree(zone, lat, lng, zoom) {
+    if (!accord()) return;
     var f = zone.querySelector('iframe');
     if (!f) {
       f = document.createElement('iframe');
@@ -82,8 +116,10 @@
 
     function simple() { carteIntegree(zone, mission.lat, mission.lng, exact ? 16 : 14); }
 
-    if (cle) {
+    avecAccord(zone, function () {
+      if (!cle) { simple(); return; }
       chargerGoogleMaps(cle).then(function (maps) {
+        if (!accord()) return;
         gm = maps;
         carte = new maps.Map(zone, { center: mission, zoom: exact ? 15 : 14, mapTypeControl: false, streetViewControl: false, fullscreenControl: true });
         if (exact) {
@@ -92,9 +128,7 @@
           new maps.Circle({ center: mission, radius: 1000, map: carte, fillColor: '#F3852C', fillOpacity: 0.18, strokeColor: '#F3852C', strokeWeight: 2 });
         }
       }).catch(simple);
-    } else {
-      simple();
-    }
+    }, function () { carte = gm = repereMoi = null; });
 
     function afficher(moi) {
       var km = distanceKm(moi, mission);
@@ -165,9 +199,16 @@
     function demarrer() {
       if (demarre) return;
       demarre = true;
+      avecAccord(zone, montrerCarte, function () {
+        carte = gm = repere = geocodeur = null;
+        dire('Sans la carte, utilisez votre position actuelle ou saisissez les coordonnées.');
+      });
+    }
+    function montrerCarte() {
       var depart = point();
       if (cle) {
         chargerGoogleMaps(cle).then(function (maps) {
+          if (!accord()) return;
           gm = maps;
           geocodeur = new maps.Geocoder();
           carte = new maps.Map(zone, { center: depart || centre, zoom: depart ? 16 : zoomDepart, mapTypeControl: false, streetViewControl: false, clickableIcons: false });
@@ -207,6 +248,7 @@
     var chercher = form.querySelector('[data-chercher-adresse]');
     if (chercher) {
       chercher.addEventListener('click', function () {
+        if (!accord()) { dire('Affichez d\'abord la carte Google, ou saisissez les coordonnées.'); return; }
         if (!geocodeur || adresse.value.trim().length < 3) { dire('Saisissez une adresse.'); return; }
         geocodeur.geocode({ address: adresse.value, componentRestrictions: { country: 'TN' } }).then(function (r) {
           var loc = r.results[0].geometry.location;

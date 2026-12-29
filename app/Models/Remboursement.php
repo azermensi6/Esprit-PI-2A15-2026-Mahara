@@ -22,6 +22,8 @@ class Remboursement extends Model
         'autre'                => 'Autre raison',
     ];
     public const STATUTS = ['demande' => 'Demande en cours', 'accepte' => 'Accepté', 'refuse' => 'Refusé'];
+    /** Libellés affichés : motifs actuels + motif d'une ancienne version (demandes déjà enregistrées) */
+    public const LIBELLES_MOTIFS = self::MOTIFS + ['paiement_duplique' => 'Paiement en double'];
 
     /** Demandes d'un client : [id_paiement => demande] ; [] si la table n'existe pas encore */
     public static function pourClient(int $idClient): array
@@ -161,7 +163,7 @@ class Remboursement extends Model
         $db->beginTransaction();
         try {
             $stmt = $db->prepare(
-                "SELECT r.*, p.statut AS statut_paiement, c.id_etudiant, c.id_mission, m.titre
+                "SELECT r.*, p.statut AS statut_paiement, p.id_candidature, c.id_etudiant, c.id_mission, m.titre
                  FROM remboursement r
                  JOIN paiement p ON p.id_paiement = r.id_paiement
                  JOIN candidature c ON c.id_candidature = p.id_candidature
@@ -202,6 +204,7 @@ class Remboursement extends Model
 
         if ($decision === 'accepte') {
             Historique::paiement((int) $demande['id_paiement'], 'bloque', 'rembourse', $idAdmin, 'Remboursement accepté : ' . $reponse);
+            Litige::fermerSiOuvert((int) $demande['id_candidature'], 'en_faveur_client', 'Remboursement accepté : ' . $reponse, $idAdmin);   // P4 · séquestre
             Notification::envoyer((int) $demande['id_client'], 'paiement',
                 '↩️ Remboursement accepté pour « ' . $demande['titre'] . ' » : ' . $reponse, 'index.php?page=mes-paiements');
             Notification::envoyer((int) $demande['id_etudiant'], 'paiement',

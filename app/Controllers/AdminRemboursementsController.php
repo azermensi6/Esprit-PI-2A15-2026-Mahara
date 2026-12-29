@@ -39,10 +39,11 @@ class AdminRemboursementsController extends Controller
 
         $this->render('remboursements', [
             'demandes'     => $demandes ?? [],
-            'tableAbsente' => $demandes === null,
+            'tableAbsente' => $demandes === null && !Remboursement::disponible(),
+            'tableAncienne'=> $demandes === null && Remboursement::disponible(),   // table d'une autre version : colonnes manquantes
             'compteurs'    => Remboursement::compteurs(),
             'statuts'      => Remboursement::STATUTS,
-            'motifs'       => Remboursement::MOTIFS,
+            'motifs'       => Remboursement::LIBELLES_MOTIFS,
             'statut'       => $statut,
             'erreur'       => $erreur,
             'idEnErreur'   => $erreur !== null ? $idEnErreur : 0,

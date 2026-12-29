@@ -14,6 +14,8 @@
     <link rel="stylesheet" href="app/Views/back/assets/css/main.css" />
     <link rel="stylesheet" href="app/Views/back/assets/css/en-tete.css" />
 
+    <link rel="stylesheet" href="app/Views/front/assets/css/commun.css?v=<?= @filemtime(__DIR__ . '/../../front/assets/css/commun.css') ?>" />
+
     <!-- Mode sombre (même choix que le front office) -->
     <link rel="stylesheet" href="app/Views/back/assets/css/theme-sombre.css" />
     <script src="app/Views/back/assets/js/theme-sombre.js"></script>

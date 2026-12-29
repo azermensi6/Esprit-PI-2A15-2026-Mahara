@@ -91,6 +91,7 @@ foreach ($paiements as $p) {
 
                 <div class="card-actions">
                     <a href="index.php?page=facture&amp;id=<?= (int) $p['id_paiement'] ?>" class="btn btn-outline btn-sm">Facture</a>
+                    <a href="index.php?page=facture-pdf&amp;id=<?= (int) $p['id_paiement'] ?>" class="btn btn-outline btn-sm" title="Télécharger la facture au format PDF">PDF</a>
                     <a href="index.php?page=conversation&amp;id=<?= (int) $p['id_candidature'] ?>" class="btn btn-outline btn-sm">💬 Discuter avec l'étudiant</a>
                 </div>
 

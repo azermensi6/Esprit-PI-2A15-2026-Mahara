@@ -14,7 +14,11 @@ class MigrationController extends Controller
     /** Scripts autorisés (liste blanche : aucun nom de fichier ne vient de l'utilisateur) */
     private const SCRIPTS = [
         'metiers-avances' => 'Métiers avancés (notifications, messagerie, avis, 2FA, formations…)',
-        'p4-candidatures-paiements' => 'P4 · historique des candidatures et des paiements, livrables, référence de paiement, remboursements (après le script ci-dessus)',
+        'p4-candidatures-paiements' => 'Historique des candidatures et des paiements, livrables, référence de paiement, remboursements (après le script ci-dessus)',
+        'reclamation-piece-jointe' => 'Réclamations : élément concerné et pièce jointe (capture d\'écran, facture, PDF)',
+        'photo-profil' => 'Photo de profil des membres',
+        'realisation-image' => 'Image des réalisations et galerie de la page d\'accueil',
+        'p4-paiements-avances' => 'Paiement sécurisé : code OTP, journal de sécurité, anti-doublon, date limite de livraison (après le script ci-dessus)',
     ];
 
     public function index(): void
@@ -33,7 +37,7 @@ class MigrationController extends Controller
             } elseif ($script === 'taches') {
                 // Métier avancé : lancer tout de suite les réclamations automatiques (sans attendre 10 minutes)
                 $n = \App\Models\TachesAuto::lancerSiNecessaire(true);
-                $resultats = [['ok' => true, 'sql' => 'Vérification des délais (paiement 3 j, confirmation 7 j)', 'message' => $n . ' réclamation(s) automatique(s) créée(s)']];
+                $resultats = [['ok' => true, 'sql' => 'Vérification des délais (paiement 3 j, confirmation 7 j, rappel 24 h avant la date limite, retard de livraison)', 'message' => $n . ' action(s) automatique(s) : réclamations et rappels']];
             }
         }
 
@@ -50,12 +54,13 @@ class MigrationController extends Controller
     private function colonnesManquantes(): array
     {
         $attendues = [
-            'utilisateur' => ['ville', 'totp_secret', 'totp_actif', 'organisme', 'nom_organisme'],
+            'utilisateur' => ['ville', 'totp_secret', 'totp_actif', 'organisme', 'nom_organisme', 'photo'],
             'mission'     => ['urgente', 'type_mission', 'points', 'adresse', 'latitude', 'longitude'],
-            'candidature' => ['ville_etudiant', 'date_acceptation', 'date_livraison'],
+            'candidature' => ['ville_etudiant', 'date_acceptation', 'date_livraison', 'date_limite', 'rappel_echeance'],
             'paiement'    => ['taux_commission', 'commission', 'frais_urgence', 'confirme_biometrie',
-                              'reference_transaction', 'prix_etudiant', 'montant_net_etudiant'],   // P4 · compléments
-            'reclamation' => ['automatique', 'regle_auto', 'id_candidature'],
+                              'reference_transaction', 'prix_etudiant', 'montant_net_etudiant', 'cle_idempotence'],   // P4 · compléments
+            'realisation' => ['image', 'visible_accueil'],
+            'reclamation' => ['automatique', 'regle_auto', 'id_candidature', 'id_element', 'libelle_element', 'piece_jointe', 'nom_piece_jointe'],
         ];
         $existantes = $this->db->query(
             "SELECT CONCAT(TABLE_NAME, '.', COLUMN_NAME) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE()"

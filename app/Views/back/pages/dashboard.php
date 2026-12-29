@@ -62,6 +62,30 @@ $tnd    = fn(float $v) => number_format($v, 0, ',', ' ') . ' TND';
             </div>
           </div>
 
+          <div class="card-style mb-30">
+            <div class="card-head"><h3>Dernières candidatures</h3><a href="index.php?page=admin-candidatures">Toutes les candidatures</a></div>
+<?php if ($dernieresCandidatures === []): ?>
+            <p class="text-muted">Aucune candidature envoyée.</p>
+<?php else: ?>
+            <div class="table-wrapper">
+              <table class="table">
+                <thead><tr><th>Mission</th><th>Étudiant</th><th>Client</th><th>Date</th><th>Statut</th></tr></thead>
+                <tbody>
+<?php foreach ($dernieresCandidatures as $c): ?>
+                  <tr>
+                    <td class="min-width"><strong><?= e($c['mission']) ?></strong></td>
+                    <td><?= e($c['prenom_etudiant'] . ' ' . $c['nom_etudiant']) ?></td>
+                    <td><?= e($c['prenom_client'] . ' ' . $c['nom_client']) ?></td>
+                    <td class="nowrap text-muted"><?= dateFr($c['date_candidature']) ?></td>
+                    <td><a href="index.php?page=admin-candidatures&amp;filtre=<?= e($c['statut']) ?>" class="status-btn <?= ['en_attente' => 'light-btn', 'refusee' => 'danger-btn', 'livree' => 'success-btn'][$c['statut']] ?? '' ?>" style="text-decoration:none"><?= e(\App\Models\Candidature::STATUTS[$c['statut']] ?? $c['statut']) ?></a></td>
+                  </tr>
+<?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+<?php endif; ?>
+          </div>
+
           <div class="row-grid cols-2 mb-30">
             <div class="card-style">
               <div class="card-head"><h3>Dernières missions</h3><a href="index.php?page=admin-missions">Toutes les missions</a></div>

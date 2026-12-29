@@ -37,7 +37,8 @@ $currentPage = 'missions';
             <div class="alert alert-<?= $flash['type'] === 'success' ? 'success' : 'danger' ?>" role="alert"><?= e($flash['message']) ?></div>
 <?php endif; ?>
             <div class="listing">
-                <form class="card filters" action="index.php" method="get">
+                <button type="button" class="btn btn-outline filtres-bouton" data-ouvre-filtres aria-controls="filtres-missions" aria-expanded="false">Filtrer les missions</button>
+                <form class="card filters" id="filtres-missions" action="index.php" method="get">
                     <input type="hidden" name="page" value="missions">
                     <h3>Filtrer</h3>
                     <div class="form-group">
@@ -87,6 +88,8 @@ $currentPage = 'missions';
                     <div class="result-bar"><span><?= $total ?> mission<?= $total > 1 ? 's' : '' ?> trouvée<?= $total > 1 ? 's' : '' ?></span>
 <?php if ($role === 'client'): ?>
                         <a href="index.php?page=publier-mission" class="btn btn-primary btn-sm">Publier une mission</a>
+<?php elseif ($role === null): ?>
+                        <span>Un compte gratuit suffit pour postuler</span>
 <?php endif; ?>
                     </div>
 <?php if (!empty($recommandees) && $p === 1): ?>
@@ -115,7 +118,7 @@ $currentPage = 'missions';
 <?php foreach ($missions as $m): ?>
                     <article class="card mission-card">
 <?php $citoyenne = ($m['type_mission'] ?? 'standard') === 'citoyenne'; ?>
-                        <div class="top"><a href="index.php?page=missions&amp;cat[]=<?= (int) $m['id_categorie'] ?>" class="badge badge-lien" title="Toutes les missions « <?= e($m['categorie']) ?> »"><?= e($m['categorie']) ?></a><span class="price"><?= $citoyenne ? 'Bénévole' : prix($m['budget']) ?></span></div>
+                        <div class="top"><span style="display:flex;gap:6px;flex-wrap:wrap"><a href="index.php?page=missions&amp;cat[]=<?= (int) $m['id_categorie'] ?>" class="badge badge-lien" title="Toutes les missions « <?= e($m['categorie']) ?> »"><?= e($m['categorie']) ?></a><?= badgeNouveau($m['date_publication']) ?></span><span class="price"><?= $citoyenne ? 'Bénévole' : prix($m['budget']) ?></span></div>
 <?php if (!empty($m['urgente_active']) || $citoyenne): ?>
                         <div style="display:flex;gap:6px;flex-wrap:wrap">
 <?php if (!empty($m['urgente_active'])): ?><span class="badge badge-urgent">🔥 Urgente</span><?php endif; ?>
@@ -136,6 +139,8 @@ $currentPage = 'missions';
 <?php endif; ?>
 <?php elseif ($role === 'client' && (int) $m['id_client'] === (int) currentUser()['id']): ?>
                         <a href="index.php?page=mes-missions" class="btn btn-outline btn-sm" style="align-self:flex-start">Ma mission · gérer</a>
+<?php elseif ($role === null): ?>
+                        <a href="index.php?page=inscription&amp;role=etudiant&amp;redirect=postuler&amp;id_mission=<?= (int) $m['id_mission'] ?>" class="btn btn-blue btn-sm" style="align-self:flex-start">Postuler</a>
 <?php endif; ?>
                     </article>
 <?php endforeach; ?>

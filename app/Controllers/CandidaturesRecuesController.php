@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Candidature;
+use App\Models\ComparaisonCandidats;
 use App\Models\Confiance;
 use App\Models\Historique;
 use App\Models\Livrable;
@@ -23,7 +24,9 @@ class CandidaturesRecuesController extends Controller
             exit;
         }
 
-        $message = null;
+        $flash   = takeFlash();                           // message laissé par une redirection (ex : comparaison)
+        $message = $flash['message'] ?? null;
+        $succes  = ($flash['type'] ?? '') === 'success';
         TachesAuto::lancerSiNecessaire();                  // métier avancé : réclamations automatiques (délais dépassés)
 
         // Métiers avancés : confirmer une livraison, valider une participation citoyenne, laisser un avis
@@ -31,14 +34,15 @@ class CandidaturesRecuesController extends Controller
             $this->verifierCsrf();
             $id = (int) filter_input(INPUT_POST, 'id_candidature', FILTER_VALIDATE_INT);
             $message = match (input($_POST, 'action_avancee')) {
-                'confirmer' => Candidature::confirmerLivraison($id, (int) $user['id'])
+                'confirmer' => ($succes = Candidature::confirmerLivraison($id, (int) $user['id']))
                     ? 'Livraison confirmée : le paiement a été versé à l\'étudiant. Vous pouvez maintenant laisser un avis.'
                     : 'Impossible de confirmer cette livraison.',
-                'participation' => Candidature::validerParticipation($id, (int) $user['id'])
+                'participation' => ($succes = Candidature::validerParticipation($id, (int) $user['id']))
                     ? 'Participation validée : l\'étudiant reçoit ses points citoyens.'
                     : 'Impossible de valider cette participation.',
-                'avis' => Confiance::noter($id, (int) $user['id'], (int) input($_POST, 'note'), input($_POST, 'commentaire'))
-                    ?? 'Merci ! Votre avis a été enregistré.',
+                'avis' => ($succes = ($erreur = Confiance::noter($id, (int) $user['id'], (int) input($_POST, 'note'), input($_POST, 'commentaire'))) === null)
+                    ? 'Merci ! Votre avis a été enregistré.'
+                    : $erreur,
                 default => 'Action inconnue.',
             };
         }
@@ -55,6 +59,7 @@ class CandidaturesRecuesController extends Controller
                 $message = 'Le motif ne doit pas dépasser 500 caractères.';
             } elseif ($id && $user['role'] === 'client'
                 && Candidature::changerStatut($id, (int) $user['id'], $statut, $statut === 'refusee' ? $motif : null)) {
+                $succes  = true;
                 $message = 'Statut de la candidature mis à jour.';
             } else {
                 $message = 'Impossible de modifier cette candidature.';
@@ -98,15 +103,69 @@ class CandidaturesRecuesController extends Controller
         $historiques = Historique::pourCandidatures($ids);
         $livrables   = Livrable::pourCandidatures($ids);
 
+        // P4 · comparaison : nombre de candidatures comparables (non refusées) par mission
+        $comparables = [];
+        foreach ($candidatures as $c) {
+            if ($c['statut'] !== 'refusee') {
+                $comparables[$c['id_mission']] = ($comparables[$c['id_mission']] ?? 0) + 1;
+            }
+        }
+
         $this->renderFront('candidatures-recues', compact(
+            'comparables',
             'historiques',
             'livrables',
             'candidatures',
             'profils',
+            'succes',
             'message',
             'confiance',
             'matching',
             'idClient'
         ));
+    }
+
+    /**
+     * P4 · Comparaison automatique des candidats d'une mission (index.php?page=comparer-candidats&id_mission=5).
+     * Score pondéré par critère ; le client peut ajuster les poids (gardés en session).
+     */
+    public function comparer(): void
+    {
+        $idMission = (int) filter_input(INPUT_GET, 'id_mission', FILTER_VALIDATE_INT);
+        $this->requireFrontRole(['client'], 'comparer-candidats', $idMission > 0 ? ['id_mission' => $idMission] : []);
+        $idClient = (int) $_SESSION['user_id'];
+
+        // Uniquement les candidatures des missions du client connecté (la requête filtre sur m.id_client)
+        $candidatures = array_values(array_filter(
+            Candidature::candidaturesRecues($idClient),
+            fn($c) => (int) $c['id_mission'] === $idMission && $c['statut'] !== 'refusee'
+        ));
+        if ($candidatures === []) {
+            setFlash('danger', 'Aucune candidature à comparer pour cette mission.');
+            $this->redirect('candidatures-recues');
+        }
+
+        $erreurPoids = null;
+        if (isset($_GET['reinitialiser'])) {
+            unset($_SESSION['poids_comparaison']);
+        } elseif (isset($_GET['poids_adequation'])) {
+            $poids = ComparaisonCandidats::lirePoids($_GET);
+            if ($poids === null) {
+                $erreurPoids = 'Chaque poids doit être un nombre entier entre 0 et 100, et au moins un critère doit compter.';
+            } else {
+                $_SESSION['poids_comparaison'] = $poids;
+            }
+        }
+        $poids = $_SESSION['poids_comparaison'] ?? ComparaisonCandidats::poidsParDefaut();
+
+        $classement = ComparaisonCandidats::comparer($candidatures, $poids);
+
+        $this->renderFront('comparaison-candidats', [
+            'mission'     => $candidatures[0],
+            'classement'  => $classement,
+            'poids'       => $poids,
+            'criteres'    => ComparaisonCandidats::CRITERES,
+            'erreurPoids' => $erreurPoids,
+        ]);
     }
 }

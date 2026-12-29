@@ -109,7 +109,7 @@ class Confiance extends Model
             'reussies' => $reussies,
             'verifie'  => $verifie,
             'detail'   => ['Avis clients' => $pAvis . '/40', 'Missions réussies' => $pMissions . '/25',
-                           'Identité vérifiée' => $pVerifie . '/15', 'Sans litige' => $pLitiges . '/20'],
+                           'Identité vérifiée' => $pVerifie . '/15', 'Sans réclamation' => $pLitiges . '/20'],
         ];
     }
 

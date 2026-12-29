@@ -248,3 +248,24 @@ function googleMapsCle(): string
     }
     return $cle;
 }
+
+
+/* ---------- Photo de profil et missions récentes ---------- */
+
+/** Rond du membre : sa photo de profil, sinon ses initiales */
+function avatar(int $id, string $prenom, string $nom, string $classe = '', string $style = ''): string
+{
+    $attributs = ' class="' . e(trim('avatar ' . $classe)) . '"' . ($style !== '' ? ' style="' . e($style) . '"' : '');
+    $photo = \App\Models\PhotoProfil::pour($id);
+    if ($photo !== null) {
+        return '<img' . $attributs . ' src="' . e(\App\Models\PhotoProfil::DOSSIER . '/' . $photo) . '" alt="Photo de ' . e($prenom) . '">';
+    }
+    return '<span' . $attributs . ' aria-hidden="true">' . e(mb_strtoupper(mb_substr($prenom, 0, 1) . mb_substr($nom, 0, 1))) . '</span>';
+}
+
+/** Badge clignotant « Nouveau » : mission publiée depuis moins de 48 heures ('' sinon) */
+function badgeNouveau(?string $datePublication): string
+{
+    $age = $datePublication ? time() - strtotime($datePublication) : PHP_INT_MAX;
+    return $age < 48 * 3600 ? '<span class="badge-nouveau">Nouveau</span>' : '';
+}

@@ -1,0 +1,88 @@
+/* =====================================================================
+   MAHARA · Éléments communs au site et au back office
+   fenêtre de confirmation, messages, photo de profil, badge « Nouveau »
+   ===================================================================== */
+
+/* ---------- Fenêtre de confirmation (commun.js, remplace window.confirm) ---------- */
+.confirmation { width: min(440px, calc(100vw - 32px)); padding: 28px; border: 1px solid var(--border); border-radius: 20px; background: var(--white); color: var(--navy); text-align: center; box-shadow: 0 24px 60px rgba(14, 20, 34, .35); }
+.confirmation::backdrop { background: rgba(14, 20, 34, .6); }
+.confirmation[open] { animation: confirmation-entree .2s ease-out; }
+@keyframes confirmation-entree { from { opacity: 0; transform: translateY(12px); } }
+.confirmation-icone { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 50%; background: var(--blue-light); color: var(--blue); }
+.confirmation-icone svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.confirmation h2 { margin: 0 0 8px; font-size: 24px; color: var(--navy); }
+.confirmation p { margin: 0 0 22px; font-size: 16px; line-height: 1.5; color: var(--muted); }
+.confirmation-actions { display: flex; gap: 10px; }
+.confirmation-actions button { flex: 1; min-height: 46px; padding: 10px 14px; border: 2px solid var(--border); border-radius: 12px; background: transparent; color: var(--navy); font: inherit; font-weight: 800; cursor: pointer; }
+.confirmation-actions button:hover { border-color: var(--navy); }
+.confirmation-actions button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.confirmation-actions .confirmation-oui { background: #F3852C; border-color: #F3852C; color: #1C335F; }
+.confirmation.danger .confirmation-oui { background: #B42318; border-color: #B42318; color: #FFFFFF; }
+.confirmation.danger .confirmation-icone { background: #FDECEA; color: #B42318; }
+
+/* ---------- Messages après une action ---------- */
+.alert-success[role], .alert-danger[role], .message-flash { position: relative; padding-left: 50px; }
+.alert-success[role]::before, .alert-danger[role]::before, .message-flash::before { content: "✓"; position: absolute; left: 14px; top: 11px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #1E7A46; color: #FFFFFF; font-size: 14px; font-weight: 800; line-height: 1; }
+.alert-danger[role]::before, .message-flash.erreur::before { content: "!"; background: #B42318; }
+.message-flash { margin-bottom: 20px; padding-top: 12px; padding-bottom: 12px; padding-right: 16px; border: 1px solid #BFE5CC; border-radius: 12px; background: #E3F5EA; color: #1B6B3A; font-weight: 700; }
+.message-flash.erreur { border-color: #F2C4C4; background: #FDECEC; color: #A61B1B; }
+html[data-theme="sombre"] .message-flash { border-color: #1F5236; background: #12301F; color: #8FE0B0; }
+html[data-theme="sombre"] .message-flash.erreur { border-color: #5E2427; background: #3A1618; color: #F5A5A5; }
+
+/* ---------- Photo de profil ---------- */
+img.avatar { object-fit: cover; background: var(--blue-light); }
+.avatar.avatar-mini { width: 28px; height: 28px; font-size: 11px; }
+.avatar.avatar-liste { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--orange); color: #1C335F; font-size: 14px; font-weight: 800; }
+.lien-profil { display: inline-flex; align-items: center; gap: 8px; }
+.photo-profil { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.photo-profil .avatar { width: 96px; height: 96px; font-size: 32px; }
+.photo-profil form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.photo-profil input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.photo-profil input[type="file"]:focus-visible + label { outline: 3px solid var(--blue); outline-offset: 2px; }
+.photo-profil label { cursor: pointer; }
+
+/* ---------- Mission récente ---------- */
+.badge-nouveau { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: #B42318; color: #FFFFFF; font-size: 12px; font-weight: 800; line-height: 1.4; }
+.badge-nouveau::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF; animation: clignote 1.4s ease-in-out infinite; }   /* seul le point clignote : le texte reste lisible */
+@keyframes clignote { 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .badge-nouveau::before, .confirmation[open] { animation: none; } }
+
+/* ---------- Barre de navigation : menu du compte ---------- */
+.menu-compte { position: relative; }
+.menu-compte summary { list-style: none; cursor: pointer; }
+.menu-compte summary::-webkit-details-marker { display: none; }
+.menu-compte summary .icon { width: 16px; height: 16px; transition: transform .2s ease; }
+.menu-compte[open] summary .icon { transform: rotate(180deg); }
+.menu-compte-panneau { position: absolute; right: 0; top: calc(100% + 8px); z-index: 110; min-width: 200px; padding: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--white); box-shadow: 0 18px 40px rgba(14, 20, 34, .18); }
+.menu-compte-panneau a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 9px; color: var(--navy); font-size: 15px; font-weight: 700; text-decoration: none; }
+.menu-compte-panneau a:hover, .menu-compte-panneau a:focus-visible { background: var(--bg); color: var(--navy); }
+.menu-compte-panneau a:last-child { margin-top: 6px; border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; }
+
+/* Téléphone : logo, cloche et burger dans la barre ; tout le reste dans le menu */
+.navbar .nav-mobile { display: none; }
+@media (max-width: 640px) {
+  .navbar .nav-mobile { display: block; }
+  .navbar .nav-separateur { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .navbar .navbar-actions .navbar-outil, .navbar .menu-compte, .navbar .btn-action-role { display: none; }
+  .navbar .navbar-actions { margin-top: 0; }
+  .navbar .navbar-toggler { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 8px; margin-right: -8px; }
+  .navbar .navbar-collapse { max-height: calc(100dvh - 76px); overflow-y: auto; }
+  .navbar .nav-link { min-height: 44px; }
+}
+/* Entre téléphone et grand écran, l'action principale est dans le menu burger */
+@media (max-width: 992px) { .navbar .btn-action-role { display: none; } .navbar .nav-mobile:has(> a[href$="publier-mission"]), .navbar .nav-mobile:has(> a[href$="publier-offre"]) { display: block; } }
+
+/* ---------- Liste des missions : filtres repliés sur petit écran ---------- */
+.filtres-bouton { display: none; }
+@media (max-width: 992px) {
+  .filtres-bouton { display: inline-flex; width: 100%; justify-content: center; }
+  .listing .filters:not(.ouvert) { display: none; }
+}
+
+/* ---------- Image d'une réalisation (portfolio, profil, back office) ---------- */
+.rea-image { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; background: var(--bg); object-fit: cover; }
+.rea-image[hidden] { display: none; }
+.rea-apercu { max-width: 360px; margin-bottom: 12px; }
+.rea-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.rea-vignette { float: left; width: 64px; height: 48px; margin-right: 12px; border-radius: 8px; object-fit: cover; }
+#form-realisation .check { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; font-weight: 600; }

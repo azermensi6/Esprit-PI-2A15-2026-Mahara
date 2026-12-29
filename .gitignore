@@ -18,5 +18,17 @@ uploads/cartes/*
 uploads/livrables/*
 !uploads/livrables/.htaccess
 
+# Photos de profil : fichiers des membres, jamais dans git, seul le .htaccess de protection est suivi
+uploads/photos/*
+!uploads/photos/.htaccess
+
 # Copie des fichiers d'origine avant l'ajout des compléments P4 (à supprimer quand tout est vérifié)
 _sauvegarde-avant-p4/
+
+# Pièces jointes des réclamations : fichiers des membres, jamais dans git, seul le .htaccess de protection est suivi
+uploads/reclamations/*
+!uploads/reclamations/.htaccess
+
+# Images des réalisations : fichiers des étudiants, jamais dans git, seul le .htaccess de protection est suivi
+uploads/realisations/*
+!uploads/realisations/.htaccess

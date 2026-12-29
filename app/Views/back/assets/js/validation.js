@@ -260,6 +260,17 @@
     });
   });
 
+  /* ---------- P4 · Décision sur un litige du séquestre : explication de 10 à 1000 caractères ---------- */
+  document.querySelectorAll('.js-form-decision-litige').forEach(function (form) {
+    form.addEventListener('submit', function (ev) {
+      var texte = form.elements.explication ? form.elements.explication.value.trim() : '';
+      var zone = form.querySelector('[data-erreur="explication"]');
+      var message = longueur(texte, 10, 1000) ? '' : 'Expliquez votre décision en 10 à 1000 caractères.';
+      if (zone) zone.textContent = message;
+      if (message) ev.preventDefault();
+    });
+  });
+
   /* ---------- Listes déroulantes de filtre : envoi automatique du formulaire ---------- */
   document.querySelectorAll('.js-autosubmit').forEach(function (select) {
     select.addEventListener('change', function () { select.form.submit(); });

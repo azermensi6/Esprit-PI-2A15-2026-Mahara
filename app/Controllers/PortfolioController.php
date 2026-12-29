@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\ImageRealisation;
 use App\Models\Recompense;
 
 /**
@@ -121,7 +122,12 @@ class PortfolioController extends Controller
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->verifierCsrf();
             $stmt = $this->db->prepare('DELETE FROM realisation WHERE id_realisation = :r AND id_etudiant = :e');
-            $stmt->execute(['r' => (int) input($_POST, 'id_realisation'), 'e' => $idEtudiant]);
+            $idRea = (int) input($_POST, 'id_realisation');
+            $image = ImageRealisation::deLEtudiant($idEtudiant)[$idRea] ?? null;
+            $stmt->execute(['r' => $idRea, 'e' => $idEtudiant]);
+            if ($stmt->rowCount()) {
+                ImageRealisation::supprimerFichier($image);
+            }
             setFlash($stmt->rowCount() ? 'success' : 'danger', $stmt->rowCount() ? 'Réalisation supprimée.' : 'Réalisation introuvable.');
             $this->redirect('portfolio');
         }
@@ -177,14 +183,30 @@ class PortfolioController extends Controller
                 $old[$c] = (string) $rea[$c];
             }
         }
-        $errors = [];
+        $errors  = [];
+        $image   = $rea['image'] ?? null;                                // image déjà enregistrée
+        $visible = !empty($rea['visible_accueil']);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->verifierCsrf();
+            $visible = input($_POST, 'visible_accueil') === '1';
             foreach ($champs as $c) {
                 $old[$c] = input($_POST, $c);
             }
             $errors = $this->valider($old, array_map(fn($c) => (int) $c['id_competence'], $competences));
+
+            // L'image n'est rangée que si le reste du formulaire est correct
+            $nouvelle = null;
+            if ($errors === []) {
+                [$nouvelle, $erreurImage] = ImageRealisation::recevoir($_FILES['image'] ?? null);
+                if ($erreurImage !== null) {
+                    $errors['image'] = $erreurImage;
+                }
+            }
+            $garder = $nouvelle ?? (input($_POST, 'retirer_image') === '1' ? null : $image);
+            if ($errors === [] && $visible && $garder === null) {
+                $errors['image'] = 'Ajoutez une image pour afficher ce travail sur l\'accueil.';
+            }
 
             if ($errors === []) {
                 $v = [
@@ -205,13 +227,19 @@ class PortfolioController extends Controller
                         'INSERT INTO realisation (titre, description, lien, date_realisation, id_competence, id_etudiant)
                          VALUES (:titre, :description, :lien, :date, :comp, :etu)'
                     )->execute($v);
+                    $id = (int) $this->db->lastInsertId();
                 }
+                $imageOk = ImageRealisation::enregistrer($id, $garder, $visible);
+                ImageRealisation::supprimerFichier($imageOk ? ($garder !== $image ? $image : null) : $nouvelle);
 
                 // Récompense : points gagnés et badges débloqués par cette réalisation
                 $apres    = Recompense::calculer($this->statsRecompenses($idEtudiant));
                 $gain     = $apres['points'] - $avant['points'];
                 $nouveaux = array_values(array_diff_key(Recompense::codesObtenus($apres), Recompense::codesObtenus($avant)));
                 $message  = $rea ? 'Réalisation modifiée.' : 'Réalisation ajoutée à votre portfolio.';
+                if (!$imageOk && $nouvelle !== null) {
+                    $message .= ' L\'image n\'a pas pu être enregistrée : un administrateur doit exécuter « realisation-image » dans Mise à jour de la base.';
+                }
                 if ($gain > 0) {
                     $message .= ' +' . $gain . ' points !';
                 }
@@ -230,6 +258,7 @@ class PortfolioController extends Controller
         $this->renderFront('ajouter-realisation', [
             'old' => $old, 'errors' => $errors, 'competences' => $competences,
             'edition' => $rea !== null, 'id' => $id,
+            'image' => ImageRealisation::url($image), 'visible' => $visible,
         ]);
     }
 }

@@ -20,10 +20,12 @@
 <?php else: ?>
                         <li><a href="index.php?page=connexion"><?= e(t('nav.connexion')) ?></a></li>
                         <li><a href="index.php?page=inscription"><?= e(t('nav.inscription')) ?></a></li>
-                        <li><a href="index.php?page=accueil#espaces">Les espaces</a></li>
+                        <li><a href="index.php?page=missions"><?= e(t('nav.missions')) ?></a></li>
                         <li><a href="index.php?page=accueil#comment-ca-marche"><?= e(t('nav.comment')) ?></a></li>
 <?php endif; ?>
                         <li><a href="index.php?page=parametres"><?= e(t('footer.accessibilite')) ?></a></li>
+                        <li><a href="index.php?page=confidentialite"><?= e(t('footer.confidentialite')) ?></a></li>
+                        <li><a href="index.php?page=confidentialite#cookies" data-cookies-ouvrir><?= e(t('cookies.gerer')) ?></a></li>
                         <li><a href="index.php?page=verifier-certificat"><?= langue() === 'en' ? 'Verify a certificate' : 'Vérifier un certificat' ?></a></li>
                     </ul>
                 </div>
@@ -34,15 +36,6 @@
                         <li><a href="mailto:contact@mahara.tn">contact@mahara.tn</a></li>
                         <li><a href="tel:+21670000000">+216 70 000 000</a></li>
                     </ul>
-                </div>
-                <div>
-                    <h4><?= e(t('footer.newsletter')) ?></h4>
-                    <p><?= e(t('footer.newsletter_texte')) ?></p>
-                    <form class="newsletter" action="#" data-no-submit>
-                        <label for="newsletter-email" class="visually-hidden">Email</label>
-                        <input id="newsletter-email" type="email" class="form-control" placeholder="Votre email" required>
-                        <button type="submit" class="btn btn-dark btn-sm">OK</button>
-                    </form>
                 </div>
             </div>
             <div class="footer-bottom">

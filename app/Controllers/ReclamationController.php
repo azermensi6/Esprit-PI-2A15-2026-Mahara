@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Models\Reclamation;
+use App\Models\Remboursement;
+use App\Services\FichierPrive;
 
 /**
  * Réclamations (communes à tous les modules) :
@@ -38,8 +40,25 @@ class ReclamationController extends Controller
         'formation'   => ['libelle' => 'Formation',        'page_admin' => 'admin-formation-form'],
     ];
 
+    /**
+     * P4 · « Remboursement » dans la liste des modules (client uniquement, nouvelle demande uniquement).
+     * Correction de conception :
+     *   - Mahara n'a pas de « solde » client : chaque paiement est bloqué séparément (séquestre). On rembourse donc
+     *     UN paiement précis, encore bloqué — jamais un solde global ;
+     *   - un remboursement déplace de l'argent : ce n'est pas une réclamation. Ce choix crée une vraie demande dans le
+     *     circuit des remboursements (Remboursement::demander, décision de l'admin dans « Remboursements »),
+     *     au lieu d'une réclamation que l'admin devrait recopier à la main ;
+     *   - le paiement est obligatoire et ne peut être que l'un de SES paiements bloqués sans demande en cours.
+     * Ce n'est pas une valeur de reclamation.type_probleme (aucune ligne de réclamation n'est créée).
+     */
+    public const TYPE_REMBOURSEMENT = 'remboursement';
+
     /** Statuts que l'admin peut choisir : une réclamation prise en charge ne revient pas « en attente » */
     private const STATUTS_TRAITEMENT = ['en_cours', 'resolue', 'rejetee'];
+
+    /** Pièce jointe facultative (capture d'écran, facture, PDF) : dossier privé et taille maximale */
+    public const DOSSIER_PIECES = __DIR__ . '/../../uploads/reclamations/';
+    public const TAILLE_PIECE   = 5 * 1024 * 1024;                // 5 Mo
 
     /** Règle métier anti-spam : nombre maximum de réclamations en attente par utilisateur */
     public const MAX_EN_ATTENTE = 3;
@@ -105,8 +124,8 @@ class ReclamationController extends Controller
     public function insert(Reclamation $r): bool
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO reclamation (sujet, description, type_probleme, id_element, libelle_element, id_utilisateur)
-             VALUES (:sujet, :description, :type, :element, :libelle, :id)'
+            'INSERT INTO reclamation (sujet, description, type_probleme, id_element, libelle_element, id_utilisateur, piece_jointe, nom_piece_jointe)
+             VALUES (:sujet, :description, :type, :element, :libelle, :id, :piece, :nom_piece)'
         );
         return $stmt->execute([
             'sujet'       => $r->getSujet(),
@@ -115,6 +134,8 @@ class ReclamationController extends Controller
             'element'     => $r->getIdElement(),
             'libelle'     => $r->getLibelleElement(),
             'id'          => $r->getIdUtilisateur(),
+            'piece'       => $r->getPieceJointe(),
+            'nom_piece'   => $r->getNomPieceJointe(),
         ]);
     }
 
@@ -123,7 +144,7 @@ class ReclamationController extends Controller
     {
         $stmt = $this->db->prepare(
             "UPDATE reclamation SET sujet = :sujet, description = :description, type_probleme = :type,
-                    id_element = :element, libelle_element = :libelle
+                    id_element = :element, libelle_element = :libelle, piece_jointe = :piece, nom_piece_jointe = :nom_piece
              WHERE id_reclamation = :id AND id_utilisateur = :auteur AND statut = 'en_attente'"
         );
         return $stmt->execute([
@@ -132,6 +153,8 @@ class ReclamationController extends Controller
             'type'        => $r->getTypeProbleme(),
             'element'     => $r->getIdElement(),
             'libelle'     => $r->getLibelleElement(),
+            'piece'       => $r->getPieceJointe(),
+            'nom_piece'   => $r->getNomPieceJointe(),
             'id'          => $r->getId(),
             'auteur'      => $r->getIdUtilisateur(),
         ]);
@@ -155,10 +178,16 @@ class ReclamationController extends Controller
         ]);
     }
 
+    /** Supprime la réclamation et sa pièce jointe (le fichier ne doit pas rester orphelin sur le serveur) */
     public function delete(int $id): bool
     {
+        $piece = $this->findById($id)?->getPieceJointe();
         $stmt = $this->db->prepare('DELETE FROM reclamation WHERE id_reclamation = :id');
-        return $stmt->execute(['id' => $id]);
+        $ok = $stmt->execute(['id' => $id]);
+        if ($ok) {
+            FichierPrive::supprimer($piece, self::DOSSIER_PIECES);
+        }
+        return $ok;
     }
 
     public function countEnAttente(int $idUtilisateur): int
@@ -241,11 +270,25 @@ class ReclamationController extends Controller
             default => [],
         };
 
+        if ($role === 'client') {
+            // P4 · paiements remboursables : bloqués chez Mahara et sans demande de remboursement
+            $requetes[self::TYPE_REMBOURSEMENT] = "SELECT p.id_paiement, CONCAT(m.titre, ' · ', p.montant, ' TND bloqués') FROM paiement p
+                               JOIN candidature c ON c.id_candidature = p.id_candidature
+                               JOIN mission m ON m.id_mission = c.id_mission
+                               LEFT JOIN remboursement r ON r.id_paiement = p.id_paiement
+                               WHERE m.id_client = :id AND p.statut = 'bloque' AND r.id_remboursement IS NULL
+                               ORDER BY p.date_paiement DESC";
+        }
+
         $elements = [];
         foreach ($requetes as $type => $sql) {
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute(str_contains($sql, ':id') ? ['id' => $idUser] : []);   // offres et formations : liste publique
-            $liste = $stmt->fetchAll(\PDO::FETCH_KEY_PAIR);        // [id => libellé]
+            try {
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute(str_contains($sql, ':id') ? ['id' => $idUser] : []);   // offres et formations : liste publique
+                $liste = $stmt->fetchAll(\PDO::FETCH_KEY_PAIR);    // [id => libellé]
+            } catch (\PDOException) {
+                $liste = [];                                       // table remboursement absente : base pas à jour
+            }
             if ($liste !== []) {
                 $elements[$type] = $liste;
             }
@@ -326,7 +369,14 @@ class ReclamationController extends Controller
         $elements = $this->elementsPour($role, $idUser);
 
         $id  = (int) input($_GET, 'id');
-        $old = ['sujet' => '', 'type_probleme' => input($_GET, 'type'), 'id_element' => input($_GET, 'element'), 'description' => ''];
+        // P4 · remboursement : client seulement, et seulement pour une nouvelle demande (une réclamation ne devient pas un remboursement)
+        $avecRemboursement = $role === 'client' && $id === 0;
+        if ($avecRemboursement) {
+            $types[self::TYPE_REMBOURSEMENT] = 'Remboursement d\'un paiement';
+        } else {
+            unset($elements[self::TYPE_REMBOURSEMENT]);
+        }
+        $old = ['sujet' => '', 'type_probleme' => input($_GET, 'type'), 'id_element' => input($_GET, 'element'), 'description' => '', 'motif' => ''];
 
         if ($id > 0) {
             $r = $this->findById($id);
@@ -338,9 +388,10 @@ class ReclamationController extends Controller
                 setFlash('danger', 'Cette réclamation est déjà prise en charge : elle ne peut plus être modifiée.');
                 $this->redirect('mes-reclamations');
             }
+            $existante = $r;                                   // pièce jointe actuelle (gardée, remplacée ou retirée)
             $old = [
                 'sujet' => $r->getSujet(), 'type_probleme' => $r->getTypeProbleme(),
-                'id_element' => (string) ($r->getIdElement() ?? ''), 'description' => $r->getDescription(),
+                'id_element' => (string) ($r->getIdElement() ?? ''), 'description' => $r->getDescription(), 'motif' => '',
             ];
         } elseif ($this->countEnAttente($idUser) >= self::MAX_EN_ATTENTE) {
             setFlash('danger', 'Vous avez déjà ' . self::MAX_EN_ATTENTE . ' réclamations en attente : attendez qu\'elles soient traitées.');
@@ -360,8 +411,25 @@ class ReclamationController extends Controller
             }
             $errors = $this->valider($old, $types, $elements);
 
-            if ($errors === []) {
+            if ($old['type_probleme'] === self::TYPE_REMBOURSEMENT && $avecRemboursement) {
+                $this->demanderRemboursement($old, $errors, $idUser);   // redirige si la demande est enregistrée
+            } elseif ($errors === []) {
+                // Pièce jointe facultative : reçue seulement quand le reste du formulaire est valide
+                [$piece, $nomPiece, $erreurPiece] = FichierPrive::recevoir($_FILES['piece_jointe'] ?? null,
+                    self::DOSSIER_PIECES, self::TAILLE_PIECE, FichierPrive::TYPES_DOCUMENTS, 'piece-jointe');
+                if ($erreurPiece !== null) {
+                    $errors['piece_jointe'] = $erreurPiece;
+                }
+            }
+
+            if ($errors === [] && $old['type_probleme'] !== self::TYPE_REMBOURSEMENT) {
                 $idElement = $old['id_element'] !== '' ? (int) $old['id_element'] : null;
+
+                // Modification : nouveau fichier = remplace l'ancien ; case cochée = retire ; sinon on garde l'actuel
+                $ancienne = isset($existante) ? $existante->getPieceJointe() : null;
+                if ($piece === null && isset($existante) && !isset($_POST['retirer_piece'])) {
+                    [$piece, $nomPiece] = [$existante->getPieceJointe(), $existante->getNomPieceJointe()];
+                }
 
                 $r = new Reclamation();
                 $r->setId($id);
@@ -372,26 +440,82 @@ class ReclamationController extends Controller
                 $r->setLibelleElement($idElement !== null ? mb_substr($elements[$old['type_probleme']][$idElement], 0, 150) : null);
                 $r->setDescription($old['description']);
                 $r->setIdUtilisateur($idUser);                 // l'auteur vient de la session, jamais du formulaire
+                $r->setPieceJointe($piece, $nomPiece);
 
-                if ($id > 0) {
-                    $this->updateParAuteur($r);
-                    setFlash('success', 'Réclamation modifiée.');
+                try {
+                    $enregistre = $id > 0 ? $this->updateParAuteur($r) : $this->insert($r);
+                } catch (\PDOException) {
+                    $enregistre = false;                       // ex : colonnes absentes (reclamation-piece-jointe.sql pas exécuté)
+                }
+                if (!$enregistre) {
+                    if ($piece !== $ancienne) {
+                        FichierPrive::supprimer($piece, self::DOSSIER_PIECES);   // rien n'est enregistré : pas de fichier orphelin
+                    }
+                    setFlash('danger', 'La réclamation n\'a pas pu être enregistrée. Réessayez.');
                 } else {
-                    $this->insert($r);
-                    setFlash('success', 'Réclamation envoyée : l\'équipe Mahara va la traiter.');
+                    if ($ancienne !== null && $ancienne !== $piece) {
+                        FichierPrive::supprimer($ancienne, self::DOSSIER_PIECES);  // ancien fichier remplacé ou retiré
+                    }
+                    setFlash('success', $id > 0 ? 'Réclamation modifiée.' : 'Réclamation envoyée : l\'équipe Mahara va la traiter.');
                 }
                 $this->redirect('mes-reclamations');
             }
         }
 
         $this->renderFront('reclamation-form', [
+            'pieceActuelle'   => isset($existante) && $existante->getPieceJointe() !== null ? $existante : null,
+            'taillePieceMax'  => self::TAILLE_PIECE,
+            'motifsRemboursement' => $avecRemboursement ? Remboursement::MOTIFS : [],
             'id'              => $id,
             'old'             => $old,
             'errors'          => $errors,
             'types'           => $types,
             'elements'        => $elements,
-            'libellesElement' => array_map(fn(array $e) => $e['libelle'], self::ELEMENTS),
+            'libellesElement' => array_map(fn(array $e) => $e['libelle'], self::ELEMENTS)
+                                 + [self::TYPE_REMBOURSEMENT => 'Paiement bloqué chez Mahara'],
         ]);
+    }
+
+    /**
+     * Pièce jointe d'une réclamation : index.php?page=reclamation-piece&id=3
+     * Uniquement l'auteur de la réclamation ou un administrateur ; jamais par l'URL du fichier (uploads/reclamations/.htaccess).
+     */
+    public function piece(): void
+    {
+        $id = (int) input($_GET, 'id');
+        $this->requireLogin('mes-reclamations');
+        $r = $id > 0 ? $this->findById($id) : null;
+        if ($r === null || ($r->getIdUtilisateur() !== (int) $_SESSION['user_id'] && !isAdmin())) {
+            $r = null;                                         // même réponse que « introuvable » : on ne révèle rien
+        }
+        FichierPrive::envoyer($r?->getPieceJointe(), self::DOSSIER_PIECES, (string) ($r?->getNomPieceJointe() ?? 'piece-jointe'));
+    }
+
+    /**
+     * P4 · « Remboursement » choisi dans le formulaire : crée une demande dans le circuit des remboursements.
+     * $errors reçoit les erreurs de saisie ; en cas de succès, redirection vers « Mes paiements » (suivi de la demande).
+     */
+    private function demanderRemboursement(array $old, array &$errors, int $idUser): void
+    {
+        if ($old['id_element'] === '') {
+            $errors['id_element'] = 'Choisissez le paiement à rembourser (seuls vos paiements encore bloqués chez Mahara peuvent l\'être).';
+        }
+        if (!isset(Remboursement::MOTIFS[$old['motif']])) {
+            $errors['motif'] = 'Choisissez le motif du remboursement.';
+        }
+        if ($errors !== []) {
+            return;
+        }
+
+        // Le sujet complète l'explication : la demande de remboursement n'a pas de champ « sujet »
+        $erreur = Remboursement::demander((int) $old['id_element'], $idUser, $old['motif'],
+            'Sujet : ' . $old['sujet'] . "\n\n" . $old['description']);
+        if ($erreur !== null) {
+            $errors['id_element'] = $erreur;
+            return;
+        }
+        setFlash('success', 'Demande de remboursement envoyée : le paiement reste bloqué chez Mahara jusqu\'à la décision d\'un administrateur. Suivez-la ici.');
+        $this->redirect('mes-paiements');
     }
 
     // ==============================================================

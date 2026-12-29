@@ -8,7 +8,7 @@ $libelles = ['demande' => ['À vérifier', '#fff4e5', '#9a4a08'], 'verifie' => [
             <div class="row">
               <div>
                 <h2>Organismes · missions citoyennes</h2>
-                <p>P2 · métier avancé : seuls les organismes vérifiés publient des missions bénévoles (points + badge « Citoyen engagé »).</p>
+                <p>Seuls les organismes vérifiés publient des missions bénévoles (points + badge « Citoyen engagé »).</p>
               </div>
             </div>
           </div>

@@ -75,7 +75,7 @@ $actionUrl = 'index.php?' . http_build_query(['page' => 'admin-reclamations'] + 
                     <?php foreach ($reclamations as $r): /** @var App\Models\Reclamation $r */ $id = $r->getId(); ?>
                     <tr>
                       <td class="text-muted"><?= $id ?></td>
-                      <td class="min-width"><strong><?= $r->isAutomatique() ? '<span title="Créée automatiquement par Mahara (délai dépassé)">🤖</span> ' : '' ?><?= e($r->getSujet()) ?></strong><br><small class="text-muted"><?= e(mb_strimwidth($r->getDescription(), 0, 70, '…')) ?></small></td>
+                      <td class="min-width"><strong><?= $r->isAutomatique() ? '<span title="Créée automatiquement par Mahara (délai dépassé)">🤖</span> ' : '' ?><?= e($r->getSujet()) ?></strong><?= $r->getPieceJointe() !== null ? ' <span title="Pièce jointe">📎</span>' : '' ?><br><small class="text-muted"><?= e(mb_strimwidth($r->getDescription(), 0, 70, '…')) ?></small></td>
                       <td class="min-width"><?= e($r->getAuteur()) ?><br><small class="text-muted"><?= e($roles[$r->getAuteurRole()] ?? $r->getAuteurRole()) ?> · <?= e($r->getAuteurEmail()) ?></small></td>
                       <td class="min-width">
                         <a href="index.php?page=admin-reclamations&amp;type=<?= e($r->getTypeProbleme()) ?>" class="status-btn light-btn" title="Toutes les réclamations de ce module"><?= e($types[$r->getTypeProbleme()] ?? $r->getTypeProbleme()) ?></a>

@@ -20,7 +20,7 @@ $statutsCandidature = App\Models\Candidature::STATUTS;
             <div class="row">
               <div>
                 <h2><?= $isEdit ? 'Modifier un paiement' : 'Ajouter un paiement' ?></h2>
-                <p>P4 · Candidatures et paiements · un paiement par candidature acceptée</p>
+                <p>Candidatures et paiements · un paiement par candidature acceptée</p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item"><a href="index.php?page=admin-paiements">Paiements</a></li><li class="breadcrumb-item active" aria-current="page"><?= $isEdit ? 'Paiement n° ' . (int) $paiement['id_paiement'] : 'Nouveau paiement' ?></li></ol></nav>
             </div>

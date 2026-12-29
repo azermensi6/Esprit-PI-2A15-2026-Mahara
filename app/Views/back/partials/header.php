@@ -51,7 +51,7 @@ $totalNotifs = array_sum(array_column($notifs, 'nb'));
             <a href="index.php?page=mes-notifications" class="header-icon-btn" aria-label="<?= $notifsAdmin ?> notification(s) non lue(s)" title="Mes notifications : <?= $notifsAdmin ?> non lue(s)"><svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><?php if ($notifsAdmin > 0): ?><span class="dot"></span><?php endif; ?></a>
             <div class="profile-box">
 <?php $admin = currentUser(); ?>
-              <div class="avatar"><?= e(mb_strtoupper(mb_substr($admin['prenom'] ?? 'A', 0, 1) . mb_substr($admin['nom'] ?? 'D', 0, 1))) ?></div>
+              <a href="index.php?page=profil" title="Mon profil" style="text-decoration:none"><?= avatar((int) ($admin['id'] ?? 0), $admin['prenom'] ?? 'A', $admin['nom'] ?? 'D') ?></a>
               <div class="info"><strong><?= e(trim(($admin['prenom'] ?? '') . ' ' . ($admin['nom'] ?? ''))) ?: 'Administrateur' ?></strong><a href="index.php?page=deconnexion">Se déconnecter</a></div>
             </div>
           </div>

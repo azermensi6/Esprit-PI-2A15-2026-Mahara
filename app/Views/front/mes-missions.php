@@ -59,12 +59,12 @@ $currentPage = 'mes-missions';
 <?php if ($m['statut'] === 'ouverte'): ?>
                                 <a href="index.php?page=publier-mission&amp;id=<?= (int) $m['id_mission'] ?>" class="btn btn-outline btn-sm">Modifier</a>
 <?php endif; ?>
-<?php foreach (['ouverte' => [['demarrer', 'Démarrer', ''], ['annuler', 'Annuler', 'Annuler cette mission ?']], 'en_cours' => [['terminer', 'Terminer', 'Marquer cette mission comme terminée ?']]][$m['statut']] ?? [] as [$action, $libelle, $confirm]): ?>
+<?php foreach (['ouverte' => [['demarrer', 'Démarrer', ''], ['annuler', 'Annuler', 'Annuler cette mission ? Les étudiants ne pourront plus y postuler.']], 'en_cours' => [['terminer', 'Terminer', 'Marquer cette mission comme terminée ?']]][$m['statut']] ?? [] as [$action, $libelle, $confirm]): ?>
                                 <form method="post" action="index.php?page=mes-missions" style="display:inline">
                                     <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                                     <input type="hidden" name="id_mission" value="<?= (int) $m['id_mission'] ?>">
                                     <input type="hidden" name="action" value="<?= $action ?>">
-                                    <button type="submit" class="btn btn-outline btn-sm <?= $action === 'annuler' ? 'btn-danger' : '' ?>" <?= $confirm ? 'data-confirm="' . e($confirm) . '"' : '' ?>><?= $libelle ?></button>
+                                    <button type="submit" class="btn btn-outline btn-sm <?= $action === 'annuler' ? 'btn-danger' : '' ?>" <?= $confirm ? 'data-confirm="' . e($confirm) . '"' . ($action === 'annuler' ? ' data-confirm-oui="Oui, annuler la mission" data-confirm-non="Garder la mission"' : '') : '' ?>><?= $libelle ?></button>
                                 </form>
 <?php endforeach; ?>
                             </div></td>

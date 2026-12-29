@@ -2,7 +2,7 @@
 /** Interface texts in English (see t() in app/helpers.php). Missing keys fall back to French. */
 return [
     'nav.accueil' => 'Home', 'nav.espaces' => 'Spaces', 'nav.competences' => 'Skills',
-    'nav.comment' => 'How it works', 'nav.missions' => 'Missions', 'nav.offres' => 'Job offers',
+    'nav.ville' => 'City missions', 'nav.comment' => 'How it works', 'nav.missions' => 'Missions', 'nav.offres' => 'Job offers',
     'nav.formations' => 'Courses', 'nav.portfolio' => 'Portfolio', 'nav.mes_candidatures' => 'My applications',
     'nav.reclamations' => 'Support', 'nav.publier_mission' => 'Post a mission', 'nav.mes_missions' => 'My missions',
     'nav.candidatures_recues' => 'Applications received', 'nav.publier_offre' => 'Post a job',
@@ -14,8 +14,8 @@ return [
     'notif.titre' => 'Notifications', 'notif.tout_lire' => 'Mark all as read', 'notif.vide' => 'No notifications yet.',
     'notif.voir_tout' => 'See all notifications', 'notif.historique' => 'My notifications',
     'footer.slogan' => 'The freelance platform for Tunisian students. Your skill, your future.',
-    'footer.liens' => 'Quick links', 'footer.contact' => 'Contact', 'footer.newsletter' => 'Newsletter',
-    'footer.newsletter_texte' => 'Get new missions every week.', 'footer.accessibilite' => 'Accessibility & settings',
+    'footer.liens' => 'Quick links', 'footer.contact' => 'Contact',
+    'footer.accessibilite' => 'Accessibility & settings',
     'param.titre' => 'Settings', 'param.sous_titre' => 'Accessibility, language, appearance, currency and account security.',
     'param.apparence' => 'Appearance', 'param.theme' => 'Theme', 'param.clair' => 'Light', 'param.sombre' => 'Dark', 'param.systeme' => 'Same as my device',
     'param.accessibilite' => 'Accessibility', 'param.taille' => 'Text size', 'param.contraste' => 'High contrast',
@@ -123,4 +123,22 @@ return [
     'param.visage_reenregistrer' => 'Record my face again',
     'param.visage_supprime' => 'Face ID deleted: your face print has been erased.',
     'param.compte' => 'City and password',
+
+    // Cookies et confidentialité
+    'footer.confidentialite' => 'Privacy',
+    'cookies.titre' => 'Cookies and Google maps',
+    'cookies.texte' => 'Mahara uses the cookies needed to log in. If you agree, Google Maps also shows where missions take place and may set its own cookies.',
+    'cookies.en_savoir_plus' => 'Learn more (in French)',
+    'cookies.refuser' => 'Decline',
+    'cookies.accepter' => 'Accept',
+    'cookies.choisir' => 'See details',
+    'cookies.gerer' => 'Manage cookies',
+    'cookies.necessaires' => 'Necessary cookies',
+    'cookies.necessaires_texte' => 'Login, form security, language and this choice.',
+    'cookies.toujours' => 'Always on',
+    'cookies.cartes' => 'Google Maps',
+    'cookies.cartes_texte' => 'Shows where missions take place. Google receives your IP address and may set cookies.',
+    'cookies.fermer' => 'Close',
+    'cookies.enregistrer' => 'Save',
+    'cookies.enregistre' => 'Your choice is saved.',
 ];

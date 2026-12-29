@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\ImageRealisation;
+use App\Models\PhotoProfil;
 use App\Models\Utilisateur;
 use PDOException;
 
@@ -162,7 +164,11 @@ class UtilisateurController extends Controller
             setFlash('success', 'Compte suspendu : l\'utilisateur est déconnecté.');
         } elseif ($action === 'supprimer') {
             try {
+                $photo = PhotoProfil::pour($id);
+                $images = ImageRealisation::deLEtudiant($id);
                 $this->delete($id);
+                PhotoProfil::supprimerFichier($photo);
+                array_map([ImageRealisation::class, 'supprimerFichier'], $images);
                 setFlash('success', 'Compte supprimé.');
             } catch (PDOException $e) {
                 // Clé étrangère : un paiement est lié à ce compte (historique à conserver)
@@ -279,6 +285,20 @@ class UtilisateurController extends Controller
         $this->requireLogin('profil');
 
         $id   = (int) $_SESSION['user_id'];
+
+        // Photo de profil : formulaire séparé des informations personnelles
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action_photo'])) {
+            $this->verifierCsrf();
+            if (input($_POST, 'action_photo') === 'retirer') {
+                PhotoProfil::retirer($id);
+                setFlash('success', 'Photo retirée.');
+            } else {
+                $erreur = PhotoProfil::changer($id, $_FILES['photo'] ?? null);
+                setFlash($erreur === null ? 'success' : 'danger', $erreur ?? 'Photo de profil mise à jour.');
+            }
+            $this->redirect('profil');
+        }
+
         $user = $this->auth->findById($id);
         $old  = ['nom' => $user->getNom(), 'prenom' => $user->getPrenom(), 'email' => $user->getEmail(), 'telephone' => $user->getTelephone()];
         $errors = [];

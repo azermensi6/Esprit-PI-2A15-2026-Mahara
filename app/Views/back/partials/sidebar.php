@@ -32,28 +32,31 @@ $modules = [
         ['Paramètres du site', 'admin-parametres', ['admin-parametres'], 'list'],
         ['Affichage (thème, accessibilité)', 'admin-affichage', ['admin-affichage'], 'settings'],
     ],
-    'P1 · Portfolio' => [
+    'Candidatures' => [
+        ['Candidatures', 'admin-candidatures', ['admin-candidatures'], 'send'],
+        ['Historique des candidatures', 'admin-historique-candidatures', ['admin-historique-candidatures'], 'list'],
+    ],
+    'Missions' => [
+        ['Missions', 'admin-missions', ['admin-missions', 'admin-mission-form'], 'list'],
+        ['Catégories', 'admin-categories', ['admin-categories', 'admin-categorie-form'], 'tag'],
+        ['Organismes (citoyennes)', 'admin-organismes', ['admin-organismes'], 'building'],
+    ],
+    'Paiements' => [
+        ['Paiements', 'admin-paiements', ['admin-paiements', 'admin-paiement-form'], 'card'],
+        ['Remboursements', 'admin-remboursements', ['admin-remboursements'], 'help'],
+        ['Journal de sécurité', 'admin-journal-securite', ['admin-journal-securite'], 'shield'],
+    ],
+    'Portfolio' => [
         ['Compétences', 'admin-competences', ['admin-competences', 'admin-competence-form'], 'star'],
         ['Réalisations', 'admin-realisations', ['admin-realisations', 'admin-realisation-form'], 'image'],
         ['Vérifications étudiantes', 'admin-verifications', ['admin-verifications', 'admin-verification-form'], 'shield'],
     ],
-    'P2 · Missions' => [
-        ['Catégories', 'admin-categories', ['admin-categories', 'admin-categorie-form'], 'tag'],
-        ['Missions', 'admin-missions', ['admin-missions', 'admin-mission-form'], 'list'],
-        ['Organismes (citoyennes)', 'admin-organismes', ['admin-organismes'], 'building'],
-    ],
-    'P3 · Recrutement' => [
+    'Recrutement' => [
         ['Entreprises', 'admin-entreprises', ['admin-entreprises', 'admin-entreprise-form'], 'building'],
         ['Offres d\'emploi', 'admin-offres', ['admin-offres', 'admin-offre-form'], 'brief'],
         ['Statistiques', 'admin-statistiques-recrutement', ['admin-statistiques-recrutement'], 'chart'],
     ],
-    'P4 · Candidatures et paiements' => [
-        ['Candidatures', 'admin-candidatures', ['admin-candidatures'], 'send'],
-        ['Historique des candidatures', 'admin-historique-candidatures', ['admin-historique-candidatures'], 'list'],
-        ['Paiements', 'admin-paiements', ['admin-paiements', 'admin-paiement-form'], 'card'],
-        ['Remboursements', 'admin-remboursements', ['admin-remboursements'], 'help'],
-    ],
-    'P5 · Formations' => [
+    'Formations' => [
         ['Catégories de formation', 'admin-categories-formation', ['admin-categories-formation', 'admin-categorie-formation-form'], 'folder'],
         ['Formations', 'admin-formations', ['admin-formations', 'admin-formation-form'], 'book'],
     ],

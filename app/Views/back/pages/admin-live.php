@@ -28,6 +28,18 @@
 @keyframes live-nouveau { from { background: #FFF1E3; } to { background: transparent; } }
 .live-info-gouv { min-height: 44px; font-size: 14px; margin-top: 8px; }
 @media (max-width: 1100px) { .live-grille { grid-template-columns: repeat(2, 1fr); } .live-deux { grid-template-columns: 1fr; } }
+/* Mode sombre : textes en blanc, repères des graphiques discrets */
+html[data-theme="sombre"] .live-kpi small,
+html[data-theme="sombre"] .live-kpi strong,
+html[data-theme="sombre"] .live-kpi span,
+html[data-theme="sombre"] .live-fil li small,
+html[data-theme="sombre"] .live-carte .text-muted { color: #FFFFFF !important; }
+html[data-theme="sombre"] .live-kpi strong.flash { color: #F3852C !important; }
+html[data-theme="sombre"] .live-svg text { fill: #FFFFFF; }
+html[data-theme="sombre"] .live-svg line { stroke: #2B3854; }
+html[data-theme="sombre"] .live-point { color: #6FD69A; }
+html[data-theme="sombre"] .live-fil li.nouveau { animation-name: live-nouveau-sombre; }
+@keyframes live-nouveau-sombre { from { background: #3A2816; } to { background: transparent; } }
 </style>
       <section class="section">
         <div class="container-fluid">

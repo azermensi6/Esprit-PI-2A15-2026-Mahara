@@ -15,7 +15,7 @@ $badges = ['en_attente' => 'light-btn', 'acceptee' => '', 'refusee' => 'danger-b
             <div class="row">
               <div>
                 <h2>Historique des candidatures</h2>
-                <p>P4 · Candidatures et paiements · <?= $idCandidature > 0 ? 'candidature n° ' . (int) $idCandidature : count($evenements) . ' dernier(s) événement(s)' ?></p>
+                <p>Candidatures et paiements · <?= $idCandidature > 0 ? 'candidature n° ' . (int) $idCandidature : count($evenements) . ' dernier(s) événement(s)' ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item"><a href="index.php?page=admin-candidatures">Candidatures</a></li><li class="breadcrumb-item active" aria-current="page">Historique</li></ol></nav>
             </div>

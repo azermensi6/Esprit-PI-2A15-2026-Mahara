@@ -145,7 +145,8 @@ class Historique extends Model
     public static function transition(array $evenement): string
     {
         $nouveau = self::LIBELLES[$evenement['nouveau_statut']] ?? $evenement['nouveau_statut'];
-        if ($evenement['ancien_statut'] === null || $evenement['ancien_statut'] === '') {
+        // événement sans changement de statut (ex : litige ouvert, date limite dépassée) : le statut seul
+        if ($evenement['ancien_statut'] === null || $evenement['ancien_statut'] === '' || $evenement['ancien_statut'] === $evenement['nouveau_statut']) {
             return $nouveau;
         }
         return (self::LIBELLES[$evenement['ancien_statut']] ?? $evenement['ancien_statut']) . ' → ' . $nouveau;

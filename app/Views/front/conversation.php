@@ -45,7 +45,7 @@ $dernierId   = $messages === [] ? 0 : end($messages)['id'];
                 </form>
                 <p class="text-muted" data-chat-erreur role="alert" style="padding:0 12px 10px;font-size:13px"></p>
             </div>
-            <p class="form-help" style="margin-top:10px">🔒 Pour votre sécurité, gardez les échanges et les paiements sur Mahara : en cas de litige, l'administration peut consulter la conversation.</p>
+            <p class="form-help" style="margin-top:10px">🔒 Pour votre sécurité, gardez les échanges et les paiements sur Mahara : en cas de problème, l'administration peut consulter la conversation.</p>
         </div>
     </section>
 

@@ -3,7 +3,7 @@
 return [
     // Navbar
     'nav.accueil' => 'Accueil', 'nav.espaces' => 'Espaces', 'nav.competences' => 'Compétences',
-    'nav.comment' => 'Comment ça marche', 'nav.missions' => 'Missions', 'nav.offres' => "Offres d'emploi",
+    'nav.ville' => 'Missions Ville', 'nav.comment' => 'Comment ça marche', 'nav.missions' => 'Missions', 'nav.offres' => "Offres d'emploi",
     'nav.formations' => 'Formations', 'nav.portfolio' => 'Portfolio', 'nav.mes_candidatures' => 'Mes candidatures',
     'nav.reclamations' => 'Réclamations', 'nav.publier_mission' => 'Publier une mission', 'nav.mes_missions' => 'Mes missions',
     'nav.candidatures_recues' => 'Candidatures reçues', 'nav.publier_offre' => 'Publier une offre',
@@ -17,8 +17,8 @@ return [
     'notif.voir_tout' => 'Voir toutes les notifications', 'notif.historique' => 'Mes notifications',
     // Pied de page
     'footer.slogan' => 'La plateforme freelance des étudiants tunisiens. Votre mahara, votre avenir.',
-    'footer.liens' => 'Liens rapides', 'footer.contact' => 'Contact', 'footer.newsletter' => 'Newsletter',
-    'footer.newsletter_texte' => 'Recevez les nouvelles missions chaque semaine.', 'footer.accessibilite' => 'Accessibilité et paramètres',
+    'footer.liens' => 'Liens rapides', 'footer.contact' => 'Contact',
+    'footer.accessibilite' => 'Accessibilité et paramètres',
     // Paramètres
     'param.titre' => 'Paramètres', 'param.sous_titre' => 'Accessibilité, langue, apparence, devise et sécurité du compte.',
     'param.apparence' => 'Apparence', 'param.theme' => 'Thème', 'param.clair' => 'Clair', 'param.sombre' => 'Sombre', 'param.systeme' => 'Comme mon appareil',
@@ -127,4 +127,22 @@ return [
     'param.visage_reenregistrer' => 'Réenregistrer mon visage',
     'param.visage_supprime' => 'Face ID supprimé : votre empreinte de visage a été effacée.',
     'param.compte' => 'Ville et mot de passe',
+
+    // Cookies et confidentialité
+    'footer.confidentialite' => 'Confidentialité',
+    'cookies.titre' => 'Cookies et cartes Google',
+    'cookies.texte' => 'Mahara utilise les cookies nécessaires à la connexion. Si vous êtes d\'accord, Google Maps affiche aussi le lieu des missions et peut déposer ses propres cookies.',
+    'cookies.en_savoir_plus' => 'En savoir plus',
+    'cookies.refuser' => 'Refuser',
+    'cookies.accepter' => 'Accepter',
+    'cookies.choisir' => 'Voir le détail',
+    'cookies.gerer' => 'Gérer les cookies',
+    'cookies.necessaires' => 'Cookies nécessaires',
+    'cookies.necessaires_texte' => 'Connexion, sécurité des formulaires, langue et mémoire de ce choix.',
+    'cookies.toujours' => 'Toujours actifs',
+    'cookies.cartes' => 'Cartes Google Maps',
+    'cookies.cartes_texte' => 'Affichent le lieu des missions. Google reçoit votre adresse IP et peut déposer des cookies.',
+    'cookies.fermer' => 'Fermer',
+    'cookies.enregistrer' => 'Enregistrer',
+    'cookies.enregistre' => 'Votre choix est enregistré.',
 ];

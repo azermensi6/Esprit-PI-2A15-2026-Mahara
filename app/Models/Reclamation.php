@@ -29,6 +29,8 @@ class Reclamation
     private string $auteurEmail = '';   // jointure
     private string $auteurRole = '';   // jointure
     private ?string $admin = null;   // jointure : prénom + nom de l'admin
+    private ?string $pieceJointe = null;      // nom aléatoire du fichier dans uploads/reclamations (NULL = aucune)
+    private ?string $nomPieceJointe = null;   // nom d'origine nettoyé, affiché et proposé au téléchargement
 
     // ------------------------------------------------------------
     // GETTERS
@@ -62,6 +64,22 @@ class Reclamation
     public function getLibelleElement(): ?string
     {
         return $this->libelleElement;
+    }
+
+    public function getPieceJointe(): ?string
+    {
+        return $this->pieceJointe;
+    }
+
+    public function getNomPieceJointe(): ?string
+    {
+        return $this->nomPieceJointe;
+    }
+
+    /** Lien de téléchargement protégé (null = aucune pièce jointe) */
+    public function getLienPieceJointe(): ?string
+    {
+        return $this->pieceJointe !== null ? 'index.php?page=reclamation-piece&id=' . $this->id : null;
     }
 
     public function getStatut(): string
@@ -148,6 +166,12 @@ class Reclamation
         $this->libelleElement = $libelleElement;
     }
 
+    public function setPieceJointe(?string $pieceJointe, ?string $nomPieceJointe): void
+    {
+        $this->pieceJointe    = $pieceJointe;
+        $this->nomPieceJointe = $pieceJointe !== null ? $nomPieceJointe : null;
+    }
+
     public function setStatut(string $statut): void
     {
         $this->statut = $statut;
@@ -230,6 +254,8 @@ class Reclamation
         $reclamation->setAuteurEmail((string) ($row['auteur_email'] ?? ''));
         $reclamation->setAuteurRole((string) ($row['auteur_role'] ?? ''));
         $reclamation->setAdmin(isset($row['admin']) ? (string) $row['admin'] : null);
+        $reclamation->setPieceJointe(isset($row['piece_jointe']) ? (string) $row['piece_jointe'] : null,
+            isset($row['nom_piece_jointe']) ? (string) $row['nom_piece_jointe'] : null);
         $reclamation->automatique = !empty($row['automatique']);      // métier avancé : créée par Mahara (délai dépassé)
 
         return $reclamation;

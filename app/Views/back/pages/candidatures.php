@@ -17,7 +17,7 @@ $livrables = $livrables ?? [];
             <div class="row">
               <div>
                 <h2>Candidatures</h2>
-                <p>P4 · Candidatures et paiements · <?= count($candidatures) ?> candidature(s)<?= isset($filtres[$filtre]) ? ' « ' . e($filtres[$filtre]) . ' »' : '' ?></p>
+                <p>Candidatures et paiements · <?= count($candidatures) ?> candidature(s)<?= isset($filtres[$filtre]) ? ' « ' . e($filtres[$filtre]) . ' »' : '' ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item active" aria-current="page">Candidatures</li></ol></nav>
             </div>

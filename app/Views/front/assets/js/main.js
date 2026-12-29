@@ -58,16 +58,9 @@
     });
   }
 
-  // 3b. Boutons « Supprimer », « Retirer »… : demander confirmation
   // Bouton « Imprimer » (facture) : remplace onclick="window.print()" bloqué par la CSP
   document.querySelectorAll('[data-print]').forEach(function (btn) {
     btn.addEventListener('click', function () { window.print(); });
-  });
-
-  document.querySelectorAll('[data-confirm]').forEach(function (btn) {
-    btn.addEventListener('click', function (e) {
-      if (!window.confirm(btn.getAttribute('data-confirm'))) e.preventDefault();
-    });
   });
 
   // 5. Navbar : ombre et fond flouté dès qu'on fait défiler la page + barre de progression de lecture
@@ -125,18 +118,22 @@
     }, 3200);
   };
 
-  // 8. Newsletter du footer : pas de traitement serveur, on confirme l'inscription à l'écran
-  document.querySelectorAll('form[data-no-submit]').forEach(function (form) {
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var email = form.querySelector('input[type="email"]');
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-        window.maharaToast('Saisissez une adresse email valide.');
-        email.focus();
-        return;
-      }
-      form.reset();
-      window.maharaToast('Merci ! Vous recevrez les nouvelles missions chaque semaine.');
+  // 8. Menu du compte (navbar) : se ferme avec Échap ou un clic à côté
+  document.querySelectorAll('details.menu-compte').forEach(function (menu) {
+    document.addEventListener('click', function (e) { if (!menu.contains(e.target)) menu.open = false; });
+    menu.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !menu.open) return;
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    });
+  });
+
+  // 9. Téléphone : filtres de la liste des missions repliés derrière un bouton
+  document.querySelectorAll('[data-ouvre-filtres]').forEach(function (btn) {
+    var filtres = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!filtres) return;
+    btn.addEventListener('click', function () {
+      btn.setAttribute('aria-expanded', filtres.classList.toggle('ouvert') ? 'true' : 'false');
     });
   });
 

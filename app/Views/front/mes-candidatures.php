@@ -34,7 +34,7 @@ $labelsPaiement = App\Models\Paiement::STATUTS;   // jointure candidature -> pai
     <div class="container">
 
         <?php if ($message): ?>
-            <div class="alert alert-info">
+            <div class="alert alert-<?= !empty($succes) ? 'success' : 'danger' ?>" role="status">
                 <?= htmlspecialchars($message) ?>
             </div>
         <?php endif; ?>
@@ -64,6 +64,11 @@ $labelsPaiement = App\Models\Paiement::STATUTS;   // jointure candidature -> pai
                         <tr>
                             <td>
                                 <strong><?= htmlspecialchars($c['mission']) ?></strong>
+<?php if (!empty($c['date_limite']) && $c['statut'] === 'acceptee' && $c['statut_paiement'] !== 'rembourse'): ?>
+<?php $retard = strtotime($c['date_limite']) < time(); $bientot = !$retard && strtotime($c['date_limite']) - time() < 86400; ?>
+                                <!-- P4 · date limite de livraison : rappel 24 h avant, réclamation automatique après -->
+                                <br><small style="<?= $retard || $bientot ? 'color:#a61b1b;font-weight:700' : '' ?>"><?= $retard ? '⚠️ Date limite dépassée : ' : ($bientot ? '⏳ Moins de 24 h : à livrer avant le ' : '⏳ À livrer avant le ') ?><?= e(dateFr($c['date_limite'], true)) ?></small>
+<?php endif; ?>
 <?php $historique = $historiques[(int) $c['id_candidature']] ?? []; ?>
 <?php if ($historique !== []): ?>
                                 <?php require __DIR__ . '/includes/historique-candidature.php'; ?>
@@ -89,7 +94,7 @@ $labelsPaiement = App\Models\Paiement::STATUTS;   // jointure candidature -> pai
                             <td>
                                 <?php if ($c['statut_paiement']): ?>
                                     <span class="badge <?= $c['statut_paiement'] === 'libere' ? 'badge-green' : ($c['statut_paiement'] === 'rembourse' ? 'badge-red' : 'badge-orange') ?>"><?= e($labelsPaiement[$c['statut_paiement']] ?? $c['statut_paiement']) ?></span>
-                                    <br><small class="text-muted">Vous recevez <?= prix((float) $c['prix_propose'] - (float) $c['commission'], 2) ?> (commission Mahara : <?= e(number_format((float) $c['commission'], 2, ',', ' ')) ?> TND)</small>
+                                    <br><small class="text-muted"><?php if ($c['statut_paiement'] === 'rembourse'): ?>Le client a été remboursé : rien ne vous sera versé.<?php else: ?><?= $c['statut_paiement'] === 'libere' ? 'Vous avez reçu' : 'Vous recevrez' ?> <?= prix((float) $c['prix_propose'] - (float) $c['commission'], 2) ?> (commission Mahara : <?= e(number_format((float) $c['commission'], 2, ',', ' ')) ?> TND)<?php endif; ?></small>
                                 <?php elseif ($c['statut'] === 'acceptee'): ?>
                                     <span class="text-muted">En attente du paiement du client</span>
                                 <?php else: ?>
@@ -137,8 +142,9 @@ $labelsPaiement = App\Models\Paiement::STATUTS;   // jointure candidature -> pai
                                     <small class="text-muted">En attente du paiement du client</small>
                                 <?php elseif ($c['statut'] === 'livree' && $c['statut_paiement'] === 'bloque'): ?>
                                     <small class="text-muted">En attente de la confirmation du client</small>
+                                    <br><a href="index.php?page=reclamation-form" class="btn btn-outline btn-sm" style="margin-top:6px">Signaler un problème</a>
                                 <?php elseif ($c['statut_paiement'] === 'rembourse'): ?>
-                                    <small class="text-muted">Le client a été remboursé</small>
+                                    —
                                 <?php else: ?>
                                     —
                                 <?php endif; ?>
@@ -154,7 +160,7 @@ $labelsPaiement = App\Models\Paiement::STATUTS;   // jointure candidature -> pai
                                     <a href="index.php?page=mission-lieu&amp;id_mission=<?= (int) $c['id_mission'] ?>" class="btn btn-outline btn-sm" style="margin-top:6px" title="Lieu exact et itinéraire">📍 Lieu</a>
                                 <?php endif; ?>
                                 <?php if ($c['statut'] !== 'refusee'): ?>
-                                    <a href="index.php?page=conversation&amp;id=<?= (int) $c['id_candidature'] ?>" class="btn btn-outline btn-sm" style="margin-top:6px">💬<?= (int) $c['messages_non_lus'] > 0 ? ' ' . (int) $c['messages_non_lus'] : '' ?></a>
+                                    <a href="index.php?page=conversation&amp;id=<?= (int) $c['id_candidature'] ?>" class="btn btn-outline btn-sm" style="margin-top:6px">Messages<?= (int) $c['messages_non_lus'] > 0 ? ' (' . (int) $c['messages_non_lus'] . ')' : '' ?></a>
                                 <?php endif; ?>
                             </td>
                         </tr>

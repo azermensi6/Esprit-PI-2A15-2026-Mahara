@@ -12,7 +12,7 @@ $badges = ['en_attente' => 'warning-btn', 'verifiee' => 'success-btn', 'refusee'
             <div class="row">
               <div>
                 <h2>Vérifications étudiantes</h2>
-                <p>P1 · Portfolio · cartes étudiantes lues par OCR (Tesseract.js)</p>
+                <p>Portfolio · cartes étudiantes lues par OCR (Tesseract.js)</p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item active" aria-current="page">Vérifications étudiantes</li></ol></nav>
             </div>

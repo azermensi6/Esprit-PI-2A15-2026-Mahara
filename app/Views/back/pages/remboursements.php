@@ -16,7 +16,7 @@ $tnd = fn($montant) => number_format((float) $montant, 2, ',', ' ') . ' TND';
             <div class="row">
               <div>
                 <h2>Remboursements</h2>
-                <p>P4 · Candidatures et paiements · <?= count($demandes) ?> demande(s)<?= isset($statuts[$statut]) ? ' « ' . e($statuts[$statut]) . ' »' : '' ?></p>
+                <p>Candidatures et paiements · <?= count($demandes) ?> demande(s)<?= isset($statuts[$statut]) ? ' « ' . e($statuts[$statut]) . ' »' : '' ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item"><a href="index.php?page=admin-paiements">Paiements</a></li><li class="breadcrumb-item active" aria-current="page">Remboursements</li></ol></nav>
             </div>
@@ -30,6 +30,13 @@ $tnd = fn($montant) => number_format((float) $montant, 2, ',', ' ') . ' TND';
           <div class="card-style mb-30" role="alert">
             <strong>La table des remboursements n'existe pas encore.</strong>
             Ouvrez <a href="index.php?page=admin-migrations">Mise à jour de la base</a> et exécutez <code>database/p4-candidatures-paiements.sql</code>.
+          </div>
+<?php endif; ?>
+<?php if (!empty($tableAncienne)): ?>
+          <div class="card-style mb-30" role="alert">
+            <strong>La table des remboursements vient d'une autre version du projet</strong> (colonnes <code>reponse_admin</code> / <code>id_admin</code> manquantes) :
+            les demandes existent mais ne peuvent pas être affichées. Ouvrez <a href="index.php?page=admin-migrations">Mise à jour de la base</a>
+            et exécutez <code>database/p4-paiements-avances.sql</code> (aucune demande n'est supprimée).
           </div>
 <?php endif; ?>
 

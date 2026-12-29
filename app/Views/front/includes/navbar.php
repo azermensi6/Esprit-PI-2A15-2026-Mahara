@@ -4,10 +4,8 @@ $currentPage = $currentPage ?? 'accueil';
 
 // Visiteur : liens vers les sections de l'accueil (défilement sur l'accueil, sinon retour à l'accueil)
 $sectionsAccueil = [
-    'espaces'           => t('nav.espaces'),
-    'competences'       => t('nav.competences'),
     'comment-ca-marche' => t('nav.comment'),
-    'missions-recentes' => t('nav.missions'),
+    'missions-ville'    => t('nav.ville'),
 ];
 $ancre = fn(string $id): string => ($currentPage === 'accueil' ? '' : 'index.php?page=accueil') . '#' . $id;
 
@@ -21,6 +19,8 @@ $liensParRole = [
 // Bouton de langue : revient sur la même page après le changement
 $retourLangue = http_build_query(['page' => 'langue', 'l' => langue() === 'fr' ? 'en' : 'fr', 'retour' => $currentPage] + safeRedirectParams($_GET));
 $liensMembre = isLoggedIn() ? ($liensParRole[currentUser()['role']] ?? []) : [];
+// Action principale du rôle : le seul bouton orange de la barre (dans le menu sur téléphone)
+$actionPrincipale = isLoggedIn() ? (['client' => 'publier-mission', 'recruteur' => 'publier-offre'][currentUser()['role']] ?? null) : null;
 ?>
     <a href="#contenu" class="lien-evitement"><?= langue() === 'en' ? 'Skip to content' : 'Aller au contenu' ?></a>
     <!-- Navbar Start -->
@@ -37,13 +37,25 @@ $liensMembre = isLoggedIn() ? ($liensParRole[currentUser()['role']] ?? []) : [];
                 <ul class="navbar-nav">
 <?php if (!isLoggedIn()): ?>
                     <li><a href="<?= $ancre('haut') ?>" class="nav-link <?= isActive('accueil', $currentPage) ?>"><?= e(t('nav.accueil')) ?></a></li>
+                    <li><a href="index.php?page=missions" class="nav-link <?= isActive('missions', $currentPage) ?>"><?= e(t('nav.missions')) ?></a></li>
 <?php foreach ($sectionsAccueil as $id => $libelle): ?>
                     <li><a href="<?= $ancre($id) ?>" class="nav-link"><?= e($libelle) ?></a></li>
 <?php endforeach; ?>
 <?php else: ?>
 <?php foreach ($liensMembre as $page => $libelle): ?>
-                    <li><a href="index.php?page=<?= $page ?>" class="nav-link <?= isActive($page, $currentPage) ?>"><?= e($libelle) ?></a></li>
+                    <li<?= $page === $actionPrincipale ? ' class="nav-mobile"' : '' ?>><a href="index.php?page=<?= $page ?>" class="nav-link <?= isActive($page, $currentPage) ?>"><?= e($libelle) ?></a></li>
 <?php endforeach; ?>
+<?php endif; ?>
+                    <!-- Téléphone : tout ce qui ne tient pas dans la barre -->
+<?php if (isLoggedIn()): ?>
+                    <li class="nav-mobile nav-separateur"><a href="index.php?page=profil" class="nav-link <?= isActive('profil', $currentPage) ?>"><?= e(t('nav.profil')) ?></a></li>
+<?php else: ?>
+                    <li class="nav-mobile nav-separateur"><a href="index.php?page=connexion" class="nav-link <?= isActive('connexion', $currentPage) ?>"><?= e(t('nav.connexion')) ?></a></li>
+<?php endif; ?>
+                    <li class="nav-mobile"><a href="index.php?page=parametres" class="nav-link <?= isActive('parametres', $currentPage) ?>"><?= e(t('nav.parametres')) ?></a></li>
+                    <li class="nav-mobile"><a href="index.php?<?= e($retourLangue) ?>" class="nav-link" lang="<?= langue() === 'fr' ? 'en' : 'fr' ?>"><?= e(t('nav.langue')) ?></a></li>
+<?php if (isLoggedIn()): ?>
+                    <li class="nav-mobile"><a href="index.php?page=deconnexion" class="nav-link"><?= e(t('nav.deconnexion')) ?></a></li>
 <?php endif; ?>
                 </ul>
             </div>
@@ -52,8 +64,17 @@ $liensMembre = isLoggedIn() ? ($liensParRole[currentUser()['role']] ?? []) : [];
                 <a href="index.php?page=parametres" class="navbar-outil js-reglages" title="<?= e(t('nav.parametres')) ?>" aria-label="<?= e(t('nav.parametres')) ?>"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
 <?php if (isLoggedIn()): ?>
 <?php require __DIR__ . '/cloche.php'; ?>
-                <a href="index.php?page=profil" class="btn btn-outline btn-sm" title="<?= e(t('nav.profil')) ?>"><?= e(currentUser()['prenom']) ?></a>
-                <a href="index.php?page=deconnexion" class="btn btn-primary btn-sm"><?= e(t('nav.deconnexion')) ?></a>
+<?php if ($actionPrincipale !== null): ?>
+                <a href="index.php?page=<?= $actionPrincipale ?>" class="btn btn-primary btn-sm btn-action-role"><?= e($liensMembre[$actionPrincipale]) ?></a>
+<?php endif; ?>
+                <details class="menu-compte">
+                    <summary class="btn btn-outline btn-sm lien-profil"><?= avatar((int) currentUser()['id'], currentUser()['prenom'], currentUser()['nom'], 'avatar-mini') ?><?= e(currentUser()['prenom']) ?><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+                    <div class="menu-compte-panneau">
+                        <a href="index.php?page=profil"><?= e(t('nav.profil')) ?></a>
+                        <a href="index.php?page=parametres"><?= e(t('nav.parametres')) ?></a>
+                        <a href="index.php?page=deconnexion"><?= e(t('nav.deconnexion')) ?></a>
+                    </div>
+                </details>
 <?php else: ?>
                 <a href="index.php?page=connexion" class="btn btn-outline btn-sm"><?= e(t('nav.connexion')) ?></a>
                 <a href="index.php?page=inscription" class="btn btn-primary btn-sm"><?= e(t('nav.inscription')) ?></a>

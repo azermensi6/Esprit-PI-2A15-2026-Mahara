@@ -211,10 +211,12 @@ class MissionController extends Controller
     // PAGES
     // ==============================================================
 
-    /** index.php?page=missions : toutes les missions ouvertes (tous les membres) */
+    /** index.php?page=missions : toutes les missions ouvertes (page publique, un compte est demandé pour postuler) */
     public function liste(): void
     {
-        $this->requireLogin('missions', $_GET);
+        if (isLoggedIn()) {                              // membre : compte relu (rôle à jour, compte suspendu déconnecté)
+            $this->requireLogin('missions', $_GET);
+        }
 
         $cats = $_GET['cat'] ?? [];
         $filtres = [
@@ -229,9 +231,10 @@ class MissionController extends Controller
 
         // Métier avancé · matching : pour un étudiant, chaque mission reçoit un score expliqué
         $user = currentUser();
+        $role = $user['role'] ?? null;                   // null = visiteur
         $scores = [];
         $recommandees = [];
-        if ($user['role'] === 'etudiant') {
+        if ($role === 'etudiant') {
             $profil = Matching::profil($user['id']);
             foreach ($missions as $m) {
                 $scores[(int) $m['id_mission']] = Matching::score($m, $profil);
@@ -263,8 +266,8 @@ class MissionController extends Controller
             'nbParCategorie' => $this->nbOuvertesParCategorie(),
             'villes'     => $this->villes(),
             'tris'       => self::TRIS,
-            'role'       => $user['role'],
-            'postulees'  => $user['role'] === 'etudiant' ? $this->missionsPostulees($user['id']) : [],
+            'role'       => $role,
+            'postulees'  => $role === 'etudiant' ? $this->missionsPostulees($user['id']) : [],
             'flash'      => takeFlash(),
         ]);
     }

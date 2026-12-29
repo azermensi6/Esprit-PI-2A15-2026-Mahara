@@ -51,7 +51,7 @@ html[data-theme="sombre"] .dp-panneau{--dp-bg:#1C335F;--dp-txt:#E6EDF8;box-shado
     <!-- Form Start -->
     <section class="section">
         <div class="container">
-            <form id="form-realisation" class="card form-card" action="index.php?page=ajouter-realisation<?= $edition ? '&amp;id=' . (int) $id : '' ?>" method="post" novalidate>
+            <form id="form-realisation" class="card form-card" action="index.php?page=ajouter-realisation<?= $edition ? '&amp;id=' . (int) $id : '' ?>" method="post" enctype="multipart/form-data" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                 <h3 style="margin-bottom:20px"><?= $edition ? 'Modifier votre réalisation' : 'Votre réalisation' ?></h3>
 <?php if ($errors !== []): ?>
@@ -91,6 +91,17 @@ html[data-theme="sombre"] .dp-panneau{--dp-bg:#1C335F;--dp-txt:#E6EDF8;box-shado
                         <textarea id="description" name="description" class="form-control" maxlength="2000" placeholder="Le contexte, ce que vous avez fait, les outils utilisés…"><?= e($old['description']) ?></textarea>
                         <small class="form-error" data-erreur="description"><?= e($errors['description'] ?? '') ?></small>
                     </div>
+                    <div class="form-group full">
+                        <label for="image">Image de votre travail <small class="text-muted">(facultatif)</small></label>
+                        <img id="image-apercu" class="rea-image rea-apercu" src="<?= e($image ?? 'data:,') ?>" alt="Aperçu de l'image"<?= $image === null ? ' hidden' : '' ?>>
+                        <input id="image" name="image" type="file" class="form-control" accept="image/jpeg,image/png,image/webp" aria-describedby="image-aide">
+                        <small class="form-help" id="image-aide">JPG, PNG ou WEBP, 4 Mo maximum. Envoyez seulement un travail que vous avez le droit de montrer.</small>
+                        <small class="form-error" data-erreur="image"><?= e($errors['image'] ?? '') ?></small>
+<?php if ($image !== null): ?>
+                        <label class="check"><input type="checkbox" name="retirer_image" value="1"> Retirer l'image</label>
+<?php endif; ?>
+                        <label class="check"><input id="visible_accueil" type="checkbox" name="visible_accueil" value="1"<?= $visible ? ' checked' : '' ?>> <span>Afficher cette image sur la page d'accueil. Tous les visiteurs verront l'image, le titre et la compétence, jamais votre nom.</span></label>
+                    </div>
                 </div>
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary"><?= $edition ? 'Enregistrer les modifications' : 'Publier la réalisation' ?></button>
@@ -106,6 +117,7 @@ html[data-theme="sombre"] .dp-panneau{--dp-bg:#1C335F;--dp-txt:#E6EDF8;box-shado
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 <?php require_once __DIR__ . '/includes/scripts.php'; ?>
 <script src="app/Views/front/assets/js/date-listes.js"></script>
+<script src="app/Views/front/assets/js/realisation-image.js"></script>
 </body>
 
 </html>

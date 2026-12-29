@@ -40,6 +40,17 @@ $err = fn(string $champ) => '<small class="field-error" data-erreur="' . $champ 
             </p>
 <?php endif; ?>
             <p><?= nl2br(e($r->getDescription())) ?></p>
+<?php if ($r->getLienPieceJointe() !== null): ?>
+            <!-- Pièce jointe de l'auteur : envoyée par index.php?page=reclamation-piece (droits vérifiés) -->
+            <div style="margin-top:16px;padding:12px 14px;border-radius:8px;border:1px solid var(--border, #e5e9f2)">
+              📎 Pièce jointe : <a href="<?= e($r->getLienPieceJointe()) ?>" target="_blank" rel="noopener"><strong><?= e($r->getNomPieceJointe()) ?></strong></a>
+<?php $taille = App\Services\FichierPrive::taille($r->getPieceJointe(), App\Controllers\ReclamationController::DOSSIER_PIECES); ?>
+              <?= $taille !== '' ? '<small class="text-muted"> · ' . e($taille) . '</small>' : '<small class="text-muted"> · fichier introuvable sur le serveur</small>' ?>
+<?php if (preg_match('/\.(jpg|png|webp)$/', $r->getPieceJointe())): ?>
+              <br><a href="<?= e($r->getLienPieceJointe()) ?>" target="_blank" rel="noopener"><img src="<?= e($r->getLienPieceJointe()) ?>" alt="Aperçu de la pièce jointe" style="max-width:100%;max-height:320px;margin-top:10px;border-radius:6px"></a>
+<?php endif; ?>
+            </div>
+<?php endif; ?>
             <p class="text-muted" style="margin-top:16px">
               Statut actuel : <strong><?= e($statuts[$r->getStatut()] ?? $r->getStatut()) ?></strong>
               <?php if ($r->getAdmin() !== null): ?> · traitée par <?= e($r->getAdmin()) ?><?php endif; ?>

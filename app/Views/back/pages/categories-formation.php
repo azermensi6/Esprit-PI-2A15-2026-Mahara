@@ -11,7 +11,7 @@
             <div class="row">
               <div>
                 <h2>Catégories de formation</h2>
-                <p>P5 · Formations · <?= count($categories) ?> catégorie(s)</p>
+                <p>Formations · <?= count($categories) ?> catégorie(s)</p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item active" aria-current="page">Catégories de formation</li></ol></nav>
             </div>

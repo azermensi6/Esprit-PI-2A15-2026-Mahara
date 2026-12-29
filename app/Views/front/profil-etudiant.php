@@ -27,7 +27,7 @@ $c = $confiance;
 <?php endif; ?>
             <div class="detail-grid">
                 <div class="card">
-                    <span class="avatar" style="width:64px;height:64px;font-size:24px"><?= e(mb_strtoupper(mb_substr($etudiant['prenom'], 0, 1) . mb_substr($etudiant['nom'], 0, 1))) ?></span>
+                    <?= avatar((int) $etudiant['id_utilisateur'], $etudiant['prenom'], $etudiant['nom'], '', 'width:88px;height:88px;font-size:30px') ?>
                     <h1 style="font-size:clamp(28px,3vw,38px);margin-top:12px"><?= e($etudiant['prenom'] . ' ' . $etudiant['nom']) ?></h1>
                     <p class="text-muted"><?= $c['verifie'] ? '✓ Étudiant vérifié · ' : '' ?><?= e($etudiant['ville'] ?: 'Tunisie') ?> · membre depuis <?= e(dateFr($etudiant['date_inscription'])) ?> · <?= e($recompenses['niveau']) ?> (<?= (int) $recompenses['points'] ?> pts)</p>
 
@@ -35,6 +35,14 @@ $c = $confiance;
 <?php if ($realisations === []): ?>
                     <p class="text-muted">Aucune réalisation publiée pour le moment.</p>
 <?php else: ?>
+<?php $avecImage = array_filter(array_map(fn(array $r): array => $r + ['url' => App\Models\ImageRealisation::url($images[$r['id_realisation']] ?? null)], $realisations), fn(array $r): bool => $r['url'] !== null); ?>
+<?php if ($avecImage !== []): ?>
+                    <div class="rea-images">
+<?php foreach ($avecImage as $r): ?>
+                        <img class="rea-image" src="<?= e($r['url']) ?>" alt="<?= e($r['titre']) ?>" loading="lazy">
+<?php endforeach; ?>
+                    </div>
+<?php endif; ?>
                     <ul class="raisons" style="font-size:15px">
 <?php foreach ($realisations as $r): ?>
                         <li><strong><?= e($r['titre']) ?></strong> · <?= e($r['competence']) ?><?= $r['lien'] ? ' · <a href="' . e($r['lien']) . '" target="_blank" rel="noopener noreferrer">voir</a>' : '' ?></li>

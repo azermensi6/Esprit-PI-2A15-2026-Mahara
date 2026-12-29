@@ -1,9 +1,12 @@
 <?php
 /**
  * Vue : page d'accueil.
- * Reçoit : $user (null = visiteur), $stats (chiffres publics), $missions (3 dernières missions ouvertes),
- *          $espace (tableau de bord du membre : stats + actions), $flash
+ * Reçoit : $user (null = visiteur), $missions (5 dernières missions ouvertes),
+ *          $categories (catégories avec des missions ouvertes : id, nom, nb), $derniereMission, $espace (tableau de bord du membre : stats + actions), $flash
  *
+ *          $galerie (images que des étudiants ont accepté d'afficher, sans leur nom), $formations et $offres (à venir)
+ * Ordre : hero, (Mon espace), missions, galerie, démo du paiement bloqué, comment ça marche,
+ *         formations et stages, ville, appel final.
  * Règle de conception : un membre connecté ne voit QUE son espace.
  * Le choix « étudiant / client / recruteur » n'est proposé qu'aux visiteurs (inscription).
  */
@@ -35,12 +38,12 @@ $etapes = [
     'etudiant'  => [
         ['Créez votre profil vérifié', 'Inscrivez-vous avec votre email universitaire, ajoutez vos compétences et votre portfolio.'],
         ['Choisissez une mission', 'Filtrez les missions par compétence, par budget et par ville, puis envoyez votre proposition.'],
-        ['Soyez payé en dinars', 'Le paiement est bloqué sur la plateforme, puis versé dès que le client valide votre travail.'],
+        ['Soyez payé en dinars', 'Le paiement est bloqué sur la plateforme, puis versé dès que le client valide votre travail. Mahara garde 10 % de commission.'],
     ],
     'client'    => [
-        ['Publiez votre besoin', 'Titre, budget, délai : votre mission est en ligne en deux minutes.'],
+        ['Publiez votre besoin', 'Titre, budget en dinars, délai et ville : les étudiants voient votre mission tout de suite.'],
         ['Choisissez votre étudiant', 'Comparez les propositions, les prix et les portfolios des candidats.'],
-        ['Payez après validation', 'Votre paiement reste bloqué jusqu\'à ce que vous validiez le travail livré.'],
+        ['Payez en sécurité', 'Vous réglez le prix convenu. Il reste bloqué jusqu\'à ce que vous validiez le travail livré.'],
     ],
     'recruteur' => [
         ['Présentez votre entreprise', 'Créez votre fiche entreprise : l\'équipe Mahara la vérifie.'],
@@ -50,16 +53,11 @@ $etapes = [
 ];
 $ongletsEtapes = $role !== null && isset($etapes[$role]) ? [$role => $etapes[$role]] : $etapes;
 
-// Compétences mises en avant (recherche par mot-clé dans les missions)
-$competences = [
-    ['Développement web', 'Sites vitrines, boutiques en ligne', 'développement', '<path d="M8 6l-6 6 6 6"/><path d="M16 6l6 6-6 6"/>'],
-    ['Design graphique', 'Logos, affiches, visuels', 'design', '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'],
-    ['Réseaux sociaux', 'Pages Facebook et Instagram', 'réseaux', '<path d="M4 4h16v12H8l-4 4z"/>'],
-    ['Cours particuliers', 'Soutien scolaire, langues', 'cours', '<path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/>'],
-    ['Traduction', 'Arabe, français, anglais', 'traduction', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/>'],
-    ['Saisie et Excel', 'Tableaux, données, factures', 'excel', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 10v10"/>'],
-    ['Vidéo et photo', 'Montage, reels, retouche', 'vidéo', '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>'],
-    ['Missions Ville', 'Pour votre municipalité et les associations', 'ville', '<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/>'],
+// Présentation de chaque espace, à côté de ses étapes (visiteur)
+$espaces = [
+    'etudiant'  => ['Vous proposez vos compétences', 'Profil vérifié, portfolio et avis clients : chaque mission prépare la suivante.', 'Créer mon profil étudiant'],
+    'client'    => ['Vous avez un besoin à confier', 'Commerce, association ou particulier : un étudiant près de chez vous peut s\'en charger.', 'Créer un compte client'],
+    'recruteur' => ['Vous cherchez un stagiaire ou un employé', 'Recherchez par compétence et par ville, avec les missions déjà réalisées sous les yeux.', 'Créer un compte recruteur'],
 ];
 
 // Icônes des raccourcis de l'espace membre
@@ -81,7 +79,7 @@ $icones = [
 <head>
 <?php require_once __DIR__ . '/includes/head.php'; ?>
 <link rel="stylesheet" href="app/Views/front/assets/css/demo-video.css">
-<link rel="stylesheet" href="app/Views/front/assets/css/morph3d.css">
+<link rel="stylesheet" href="app/Views/front/assets/css/accueil.css?v=<?= @filemtime(__DIR__ . '/assets/css/accueil.css') ?>">
 </head>
 
 <body class="page-accueil">
@@ -91,12 +89,13 @@ $icones = [
     <!-- ========== Contenu spécifique de la page : début ========== -->
 
     <!-- Hero Start -->
-    <section class="hero hero-modern" id="haut">
+    <section class="hero hero-modern hero-video<?= $user ? ' hero-membre' : '' ?>" id="haut">
         <div class="hero-bg" aria-hidden="true">
-            <span class="blob blob-1" data-parallax="30"></span>
-            <span class="blob blob-2" data-parallax="-20"></span>
-            <span class="blob blob-3" data-parallax="15"></span>
-            <span class="hero-grid"></span>
+            <!-- Vidéo de fond : muette (obligatoire pour l'autoplay), hero.jpg s'affiche en attendant -->
+            <video class="hero-video-media" autoplay muted loop playsinline tabindex="-1">
+                <source src="app/Views/front/assets/video/hero.mp4" type="video/mp4">
+            </video>
+            <span class="hero-video-overlay"></span>
         </div>
         <div class="container">
             <div>
@@ -120,10 +119,7 @@ $icones = [
 
 <?php if ($role !== 'admin'): ?>
                 <form class="search-box reveal" data-reveal action="index.php" method="get">
-                    <input type="hidden" name="page" value="<?= $user ? $pageRecherche : 'connexion' ?>">
-<?php if (!$user): ?>
-                    <input type="hidden" name="redirect" value="missions">
-<?php endif; ?>
+                    <input type="hidden" name="page" value="<?= $pageRecherche ?>">
                     <label for="hero-search" class="visually-hidden"><?= $pageRecherche === 'offres' ? 'Rechercher une offre' : 'Rechercher une mission' ?></label>
                     <svg class="icon search-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
                     <input id="hero-search" type="search" name="q" maxlength="80" placeholder="<?= $pageRecherche === 'offres' ? 'Ex. développeur, stage marketing…' : 'Ex. logo, site web, cours de maths…' ?>">
@@ -146,73 +142,10 @@ $icones = [
                 <p class="hero-login reveal" data-reveal>Déjà membre ? <a href="index.php?page=connexion">Connectez-vous</a></p>
 <?php endif; ?>
             </div>
-
-            <div class="hero-visual hero-morph">
-                <!-- Morph 3D en particules : toque → ordinateur → carte de la Tunisie (assets/js/morph3d.js) -->
-                <div class="morph-scene" id="mahara-morph" aria-hidden="true"
-                     data-villes="<?= e(json_encode($villesMissions ?? [], JSON_UNESCAPED_UNICODE)) ?>"
-                     data-derniere="<?= (int) ($derniereMission ?? 0) ?>"></div>
-                <div class="morph-caption" aria-live="polite">
-                    <div class="morph-step" id="morph-step">01 · Étudiant</div>
-                    <div class="morph-title" id="morph-title">Vous avez un talent</div>
-                </div>
-                <div class="morph-dots" id="morph-dots">
-                    <button type="button" class="on" aria-label="Forme 1 : étudiant"></button>
-                    <button type="button" aria-label="Forme 2 : compétences"></button>
-                    <button type="button" aria-label="Forme 3 : missions en Tunisie"></button>
-                </div>
-
-                <!-- Affiché seulement si la 3D n'est pas disponible (navigateur sans WebGL) -->
-                <div class="morph-fallback">
-<?php $vedette = $missions[0] ?? null; ?>
-                <article class="card card-shadow mission-card float-card" data-tilt>
-<?php if ($vedette): ?>
-                    <div class="top"><span class="badge"><?= e($vedette['categorie']) ?></span><span class="price"><?= e(0 + $vedette['budget']) ?> TND</span></div>
-                    <h3><?= e($vedette['titre']) ?></h3>
-                    <div class="meta"><span><?= e($vedette['ville'] ?: 'À distance') ?></span><span><?= (int) $vedette['delai_jours'] ?> jours</span><span>Nouvelle mission</span></div>
-<?php if ($role === 'etudiant'): ?>
-                    <a href="index.php?page=postuler&amp;id_mission=<?= (int) $vedette['id_mission'] ?>" class="btn btn-blue btn-block">Postuler</a>
-<?php elseif ($user): ?>
-                    <a href="index.php?page=missions" class="btn btn-blue btn-block">Voir les missions</a>
-<?php else: ?>
-                    <a href="index.php?page=inscription&amp;role=etudiant&amp;redirect=postuler&amp;id_mission=<?= (int) $vedette['id_mission'] ?>" class="btn btn-blue btn-block">Postuler</a>
-<?php endif; ?>
-<?php else: ?>
-                    <div class="top"><span class="badge">Réseaux sociaux</span><span class="price">120 TND</span></div>
-                    <h3>Créer la page Facebook d'une pâtisserie</h3>
-                    <div class="meta"><span>La Marsa</span><span>3 jours</span><span>Exemple</span></div>
-<?php endif; ?>
-                </article>
-                <div class="profile-strip float-card delay" data-tilt>
-                    <div class="avatar"><?= $user ? e(mb_strtoupper(mb_substr($user['prenom'], 0, 1) . mb_substr($user['nom'], 0, 1))) : 'YB' ?></div>
-                    <div style="flex:1">
-                        <strong><?= $user ? e($user['prenom'] . ' ' . mb_substr($user['nom'], 0, 1) . '.') . ' · ' . e($nomsRoles[$role] ?? '') : 'Yasmine B. · Étudiante vérifiée' ?></strong>
-                        <small><?= $user ? 'Connecté(e) · ' . e($user['email']) : 'Design graphique · Tunis' ?></small>
-                    </div>
-                    <span class="text-orange"><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-                </div>
-                </div>
-                <div class="floating-chip chip-1" aria-hidden="true"><span class="chip-dot green"></span> Paiement sécurisé</div>
-                <div class="floating-chip chip-2" aria-hidden="true"><span class="chip-dot orange"></span> <span data-live-total><?= (int) $stats['missions'] ?></span> missions ouvertes</div>
-            </div>
         </div>
-        <a href="#<?= $user ? 'mon-espace' : 'espaces' ?>" class="scroll-hint" aria-label="Descendre"><span></span></a>
+        <a href="#<?= $user ? 'mon-espace' : 'missions-recentes' ?>" class="scroll-hint" aria-label="Descendre"><span></span></a>
     </section>
     <!-- Hero End -->
-
-
-    <!-- Marquee Start -->
-    <div class="marquee" aria-hidden="true">
-        <div class="marquee-track">
-<?php for ($k = 0; $k < 2; $k++): ?>
-<?php foreach (['Tunis', 'Design', 'Sfax', 'Développement web', 'Sousse', 'Traduction', 'Nabeul', 'Réseaux sociaux', 'Ariana', 'Cours particuliers', 'Bizerte', 'Vidéo et photo', 'Monastir', 'Missions Ville'] as $mot): ?>
-            <span><?= $mot ?></span>
-<?php endforeach; ?>
-<?php endfor; ?>
-        </div>
-    </div>
-    <!-- Marquee End -->
-
 
 <?php if ($user): ?>
     <!-- Member space Start -->
@@ -253,83 +186,84 @@ $icones = [
         </div>
     </section>
     <!-- Member space End -->
-<?php else: ?>
-    <!-- Roles Start -->
-    <section class="section" id="espaces">
-        <div class="container">
-            <div class="section-head reveal" data-reveal><div><h2>Un espace pour chacun</h2><p>Trois types de comptes, une seule plateforme. Choisissez le vôtre à l'inscription.</p></div></div>
-            <div class="grid grid-3">
-                <article class="card role-card role-etudiant spotlight reveal" data-reveal data-tilt>
-                    <svg class="icon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/><path d="M22 9v6"/></svg>
-                    <h3>Étudiant freelance</h3>
-                    <p class="text-muted">Vous proposez vos compétences et vous réalisez des missions.</p>
-                    <ul><li>Profil vérifié et portfolio</li><li>Missions adaptées à votre niveau</li><li>Paiement en dinars et avis clients</li></ul>
-                    <a href="index.php?page=inscription&amp;role=etudiant" class="btn btn-primary btn-block">Créer mon profil étudiant</a>
-                </article>
-                <article class="card role-card role-client spotlight reveal" data-reveal data-tilt>
-                    <svg class="icon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1-5h14l1 5"/><path d="M4 9v11h16V9"/><path d="M4 9h16"/><path d="M10 20v-6h4v6"/></svg>
-                    <h3>Client</h3>
-                    <p class="text-muted">Vous avez un besoin ou un problème, vous le publiez et un étudiant le résout.</p>
-                    <ul><li>Publiez votre besoin en quelques minutes</li><li>Recevez les offres des étudiants</li><li>Payez seulement après validation</li></ul>
-                    <a href="index.php?page=inscription&amp;role=client" class="btn btn-blue btn-block">Créer un compte client</a>
-                </article>
-                <article class="card role-card role-recruteur spotlight reveal" data-reveal data-tilt>
-                    <svg class="icon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>
-                    <h3>Recruteur</h3>
-                    <p class="text-muted">Vous cherchez des talents à embaucher en stage ou en emploi.</p>
-                    <ul><li>Recherche par compétence et par ville</li><li>Missions réalisées visibles</li><li>Publiez vos offres de stage et d'emploi</li></ul>
-                    <a href="index.php?page=inscription&amp;role=recruteur" class="btn btn-dark btn-block">Créer un compte recruteur</a>
-                </article>
-            </div>
-        </div>
-    </section>
-    <!-- Roles End -->
 <?php endif; ?>
 
 
-    <!-- Stats Start -->
-    <section class="section stats-band">
+    <!-- Missions Start -->
+    <section class="section missions-panneau" id="missions-recentes">
         <div class="container">
-            <div class="grid grid-4">
-                <div class="stat-big reveal" data-reveal><strong data-count="<?= $stats['etudiants'] ?>"><?= $stats['etudiants'] ?></strong><span>étudiants actifs</span></div>
-                <div class="stat-big reveal" data-reveal><strong data-count="<?= $stats['missions'] ?>"><?= $stats['missions'] ?></strong><span>missions ouvertes</span></div>
-                <div class="stat-big reveal" data-reveal><strong data-count="<?= $stats['offres'] ?>"><?= $stats['offres'] ?></strong><span>offres d'emploi</span></div>
-                <div class="stat-big reveal" data-reveal><strong data-count="<?= $stats['formations'] ?>"><?= $stats['formations'] ?></strong><span>formations</span></div>
+            <div class="section-head"><h2>Missions ouvertes en ce moment</h2><a href="index.php?page=missions" class="link-arrow">Voir toutes les missions</a></div>
+<?php if ($categories !== []): ?>
+            <nav class="missions-filtres" aria-label="Missions par compétence">
+<?php foreach ($categories as $c): ?>
+                <a href="index.php?page=missions&amp;cat[]=<?= $c['id'] ?>"><?= e($c['nom']) ?> <span><?= $c['nb'] ?></span></a>
+<?php endforeach; ?>
+            </nav>
+<?php endif; ?>
+<?php if ($missions === []): ?>
+            <div class="missions-liste missions-vide">
+                <h3>Aucune mission ouverte pour le moment</h3>
+                <p class="text-muted">Les nouvelles missions apparaîtront ici dès leur publication.</p>
+<?php if ($role === 'client'): ?>
+                <a href="index.php?page=publier-mission" class="btn btn-primary">Publier la première</a>
+<?php endif; ?>
             </div>
+<?php else: ?>
+            <ul class="missions-liste">
+<?php foreach ($missions as $m): ?>
+<?php $citoyenne = ($m['type_mission'] ?? 'standard') === 'citoyenne'; ?>
+                <li>
+                    <div class="mission-ligne-texte">
+                        <h3><?= e($m['titre']) ?> <?= badgeNouveau($m['date_publication']) ?></h3>
+                        <p><span><?= e($m['categorie']) ?></span><span><?= e($m['ville'] ?: 'À distance') ?></span><span><?= (int) $m['delai_jours'] ?> jour<?= $m['delai_jours'] > 1 ? 's' : '' ?></span><?= !empty($m['urgente_active']) ? '<span class="mission-urgente">Urgente</span>' : '' ?><?= $citoyenne ? '<span>Mission citoyenne, ' . (int) $m['points'] . ' points</span>' : '' ?></p>
+                    </div>
+                    <strong class="mission-ligne-prix"><?= $citoyenne ? 'Bénévole' : prix($m['budget']) ?></strong>
+<?php if ($role === 'etudiant' || $role === null): ?>
+                    <a href="index.php?<?= $role === null ? 'page=inscription&amp;role=etudiant&amp;redirect=postuler' : 'page=postuler' ?>&amp;id_mission=<?= (int) $m['id_mission'] ?>" class="btn btn-outline btn-sm" aria-label="Postuler à la mission <?= e($m['titre']) ?>">Postuler</a>
+<?php endif; ?>
+                </li>
+<?php endforeach; ?>
+            </ul>
+<?php endif; ?>
         </div>
     </section>
-    <!-- Stats End -->
+    <!-- Missions End -->
 
 
-<?php if ($role === null || $role === 'etudiant' || $role === 'client'): ?>
-    <!-- Skills Start -->
-    <section class="section" id="competences">
+<?php if ($galerie !== []): ?>
+    <!-- Galerie Start -->
+    <section class="section galerie-section" id="realisations">
         <div class="container">
-            <div class="section-head reveal" data-reveal><div><h2>Explorez par compétence</h2><p><?= $role === 'client' ? 'Trouvez la bonne compétence pour votre besoin.' : 'Des missions adaptées à votre niveau, dans votre quartier ou à distance.' ?></p></div></div>
-            <div class="grid grid-4">
-<?php foreach ($competences as $i => [$titre, $texte, $motCle, $svg]): ?>
-                <a href="<?= e($lien('missions', ['q' => $motCle])) ?>" class="card skill-card spotlight reveal<?= $i === 7 ? ' highlight' : '' ?>" data-reveal><svg class="icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><?= $svg ?></svg><strong><?= $titre ?></strong><small><?= $texte ?></small></a>
+            <div class="section-head">
+                <h2>Réalisé par des étudiants</h2>
+<?php if ($role === 'etudiant'): ?>
+                <a href="index.php?page=ajouter-realisation" class="btn btn-primary">Montrer mon travail</a>
+<?php elseif ($role === null || $role === 'client'): ?>
+                <a href="index.php?page=<?= $role === null ? 'inscription&amp;role=client' : 'publier-mission' ?>" class="btn btn-primary">Confier un projet</a>
+<?php endif; ?>
+            </div>
+            <div class="galerie" tabindex="0" role="group" aria-label="Réalisations des étudiants">
+<?php foreach ($galerie as $g): ?>
+                <figure style="--r:<?= $g['ratio'] ?>">
+                    <img src="<?= e($g['url']) ?>" width="<?= $g['largeur'] ?>" height="<?= $g['hauteur'] ?>" alt="<?= e($g['titre']) ?>" loading="lazy" decoding="async">
+                    <figcaption><strong><?= e($g['titre']) ?></strong><span><?= e($g['competence']) ?></span></figcaption>
+                </figure>
 <?php endforeach; ?>
             </div>
         </div>
     </section>
-    <!-- Skills End -->
+    <!-- Galerie End -->
 <?php endif; ?>
 
 
-<?php if ($role === null || $role === 'client'): ?>
-    <!-- Vidéo animée Start -->
+<?php if ($role === null): ?>
+    <!-- Démo du paiement bloqué Start -->
     <section class="section" id="en-video">
         <div class="container demo-video">
-            <div class="reveal" data-reveal>
-                <h2>Recevez des propositions <span>en quelques minutes</span></h2>
-                <p class="text-muted">Décrivez votre besoin une seule fois : les étudiants qualifiés vous répondent avec leur prix, et vous choisissez.</p>
-                <ul class="demo-liste">
-                    <li><span class="step-num">1</span><div><strong>Publiez votre mission</strong><p>Description, budget en dinars et ville.</p></div></li>
-                    <li><span class="step-num blue">2</span><div><strong>Les étudiants postulent</strong><p>Chacun envoie un message et son prix.</p></div></li>
-                    <li><span class="step-num orange">3</span><div><strong>Choisissez et payez en sécurité</strong><p>Le paiement reste bloqué jusqu'à votre validation.</p></div></li>
-                </ul>
-                <a class="btn btn-primary" href="<?= e($role === 'client' ? 'index.php?page=publier-mission' : 'index.php?page=inscription') ?>">Publier une mission</a>
+            <div>
+                <h2>Votre argent reste bloqué jusqu'à votre validation</h2>
+                <p class="demo-texte">Vous publiez votre besoin, les étudiants proposent leur prix, vous choisissez. Le paiement attend sur Mahara et l'étudiant le reçoit quand vous confirmez la livraison.</p>
+                <a class="btn btn-primary" href="index.php?page=inscription&amp;role=client">Publier une mission</a>
             </div>
 
             <div class="demo-ecran reveal" data-reveal data-demo>
@@ -358,13 +292,13 @@ $icones = [
                         <svg class="ic-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>
                     </button>
                     <div class="demo-progression"><span></span></div>
-                    <span class="demo-temps">0:12</span>
+                    <span class="demo-temps">Exemple</span>
                 </div>
                 <p class="sr-only">Animation : un client publie une mission de logo, reçoit trois propositions d'étudiants, en choisit une et paie de façon sécurisée.</p>
             </div>
         </div>
     </section>
-    <!-- Vidéo animée End -->
+    <!-- Démo du paiement bloqué End -->
 <?php endif; ?>
 
 
@@ -372,21 +306,30 @@ $icones = [
     <!-- Steps Start -->
     <section class="section section-alt" id="comment-ca-marche">
         <div class="container">
-            <div class="section-head reveal" data-reveal><div><h2>Comment ça marche</h2><?php if (count($ongletsEtapes) === 1): ?><p>Trois étapes, pour votre espace <?= e(mb_strtolower($nomsRoles[$role])) ?>.</p><?php endif; ?></div>
+            <div class="section-head"><h2>Comment ça marche</h2>
 <?php if (count($ongletsEtapes) > 1): ?>
                 <div class="tabs" role="tablist" aria-label="Choisir un espace">
 <?php foreach (array_keys($ongletsEtapes) as $i => $cle): ?>
-                    <button type="button" class="tab<?= $i === 0 ? ' active' : '' ?>" role="tab" id="tab-<?= $cle ?>" aria-controls="steps-<?= $cle ?>" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>"><?= e($nomsRoles[$cle]) ?></button>
+                    <button type="button" class="tab<?= $i === 0 ? ' active' : '' ?>" role="tab" id="tab-<?= $cle ?>" aria-controls="steps-<?= $cle ?>" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>"><?= $cle === 'etudiant' ? 'Étudiant' : e($nomsRoles[$cle]) ?></button>
 <?php endforeach; ?>
                     <span class="tab-indicator" aria-hidden="true"></span>
                 </div>
 <?php endif; ?>
             </div>
 <?php $i = 0; foreach ($ongletsEtapes as $cle => $liste): ?>
-            <div class="grid grid-3 steps" id="steps-<?= $cle ?>" role="tabpanel" aria-labelledby="tab-<?= $cle ?>" <?= $i++ > 0 ? 'hidden' : '' ?>>
-<?php foreach ($liste as $n => [$titre, $texte]): ?>
-                <div class="card step-card reveal" data-reveal><span class="step-num <?= ['', 'blue', 'orange'][$n] ?>"><?= $n + 1 ?></span><h3><?= e($titre) ?></h3><p class="text-muted"><?= e($texte) ?></p></div>
+            <div class="parcours<?= $user ? ' parcours-membre' : '' ?>" id="steps-<?= $cle ?>" <?= $user ? '' : 'role="tabpanel" aria-labelledby="tab-' . $cle . '"' ?> <?= $i++ > 0 ? 'hidden' : '' ?>>
+<?php if (!$user): ?>
+                <div class="parcours-intro">
+                    <h3><?= e($espaces[$cle][0]) ?></h3>
+                    <p><?= e($espaces[$cle][1]) ?></p>
+                    <a href="index.php?page=inscription&amp;role=<?= $cle ?>" class="btn btn-dark"><?= e($espaces[$cle][2]) ?></a>
+                </div>
+<?php endif; ?>
+                <ol class="parcours-etapes">
+<?php foreach ($liste as [$titre, $texte]): ?>
+                    <li><strong><?= e($titre) ?></strong><p><?= e($texte) ?></p></li>
 <?php endforeach; ?>
+                </ol>
             </div>
 <?php endforeach; ?>
         </div>
@@ -395,57 +338,68 @@ $icones = [
 <?php endif; ?>
 
 
-    <!-- Missions Start -->
-    <section class="section" id="missions-recentes">
+<?php if ($formations !== [] || $offres !== []): ?>
+<?php
+// Visiteur : l'inscription d'abord, puis retour sur la formation ou l'offre choisie
+$lienDetail = fn(string $page, int $id): string => 'index.php?' . ($role === null ? 'page=inscription&amp;role=etudiant&amp;redirect=' : 'page=') . $page . '&amp;id=' . $id;
+$modes = App\Controllers\FormationController::MODES;
+?>
+    <!-- Formations et stages Start -->
+    <section class="section" id="formations-stages">
         <div class="container">
-            <div class="section-head reveal" data-reveal><div><h2>Missions récentes</h2><p>Les derniers besoins publiés par les clients.</p></div><a href="<?= e($lien('missions')) ?>" class="link-arrow">Voir toutes les missions →</a></div>
-<?php if ($missions === []): ?>
-            <div class="card empty-state reveal" data-reveal>
-                <h3>Aucune mission ouverte pour le moment</h3>
-                <p class="text-muted">Les nouvelles missions apparaîtront ici dès leur publication.</p>
-<?php if ($role === 'client'): ?>
-                <a href="index.php?page=publier-mission" class="btn btn-primary">Publier la première</a>
+            <div class="avenir-tete">
+                <h2>Apprendre, puis décrocher un stage</h2>
+<?php if ($role === null): ?>
+                <p>Un compte étudiant gratuit suffit pour s'inscrire et postuler.</p>
 <?php endif; ?>
             </div>
-<?php else: ?>
-            <div class="grid grid-3">
-<?php foreach ($missions as $m): ?>
-                <article class="card mission-card spotlight reveal" data-reveal data-tilt>
-<?php $citoyenne = ($m['type_mission'] ?? 'standard') === 'citoyenne'; ?>
-                    <div class="top"><span class="badge"><?= e($m['categorie']) ?></span><span class="price"><?= $citoyenne ? 'Bénévole' : prix($m['budget']) ?></span></div>
-<?php if (!empty($m['urgente_active']) || $citoyenne): ?>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap"><?= !empty($m['urgente_active']) ? '<span class="badge badge-urgent">🔥 Urgente</span>' : '' ?><?= $citoyenne ? '<span class="badge badge-citoyen">🏛️ Citoyenne · +' . (int) $m['points'] . ' pts</span>' : '' ?></div>
-<?php endif; ?>
-                    <h3><?= e($m['titre']) ?></h3>
-                    <div class="meta"><span><?= e($m['ville'] ?: 'À distance') ?></span><span><?= (int) $m['delai_jours'] ?> jours</span><span><?= dateFr($m['date_publication']) ?></span></div>
-<?php if ($role === 'etudiant'): ?>
-                    <a href="index.php?page=postuler&amp;id_mission=<?= (int) $m['id_mission'] ?>" class="btn btn-blue btn-sm" style="align-self:flex-start">Postuler</a>
-<?php elseif ($role === null): ?>
-                    <a href="index.php?page=inscription&amp;role=etudiant&amp;redirect=postuler&amp;id_mission=<?= (int) $m['id_mission'] ?>" class="btn btn-outline btn-sm" style="align-self:flex-start">Inscrivez-vous pour postuler</a>
-<?php endif; ?>
-                </article>
+            <div class="avenir<?= $formations === [] || $offres === [] ? ' avenir-seul' : '' ?>">
+<?php if ($formations !== []): ?>
+                <div class="avenir-bloc avenir-formations">
+                    <h3>Prochaines formations</h3>
+                    <ul>
+<?php foreach ($formations as $f): ?>
+                        <li><a href="<?= $lienDetail('formation-detail', (int) $f['id_formation']) ?>">
+                            <span><strong><?= e($f['titre']) ?></strong><small><?= e($modes[$f['mode']] ?? $f['mode']) ?>, <?= (int) $f['duree_heures'] ?> h<?= $f['date_debut'] ? ', dès le ' . dateFr($f['date_debut']) : '' ?></small></span>
+                            <b><?= (float) $f['prix'] > 0 ? prix($f['prix']) : 'Gratuit' ?></b>
+                        </a></li>
 <?php endforeach; ?>
-            </div>
+                    </ul>
+<?php if ($role !== null): ?>
+                    <a href="index.php?page=formations" class="btn btn-dark">Toutes les formations</a>
 <?php endif; ?>
+                </div>
+<?php endif; ?>
+<?php if ($offres !== []): ?>
+                <div class="avenir-bloc avenir-offres">
+                    <h3>Stages et emplois</h3>
+                    <ul>
+<?php foreach ($offres as $o): ?>
+                        <li><a href="<?= $lienDetail('offre-detail', (int) $o['id_offre']) ?>">
+                            <span><strong><?= e($o['titre']) ?></strong><small><?= e($o['entreprise']) ?>, <?= e($o['ville']) ?><?= $o['date_limite'] ? ', jusqu\'au ' . dateFr($o['date_limite']) : '' ?></small></span>
+                            <b><?= (float) $o['salaire'] > 0 ? prix($o['salaire']) . ' / mois' : ($o['type_offre'] === 'stage' ? 'Stage' : 'Emploi') ?></b>
+                        </a></li>
+<?php endforeach; ?>
+                    </ul>
+<?php if ($role !== null): ?>
+                    <a href="index.php?page=offres" class="btn btn-dark">Toutes les offres</a>
+<?php endif; ?>
+                </div>
+<?php endif; ?>
+            </div>
         </div>
     </section>
-    <!-- Missions End -->
+    <!-- Formations et stages End -->
+<?php endif; ?>
 
 
     <!-- Smart City Start -->
     <section class="section city-band" id="missions-ville">
         <div class="container">
-            <div class="reveal" data-reveal>
-                <span class="badge badge-orange" style="margin-bottom:14px">Ville intelligente</span>
-                <h2>Les talents étudiants au service de la ville</h2>
-                <p style="margin:16px 0 24px">Municipalités et associations publient des missions citoyennes : enquêtes de terrain, aide numérique aux habitants, cartographie de quartier.</p>
-                <a href="<?= e($lien('missions', ['q' => 'ville'])) ?>" class="btn btn-outline">Découvrir les Missions Ville</a>
-            </div>
-            <div class="grid grid-2">
-                <div class="city-tile reveal" data-reveal><strong>Missions par quartier</strong><span>Trouver un étudiant près de chez soi.</span></div>
-                <div class="city-tile reveal" data-reveal><strong>Commerces connectés</strong><span>Les étudiants digitalisent les boutiques locales.</span></div>
-                <div class="city-tile reveal" data-reveal><strong>Paiement sécurisé</strong><span>En dinars, versé après validation.</span></div>
-                <div class="city-tile reveal" data-reveal><strong>Formations</strong><span>Des parcours pour progresser à votre rythme.</span></div>
+            <h2>Les talents étudiants au service de la ville</h2>
+            <div>
+                <p>Municipalités et associations publient des missions citoyennes : enquêtes de terrain, aide numérique aux habitants, cartographie de quartier.</p>
+                <a href="index.php?page=missions&amp;type=citoyenne" class="btn btn-outline">Voir les Missions Ville</a>
             </div>
         </div>
     </section>
@@ -453,43 +407,42 @@ $icones = [
 
 
     <!-- CTA Start -->
-    <section class="section" id="rejoindre">
+    <section class="appel" id="rejoindre">
         <div class="container">
-            <div class="cta-box reveal" data-reveal>
 <?php if (!$user): ?>
                 <h2>Votre expérience commence avant votre diplôme</h2>
-                <p>Inscription gratuite, en moins d'une minute.</p>
-                <div class="actions">
-                    <a href="index.php?page=inscription&amp;role=etudiant" class="btn btn-dark magnetic">Créer mon profil étudiant</a>
-                    <a href="index.php?page=inscription&amp;role=client" class="btn btn-outline magnetic">Publier un besoin</a>
-                    <a href="index.php?page=inscription&amp;role=recruteur" class="btn btn-outline magnetic">Recruter un talent</a>
+                <div>
+                    <p>L'inscription est gratuite.</p>
+                    <a href="index.php?page=inscription&amp;role=etudiant" class="btn appel-bouton">Créer mon profil étudiant</a>
+                    <p class="appel-autres">Vous êtes <a href="index.php?page=inscription&amp;role=client">client</a> ou <a href="index.php?page=inscription&amp;role=recruteur">recruteur</a> ?</p>
                 </div>
 <?php else: ?>
 <?php [$ctaTitre, $ctaTexte, $ctaPage, $ctaBouton] = match ($role) {
     'client'    => ['Un nouveau besoin ?', 'Publiez-le maintenant : les étudiants de votre ville vous répondent vite.', 'publier-mission', 'Publier une mission'],
-    'recruteur' => ['Vous recrutez ?', 'Publiez une offre de stage ou d\'emploi en quelques minutes.', 'publier-offre', 'Publier une offre'],
+    'recruteur' => ['Vous recrutez ?', 'Publiez une offre de stage ou d\'emploi et recevez des candidatures.', 'publier-offre', 'Publier une offre'],
     'admin'     => ['Back office', 'Gérez les comptes, les modules et les réclamations.', 'dashboard', 'Ouvrir le back office'],
     default     => ['Un portfolio complet attire plus de clients', 'Ajoutez vos dernières réalisations pour vous démarquer.', 'ajouter-realisation', 'Ajouter une réalisation'],
 }; ?>
                 <h2><?= e($ctaTitre) ?></h2>
-                <p><?= e($ctaTexte) ?></p>
-                <div class="actions">
-                    <a href="index.php?page=<?= $ctaPage ?>" class="btn btn-dark magnetic"><?= e($ctaBouton) ?></a>
-                    <a href="index.php?page=profil" class="btn btn-outline magnetic">Mon profil</a>
+                <div>
+                    <p><?= e($ctaTexte) ?></p>
+                    <a href="index.php?page=<?= $ctaPage ?>" class="btn appel-bouton"><?= e($ctaBouton) ?></a>
                 </div>
 <?php endif; ?>
-            </div>
         </div>
     </section>
     <!-- CTA End -->
 
     <!-- ========== Contenu spécifique de la page : fin ========== -->
 
+<!-- Annonce des missions publiées pendant la visite (missions-direct.js) -->
+<div class="annonce-mission" data-missions-direct data-derniere="<?= (int) ($derniereMission ?? 0) ?>" role="status"></div>
+
 <?php if ($role === null || $role === 'client'): ?>
 <div class="barre-cta" data-barre-cta hidden aria-hidden="true">
     <a class="barre-cta-lien" href="<?= e($role === 'client' ? 'index.php?page=publier-mission' : 'index.php?page=inscription') ?>">
         <span class="barre-cta-avatars" aria-hidden="true"><span>SA</span><span>YB</span><span>MK</span></span>
-        <span class="barre-cta-texte">Trouvez un freelance <em>en 2 min</em></span>
+        <span class="barre-cta-texte">Trouvez un freelance</span>
         <span class="barre-cta-fleche" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>
     </a>
     <button type="button" class="barre-cta-fermer" aria-label="Fermer la barre">×</button>
@@ -499,8 +452,7 @@ $icones = [
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 <?php require_once __DIR__ . '/includes/scripts.php'; ?>
 <script src="app/Views/front/assets/js/accueil.js"></script>
-<!-- 3D du hero en WebGL pur (aucune bibliothèque, fonctionne hors ligne) -->
-<script src="app/Views/front/assets/js/morph3d.js"></script>
+<script src="app/Views/front/assets/js/missions-direct.js"></script>
 <script src="app/Views/front/assets/js/barre-cta.js"></script>
 </body>
 

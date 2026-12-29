@@ -35,6 +35,17 @@
     }
 
     champ.hidden = groupeVisible === null;
+
+    // P4 · Remboursement : paiement obligatoire + motif ; le champ reste visible même sans paiement remboursable
+    var remboursement = module.value === 'remboursement';
+    var champMotif = form.querySelector('[data-champ-remboursement]');
+    var mention = form.querySelector('[data-mention-element]');
+    if (champMotif) champMotif.hidden = !remboursement;
+    if (mention) mention.textContent = remboursement ? '(obligatoire)' : '(facultatif)';
+    if (remboursement) champ.hidden = false;
+    // la pièce jointe concerne les réclamations ; une demande de remboursement s'explique par son motif
+    var champPiece = form.querySelector('[data-champ-piece]');
+    if (champPiece) champPiece.hidden = remboursement;
   }
 
   module.addEventListener('change', majElements);

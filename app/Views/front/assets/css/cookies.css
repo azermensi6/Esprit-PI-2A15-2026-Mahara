@@ -1,0 +1,66 @@
+/* =====================================================================
+   MAHARA · Bandeau et fenêtre des cookies, carte en attente d'accord, page de confidentialité
+   ===================================================================== */
+.cookies-bandeau { position: fixed; right: 24px; bottom: 24px; z-index: 1000; width: min(440px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--border); border-radius: 20px; background: var(--white); color: var(--navy); box-shadow: 0 24px 60px rgba(14, 20, 34, .3); animation: cookies-entree .35s cubic-bezier(.2, .7, .2, 1); }
+.cookies-bandeau[hidden] { display: none; }
+@keyframes cookies-entree { from { opacity: 0; transform: translateY(16px); } }
+.cookies-bandeau h2, .cookies-fenetre h2 { margin: 0 0 8px; font-size: 24px; }
+.cookies-bandeau p { margin: 0 0 18px; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.cookies-bandeau p a { color: var(--navy); font-weight: 800; }
+.cookies-actions { display: flex; gap: 10px; }
+.cookies-actions .btn { flex: 1; justify-content: center; min-height: 48px; }
+.cookies-lien { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--navy); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.cookies-lien:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+/* Le bandeau remplace un instant les boutons flottants, au lieu de les recouvrir */
+.cookies-ouvert .barre-cta, .cookies-ouvert .back-to-top { visibility: hidden; }
+
+.cookies-fenetre { width: min(560px, calc(100vw - 32px)); padding: 28px; border: 1px solid var(--border); border-radius: 20px; background: var(--white); color: var(--navy); box-shadow: 0 24px 60px rgba(14, 20, 34, .35); }
+.cookies-fenetre::backdrop { background: rgba(14, 20, 34, .6); }
+.cookies-choix { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--border); }
+label.cookies-choix { cursor: pointer; }
+.cookies-choix strong { display: block; font-size: 17px; }
+.cookies-choix small { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; font-weight: 500; line-height: 1.5; }
+.cookies-toujours { flex: none; color: var(--muted); font-size: 14px; font-weight: 800; }
+.cookies-fenetre .cookies-actions { margin-top: 24px; }
+
+/* Carte Google non chargée : le visiteur n'a pas (encore) donné son accord */
+.carte-zone.carte-attente { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; border-color: var(--border); background: var(--blue-light); text-align: center; }
+.carte-attente p { max-width: 44ch; margin: 0; color: var(--navy); font-weight: 600; }
+
+/* ---------- Politique de confidentialité ---------- */
+.confid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 64px; align-items: start; }
+.confid-sommaire { position: sticky; top: 104px; }
+.confid-sommaire ol { margin: 0; padding: 0; list-style: none; }
+.confid-sommaire a { display: flex; align-items: center; min-height: 40px; color: var(--muted); font-weight: 700; text-decoration: none; }
+.confid-sommaire a:hover, .confid-sommaire a:focus-visible { color: var(--navy); text-decoration: underline; }
+.confid-texte section { scroll-margin-top: 104px; }
+.confid-texte section + section { margin-top: 48px; }
+.confid-texte h2 { margin: 0 0 14px; font-size: 30px; }
+.confid-texte p, .confid-texte li { max-width: 70ch; font-size: 17px; line-height: 1.65; }
+.confid-texte p { margin: 0 0 14px; }
+.confid-texte ul { margin: 0 0 14px; padding-left: 22px; }
+.confid-texte li + li { margin-top: 8px; }
+.confid-texte p a, .confid-texte li a { color: var(--navy); font-weight: 800; }
+.confid-tableau { width: 100%; margin: 6px 0 20px; border-collapse: collapse; }
+.confid-tableau th, .confid-tableau td { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; line-height: 1.5; }
+.confid-tableau thead th { color: var(--muted); font-size: 14px; }
+.confid-tableau tbody th { width: 26%; font-weight: 800; }
+.confid-tableau code { font-size: 15px; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .confid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .confid-sommaire { position: static; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 640px) {
+  .cookies-bandeau { right: 16px; bottom: 16px; padding: 20px; }
+  .cookies-ouvert .assistant { visibility: hidden; }
+  .cookies-choix { gap: 16px; }
+  /* Tableaux lus en blocs : une donnée, puis ses détails */
+  .confid-tableau thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .confid-tableau, .confid-tableau tbody, .confid-tableau tr, .confid-tableau th, .confid-tableau td { display: block; width: auto; }
+  .confid-tableau tr { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .confid-tableau tbody th, .confid-tableau td { width: auto; padding: 2px 0; border: 0; }
+  .confid-tableau td::before { content: attr(data-titre) " : "; color: var(--muted); font-weight: 700; }
+}
+@media (prefers-reduced-motion: reduce) { .cookies-bandeau { animation: none; } }
+html[data-animations="reduites"] .cookies-bandeau { animation: none; }

@@ -157,11 +157,17 @@ $nbObtenus = count(array_filter($recompenses['badges'], fn($b) => $b['obtenu']))
             <div class="grid grid-3">
 <?php foreach ($realisations as $r): ?>
                     <article class="card mission-card">
+<?php if (($urlImage = App\Models\ImageRealisation::url($r['image'] ?? null)) !== null): ?>
+                        <img class="rea-image" src="<?= e($urlImage) ?>" alt="" loading="lazy">
+<?php endif; ?>
                         <div class="top"><a href="index.php?page=portfolio&amp;competence=<?= (int) $r['id_competence'] ?>" class="badge badge-lien"><?= e($r['competence']) ?></a><span class="text-muted" style="font-size:14px;font-weight:700"><?= dateFr($r['date_realisation']) ?></span></div>
                         <h3><?= e($r['titre']) ?></h3>
                         <p class="text-muted"><?= e($r['description'] ?? '') ?></p>
 <?php $pts = $points['realisation'] + (!empty($r['lien']) ? $points['lien'] : 0) + (mb_strlen((string) $r['description']) >= 50 ? $points['description'] : 0); ?>
                         <span class="points-chip" title="Points rapportés par cette réalisation">+<?= $pts ?> pts</span>
+<?php if (!empty($r['visible_accueil'])): ?>
+                        <small class="text-muted">Affichée sur la page d'accueil, sans votre nom</small>
+<?php endif; ?>
                         <div class="card-actions">
 <?php if (!empty($r['lien'])): ?>
                             <a href="<?= e($r['lien']) ?>" class="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer">Voir le lien</a>

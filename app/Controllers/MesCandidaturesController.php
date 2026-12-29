@@ -21,6 +21,7 @@ class MesCandidaturesController extends Controller
         }
 
         $message = null;
+        $succes  = false;
         TachesAuto::lancerSiNecessaire();                  // métier avancé : réclamations automatiques (délais dépassés)
 
         // Métier avancé : l'étudiant déclare la mission livrée (démarre le délai de confirmation du client)
@@ -41,6 +42,7 @@ class MesCandidaturesController extends Controller
                     if (!Livrable::enregistrer($id, $description, $fichier, $nomOriginal)) {
                         Livrable::supprimerFichier($fichier);      // base pas encore mise à jour : la livraison reste valable
                     }
+                    $succes  = true;
                     $message = 'Mission déclarée livrée : le client a ' . TachesAuto::DELAI_CONFIRMATION_JOURS . ' jours pour confirmer et libérer votre paiement.';
                 } else {
                     Livrable::supprimerFichier($fichier);
@@ -56,6 +58,7 @@ class MesCandidaturesController extends Controller
             $id = filter_input(INPUT_POST, 'id_candidature', FILTER_VALIDATE_INT);
 
             if ($id && Candidature::retirer($id, (int) $user['id'])) {
+                $succes  = true;
                 $message = 'Candidature retirée avec succès.';
             } else {
                 $message = 'Impossible de retirer cette candidature.';
@@ -72,6 +75,7 @@ class MesCandidaturesController extends Controller
         $this->renderFront('mes-candidatures', compact(
             'candidatures',
             'message',
+            'succes',
             'historiques',
             'livrables'
         ));

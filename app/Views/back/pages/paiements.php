@@ -16,7 +16,7 @@ $tnd = fn($montant) => number_format((float) $montant, 2, ',', ' ') . ' TND';
             <div class="row">
               <div>
                 <h2>Paiements</h2>
-                <p>P4 · Candidatures et paiements · <?= count($paiements) ?> paiement(s)<?= isset($statuts[$statut]) ? ' « ' . e($statuts[$statut]) . ' »' : '' ?></p>
+                <p>Candidatures et paiements · <?= count($paiements) ?> paiement(s)<?= isset($statuts[$statut]) ? ' « ' . e($statuts[$statut]) . ' »' : '' ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item active" aria-current="page">Paiements</li></ol></nav>
             </div>

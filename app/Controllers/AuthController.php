@@ -531,7 +531,7 @@ class AuthController extends Controller
         $message = '';
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!self::verifyCsrfToken($_POST['csrf_token'] ?? null)) {
-                $message = 'Jeton de sécurité invalide. Recharge la page puis réessaie.';
+                $message = 'Jeton de sécurité invalide. Rechargez la page puis réessayez.';
             } elseif (!Securite::verifierCaptcha(input($_POST, 'captcha'))) {
                 $message = 'Recopiez le code de vérification (captcha) pour continuer.';
             } else {

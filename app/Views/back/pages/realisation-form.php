@@ -13,7 +13,7 @@ $err = fn(string $champ) => '<small class="field-error" data-erreur="' . $champ 
             <div class="row">
               <div>
                 <h2>Modifier une réalisation</h2>
-                <p>P1 · Portfolio · réalisation de <?= e($etudiant) ?></p>
+                <p>Portfolio · réalisation de <?= e($etudiant) ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item"><a href="index.php?page=admin-realisations">Réalisations</a></li><li class="breadcrumb-item active" aria-current="page">Modifier</li></ol></nav>
             </div>

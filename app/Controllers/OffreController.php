@@ -164,6 +164,19 @@ class OffreController extends Controller
         return array_map(fn(array $row) => OffreEmploi::fromArray($row), $stmt->fetchAll());
     }
 
+    /** Dernières offres ouvertes d'entreprises vérifiées (accueil), les stages d'abord */
+    public function recentesPubliques(int $nombre): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT o.id_offre, o.titre, o.type_offre, o.ville, o.salaire, o.date_limite, e.nom AS entreprise
+             FROM offre_emploi o JOIN entreprise e ON e.id_entreprise = o.id_entreprise
+             WHERE' . self::PUBLIQUE . " ORDER BY o.type_offre = 'stage' DESC, o.date_publication DESC, o.id_offre DESC LIMIT :n"
+        );
+        $stmt->bindValue('n', $nombre, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     /** @return OffreEmploi[] les offres d'une entreprise */
     public function byEntreprise(int $idEntreprise): array
     {

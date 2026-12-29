@@ -15,7 +15,7 @@ $err    = fn(string $champ) => '<small class="field-error" data-erreur="' . $cha
             <div class="row">
               <div>
                 <h2><?= $titre ?></h2>
-                <p>P2 · Missions</p>
+                <p>Missions</p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item"><a href="index.php?page=admin-missions">Missions</a></li><li class="breadcrumb-item active" aria-current="page"><?= $titre ?></li></ol></nav>
             </div>

@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\ImageRealisation;
+
 /**
  * Back office : tableau de bord + modules P1 (compétences, réalisations) et P2 (catégories, missions).
  * Les autres modules ont leur propre contrôleur (voir app/routes.php).
@@ -74,6 +76,7 @@ class AdminController extends Controller
             'nbComptes'         => $this->compter("SELECT COUNT(*) FROM utilisateur WHERE statut = 'en_attente'"),
             'parCategorie'      => $parCategorie,
             'dernieresMissions' => $dernieresMissions,
+            'dernieresCandidatures' => array_slice(\App\Models\Candidature::allWithPaiement(), 0, 5),
             'entreprises'       => $entreprises,
             'nbEntreprises'     => $this->compter("SELECT COUNT(*) FROM entreprise WHERE statut = 'en_attente'"),
             'statutsMission'    => MissionController::STATUTS,
@@ -90,7 +93,7 @@ class AdminController extends Controller
             'table' => 'competence', 'cle' => 'id_competence', 'enfant' => 'realisation', 'max' => 60,
             'liste' => 'admin-competences', 'form' => 'admin-competence-form',
             'titre' => 'Compétences', 'singulier' => 'compétence', 'enfants' => 'Réalisations',
-            'module' => 'P1 · Portfolio', 'exemple' => 'Ex. Montage vidéo',
+            'module' => 'Portfolio', 'exemple' => 'Ex. Montage vidéo',
             'onglets' => ['admin-competences' => 'Compétences', 'admin-realisations' => 'Réalisations'],
             'page_enfants' => 'admin-realisations', 'filtre' => 'competence',   // jointure : liste filtrée des réalisations
         ],
@@ -98,7 +101,7 @@ class AdminController extends Controller
             'table' => 'categorie', 'cle' => 'id_categorie', 'enfant' => 'mission', 'max' => 60,
             'liste' => 'admin-categories', 'form' => 'admin-categorie-form',
             'titre' => 'Catégories de mission', 'singulier' => 'catégorie', 'enfants' => 'Missions',
-            'module' => 'P2 · Missions', 'exemple' => 'Ex. Rédaction',
+            'module' => 'Missions', 'exemple' => 'Ex. Rédaction',
             'onglets' => ['admin-categories' => 'Catégories', 'admin-missions' => 'Missions'],
             'page_enfants' => 'admin-missions', 'filtre' => 'categorie',          // jointure : liste filtrée des missions
         ],
@@ -196,8 +199,17 @@ class AdminController extends Controller
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->verifierCsrf();
-            $this->db->prepare('DELETE FROM realisation WHERE id_realisation = :id')->execute(['id' => (int) input($_POST, 'delete_id')]);
-            setFlash('success', 'Réalisation supprimée.');
+            $masquer = (int) input($_POST, 'masquer_id');
+            if ($masquer > 0) {
+                ImageRealisation::retirerAccueil($masquer);
+                setFlash('success', 'Image retirée de la page d\'accueil. Elle reste dans le portfolio de l\'étudiant.');
+            } else {
+                $id    = (int) input($_POST, 'delete_id');
+                $image = ImageRealisation::de($id);
+                $this->db->prepare('DELETE FROM realisation WHERE id_realisation = :id')->execute(['id' => $id]);
+                ImageRealisation::supprimerFichier($image);
+                setFlash('success', 'Réalisation supprimée.');
+            }
             $this->redirect('admin-realisations', $idCompetence > 0 ? ['competence' => $idCompetence] : []);
         }
 

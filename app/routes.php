@@ -10,6 +10,7 @@ return [
     'accueil'                 => 'PageController@accueil',
     'connexion'               => 'AuthController@connexion',
     'inscription'             => 'AuthController@inscription',
+    'confidentialite'         => 'PageController@confidentialite',     // politique de confidentialité et cookies
     'deconnexion'             => 'AuthController@deconnexion',
     'mot-de-passe-oublie'     => 'AuthController@motDePasseOublie',
     'reinitialiser-mot-de-passe' => 'AuthController@reinitialiserMotDePasse',
@@ -18,6 +19,7 @@ return [
     'profil'                  => 'UtilisateurController@profil',
     'mes-reclamations'        => 'ReclamationController@mesReclamations',
     'reclamation-form'        => 'ReclamationController@formulaire',
+    'reclamation-piece'       => 'ReclamationController@piece',        // pièce jointe protégée (auteur ou admin)
 
     // ---------- Métiers avancés communs ----------
     'parametres'              => 'ParametresController',               // accessibilité, thème, langue, devise, sécurité
@@ -72,6 +74,8 @@ return [
     'facture'                 => 'FactureController',
     'mes-paiements'           => 'MesPaiementsController',          // factures + demande de remboursement (client)
     'livrable'                => 'LivrableController@telecharger',  // preuve de livraison protégée
+    'facture-pdf'             => 'FactureController@pdf',           // facture PDF téléchargeable
+    'comparer-candidats'      => 'CandidaturesRecuesController@comparer', // comparaison pondérée des candidats d'une mission
 
     // ---------- P5 : Formations ----------
     'formations'              => 'FormationController@catalogue',
@@ -125,6 +129,7 @@ return [
     'admin-paiement-form'     => 'AdminPaiementFormController',
     'admin-historique-candidatures' => 'AdminHistoriqueCandidaturesController',   // qui a changé quel statut, quand, pourquoi
     'admin-remboursements'    => 'AdminRemboursementsController',   // demandes des clients : accepter / refuser
+    'admin-journal-securite'  => 'AdminLitigesController@journal',  // OTP, blocages, paiements en double évités
 
     // ---------- Back office : P5 : Formations ----------
     'admin-categories-formation'     => 'CategorieFormationController@liste',

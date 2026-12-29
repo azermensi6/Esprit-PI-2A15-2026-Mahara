@@ -6,7 +6,7 @@
 /* ---------- Section ---------- */
 .demo-video { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; }
 .demo-video h2 { font-family: var(--font-title); font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.15; margin: 0 0 14px; color: var(--navy); }
-.demo-video h2 span { color: var(--orange); }
+.demo-texte { max-width: 52ch; margin: 0 0 28px; color: var(--muted); font-size: 18px; line-height: 1.6; }
 .demo-liste { list-style: none; padding: 0; margin: 22px 0 28px; display: grid; gap: 16px; }
 .demo-liste li { display: flex; gap: 14px; align-items: flex-start; }
 .demo-liste .step-num { flex: none; }
@@ -23,7 +23,7 @@
 .demo-barre i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
 .demo-barre i:nth-child(1) { background: #F3852C; } .demo-barre i:nth-child(2) { background: #F7C04A; } .demo-barre i:nth-child(3) { background: #49B67A; }
 .demo-barre span { margin-left: 10px; background: var(--bg); padding: 3px 12px; border-radius: 99px; }
-.demo-corps { padding: 18px; display: grid; gap: 14px; min-height: 300px; }
+.demo-corps { padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-height: 300px; }
 
 /* Carte « Ma mission » */
 .demo-mission { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; animation: demo-mission var(--duree) infinite; }
@@ -41,7 +41,7 @@
 .demo-avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--white); background: var(--blue); flex: none; font-size: .85rem; }
 .demo-p2 .demo-avatar { background: var(--orange); color: var(--navy); }
 .demo-p3 .demo-avatar { background: var(--navy); }
-.demo-prop div { flex: 1; line-height: 1.2; }
+.demo-prop div { flex: 1; min-width: 0; line-height: 1.2; }
 .demo-prop strong { color: var(--navy); font-size: .92rem; }
 .demo-prop small { display: block; color: var(--muted); font-size: .76rem; }
 .demo-prix { font-weight: 800; color: var(--navy); white-space: nowrap; }
@@ -102,12 +102,11 @@
 .barre-cta-avatars span:nth-child(2) { background: var(--orange); color: var(--navy); }
 .barre-cta-avatars span:nth-child(3) { background: var(--navy); }
 .barre-cta-texte { white-space: nowrap; font-size: 1rem; }
-.barre-cta-texte em { font-style: normal; color: var(--orange); }
 .barre-cta-fleche { width: 40px; height: 40px; border-radius: 50%; background: var(--orange); display: grid; place-items: center; transition: transform .25s; }
 .barre-cta-fleche svg { width: 18px; height: 18px; stroke: var(--navy); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .barre-cta-lien:hover .barre-cta-fleche, .barre-cta-lien:focus-visible .barre-cta-fleche { transform: translateX(4px); }
 .barre-cta-lien:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; border-radius: 99px; }
-.barre-cta-fermer { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--bg); color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; }
+.barre-cta-fermer { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--bg); color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; }
 .barre-cta-fermer:hover { background: var(--border); }
 
 /* ---------- Responsive ---------- */
@@ -117,10 +116,9 @@
 @media (max-width: 520px) {
     .demo-ecran { padding: 14px; min-height: 0; }
     .demo-paiement { right: 10px; bottom: 76px; }
-    .barre-cta { bottom: 12px; width: calc(100% - 24px); justify-content: space-between; }
-    .barre-cta-texte { font-size: .88rem; }
-    .barre-cta-avatars span:nth-child(3) { display: none; }
 }
+/* Téléphone et tablette : pas de barre, elle recouvrait l'assistant et le retour en haut */
+@media (max-width: 900px) { .barre-cta { display: none; } }
 
 /* ---------- Moins d'animations demandées : image fixe, tout visible ---------- */
 @media (prefers-reduced-motion: reduce) {

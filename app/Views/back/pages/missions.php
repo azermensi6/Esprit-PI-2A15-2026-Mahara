@@ -13,7 +13,7 @@ $badges = ['ouverte' => '', 'en_cours' => 'warning-btn', 'terminee' => 'success-
             <div class="row">
               <div>
                 <h2>Missions</h2>
-                <p>P2 · Missions · <?= count($missions) ?> mission(s)<?= isset($statuts[$statut]) ? ' « ' . e($statuts[$statut]) . ' »' : '' ?><?= $nomCategorie !== null ? ' en « ' . e($nomCategorie) . ' »' : '' ?></p>
+                <p>Missions · <?= count($missions) ?> mission(s)<?= isset($statuts[$statut]) ? ' « ' . e($statuts[$statut]) . ' »' : '' ?><?= $nomCategorie !== null ? ' en « ' . e($nomCategorie) . ' »' : '' ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item active" aria-current="page">Missions</li></ol></nav>
             </div>
@@ -64,7 +64,7 @@ $badges = ['ouverte' => '', 'en_cours' => 'warning-btn', 'terminee' => 'success-
 <?php foreach ($missions as $m): ?>
                     <tr data-filtre>
                       <td class="text-muted"><?= (int) $m['id_mission'] ?></td>
-                      <td class="min-width"><strong><?= e($m['titre']) ?></strong><br><small class="text-muted">Publiée le <?= dateFr($m['date_publication']) ?> · <?= (int) $m['delai_jours'] ?> j</small></td>
+                      <td class="min-width"><strong><?= e($m['titre']) ?></strong> <?= $m['statut'] === 'ouverte' ? badgeNouveau($m['date_publication']) : '' ?><br><small class="text-muted">Publiée le <?= dateFr($m['date_publication']) ?> · <?= (int) $m['delai_jours'] ?> j</small></td>
                       <td><a href="index.php?page=admin-missions&amp;categorie=<?= (int) $m['id_categorie'] ?>" class="status-btn" title="Toutes les missions de cette catégorie"><?= e($m['categorie']) ?></a></td>
                       <td><?= e($m['client']) ?></td>
                       <td class="nowrap"><strong><?= e(0 + $m['budget']) ?> TND</strong></td>

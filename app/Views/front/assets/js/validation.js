@@ -130,6 +130,18 @@
     erreur('sujet', longueur(val('sujet'), 5, 150) ? '' : 'Le sujet doit contenir entre 5 et 150 caractères.');
     erreur('type_probleme', val('type_probleme') !== '' ? '' : 'Choisissez le module concerné.');
     erreur('description', longueur(val('description'), 20, 2000) ? '' : 'La description doit contenir entre 20 et 2000 caractères.');
+    // P4 · Remboursement : le paiement et le motif sont obligatoires
+    var remb = val('type_probleme') === 'remboursement';
+    erreur('id_element', remb && val('id_element') === '' ? 'Choisissez le paiement à rembourser.' : '');
+    erreur('motif', remb && val('motif') === '' ? 'Choisissez le motif du remboursement.' : '');
+    // Pièce jointe facultative : PDF ou image, taille maximale (vérifié aussi en PHP : FichierPrive::recevoir)
+    var champ = document.getElementById('piece_jointe');
+    var f = !remb && champ && champ.files ? champ.files[0] : null;
+    var max = champ ? Number(champ.dataset.tailleMax || 5242880) : 5242880;
+    erreur('piece_jointe', !f ? ''
+      : !/\.(pdf|jpe?g|png|webp)$/i.test(f.name) ? 'Formats acceptés : PDF, JPG, PNG ou WEBP.'
+      : f.size > max ? 'Le fichier ne doit pas dépasser ' + Math.round(max / 1048576) + ' Mo.'
+      : '');
   });
 
   /* ---------- Traitement d'une réclamation (back office) ---------- */
@@ -283,6 +295,34 @@
   validerTous('.js-form-remboursement', function (val, erreur) {
     erreur('motif', val('motif') !== '' ? '' : 'Choisissez le motif de votre demande.');
     erreur('explication', longueur(val('explication'), 20, 2000) ? '' : 'Expliquez votre demande en 20 à 2000 caractères.');
+  });
+
+  /* ---------- P4 · Paiement sécurisé : code OTP à 6 chiffres (vérifié aussi en PHP : PaiementOtp::verifier) ---------- */
+  valider('form-paiement', function (val, brut, erreur) {
+    erreur('code_otp', /^\d{6}$/.test(val('code_otp')) ? '' : 'Saisissez le code à 6 chiffres reçu par email.');
+  });
+  // Le mode de paiement choisi est conservé quand on demande un code (deuxième formulaire de la page)
+  var envoiCode = document.getElementById('form-envoi-code');
+  if (envoiCode && envoiCode.elements.mode_paiement) {
+    document.querySelectorAll('#form-paiement input[name="mode_paiement"]').forEach(function (radio) {
+      radio.addEventListener('change', function () { envoiCode.elements.mode_paiement.value = radio.value; });
+    });
+  }
+
+  // P4 · Litige (séquestre) : motif choisi + explication de 20 à 2000 caractères
+  validerTous('.js-form-litige', function (val, erreur) {
+    erreur('motif_litige', val('motif_litige') !== '' ? '' : 'Choisissez le motif du litige.');
+    erreur('description_litige', longueur(val('description_litige'), 20, 2000) ? '' : 'Expliquez le problème en 20 à 2000 caractères.');
+  });
+
+  // P4 · Comparaison des candidats : poids entiers de 0 à 100, au moins un critère
+  valider('form-poids', function (val, brut, erreur, form) {
+    var total = 0, ok = true;
+    ['adequation', 'confiance', 'prix', 'experience'].forEach(function (c) {
+      var v = val('poids_' + c);
+      if (!/^\d{1,3}$/.test(v) || +v > 100) ok = false; else total += +v;
+    });
+    erreur('poids', !ok ? 'Chaque poids doit être un nombre entier entre 0 et 100.' : total === 0 ? 'Donnez un poids à au moins un critère.' : '');
   });
 
   /* ---------- Listes déroulantes de filtre : envoi automatique du formulaire ---------- */

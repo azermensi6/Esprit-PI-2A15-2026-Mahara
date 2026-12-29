@@ -13,6 +13,7 @@ $candidatures = $candidatures ?? [];
 $message = $message ?? null;
 $historiques = $historiques ?? [];
 $livrables = $livrables ?? [];
+$comparables = $comparables ?? [];   // P4 · nombre de candidats comparables par mission
 
 $labelsStatut = [
     'en_attente' => 'En attente',
@@ -47,7 +48,7 @@ $labelsStatut = [
     <div class="container">
 
         <?php if ($message): ?>
-            <div class="alert alert-info" role="status"><?= e($message) ?></div>
+            <div class="alert alert-<?= !empty($succes) ? 'success' : 'danger' ?>" role="status"><?= e($message) ?></div>
         <?php endif; ?>
 
         <div class="stack">
@@ -66,10 +67,11 @@ $labelsStatut = [
     $conf      = $confiance[$c['id_etudiant']] ?? null;
     $match     = $matching[$c['id_candidature']] ?? null;
     $citoyenne = ($c['type_mission'] ?? 'standard') === 'citoyenne';
+    $enRetard  = !empty($c['date_limite']) && $c['statut'] === 'acceptee' && strtotime($c['date_limite']) < time();
 ?>
                     <article class="card candidate-card">
 
-                        <span class="avatar"><?= e(mb_strtoupper(mb_substr($c['prenom_etudiant'], 0, 1) . mb_substr($c['nom_etudiant'], 0, 1))) ?></span>
+                        <?= avatar((int) $c['id_etudiant'], $c['prenom_etudiant'], $c['nom_etudiant']) ?>
 
                         <div class="candidate-body">
 
@@ -123,6 +125,13 @@ $labelsStatut = [
                                 <span>Prix proposé : <strong><?= prix($c['prix_propose'], 2) ?></strong></span>
 <?php endif; ?>
                                 <span><?= e(dateFr($c['date_candidature'])) ?></span>
+<?php if (!empty($c['date_limite']) && $c['statut'] === 'acceptee'): ?>
+                                <!-- P4 · date limite de livraison (paiement + délai de la mission) -->
+                                <span<?= $enRetard ? ' style="color:#a61b1b;font-weight:700"' : '' ?>><?= $enRetard ? '⚠️ En retard depuis le ' : '⏳ À livrer avant le ' ?><?= e(dateFr($c['date_limite'], true)) ?></span>
+<?php endif; ?>
+<?php if (($comparables[$c['id_mission']] ?? 0) >= 2): ?>
+                                <a href="index.php?page=comparer-candidats&amp;id_mission=<?= (int) $c['id_mission'] ?>">⚖️ Comparer les <?= (int) $comparables[$c['id_mission']] ?> candidats</a>
+<?php endif; ?>
                             </div>
 <?php $historique = $historiques[(int) $c['id_candidature']] ?? []; ?>
 <?php if ($historique !== []): ?>
@@ -171,6 +180,9 @@ $labelsStatut = [
 <?php endif; ?>
 <?php if ($c['id_paiement']): ?>
                             <a href="index.php?page=facture&amp;id=<?= (int) $c['id_paiement'] ?>" class="btn btn-outline btn-sm">Facture</a>
+<?php endif; ?>
+<?php if ($c['statut_paiement'] === 'bloque' && in_array($c['statut'], ['acceptee', 'livree'], true)): ?>
+                            <a href="index.php?page=reclamation-form" class="btn btn-outline btn-sm">Signaler un problème</a>
 <?php endif; ?>
                         </div>
 

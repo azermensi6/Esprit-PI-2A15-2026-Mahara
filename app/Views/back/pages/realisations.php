@@ -11,7 +11,7 @@
             <div class="row">
               <div>
                 <h2>Réalisations</h2>
-                <p>P1 · Portfolio · <?= count($realisations) ?> réalisation(s)<?= $nomCompetence !== null ? ' en « ' . e($nomCompetence) . ' »' : ' publiée(s) par les étudiants' ?></p>
+                <p>Portfolio · <?= count($realisations) ?> réalisation(s)<?= $nomCompetence !== null ? ' en « ' . e($nomCompetence) . ' »' : ' publiée(s) par les étudiants' ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item active" aria-current="page">Réalisations</li></ol></nav>
             </div>
@@ -54,13 +54,20 @@
 <?php foreach ($realisations as $r): ?>
                     <tr data-filtre>
                       <td class="text-muted"><?= (int) $r['id_realisation'] ?></td>
-                      <td class="min-width"><strong><?= e($r['titre']) ?></strong><?php if (!empty($r['lien'])): ?><br><a href="<?= e($r['lien']) ?>" target="_blank" rel="noopener noreferrer" style="font-size:13px">Voir le lien</a><?php endif; ?></td>
+                      <td class="min-width"><?php if (($urlImage = App\Models\ImageRealisation::url($r['image'] ?? null)) !== null): ?><a href="<?= e($urlImage) ?>" target="_blank" rel="noopener"><img class="rea-vignette" src="<?= e($urlImage) ?>" alt="Image de <?= e($r['titre']) ?>" loading="lazy"></a><?php endif; ?><strong><?= e($r['titre']) ?></strong><?= !empty($r['visible_accueil']) ? ' <span class="status-btn">Sur l\'accueil</span>' : '' ?><?php if (!empty($r['lien'])): ?><br><a href="<?= e($r['lien']) ?>" target="_blank" rel="noopener noreferrer" style="font-size:13px">Voir le lien</a><?php endif; ?></td>
                       <td><?= e($r['etudiant']) ?></td>
                       <td><a href="index.php?page=admin-realisations&amp;competence=<?= (int) $r['id_competence'] ?>" class="status-btn" title="Toutes les réalisations de cette compétence"><?= e($r['competence']) ?></a></td>
                       <td><?= dateFr($r['date_realisation']) ?></td>
                       <td>
                         <div class="action">
                           <a href="index.php?page=admin-realisation-form&amp;id=<?= (int) $r['id_realisation'] ?>" class="main-btn light-btn btn-sm">Modifier</a>
+<?php if (!empty($r['visible_accueil'])): ?>
+                          <form method="post" action="index.php?page=admin-realisations<?= $filtreCompetence > 0 ? '&amp;competence=' . $filtreCompetence : '' ?>" style="display:inline">
+                            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                            <input type="hidden" name="masquer_id" value="<?= (int) $r['id_realisation'] ?>">
+                            <button type="submit" class="main-btn light-btn btn-sm">Retirer de l'accueil</button>
+                          </form>
+<?php endif; ?>
                           <form method="post" action="index.php?page=admin-realisations<?= $filtreCompetence > 0 ? '&amp;competence=' . $filtreCompetence : '' ?>" style="display:inline">
                             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                             <input type="hidden" name="delete_id" value="<?= (int) $r['id_realisation'] ?>">

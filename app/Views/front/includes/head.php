@@ -16,6 +16,12 @@
     <!-- Métiers avancés : cloche, messagerie, forum, badges, cartes… -->
     <link href="app/Views/front/assets/css/metiers.css?v=<?= @filemtime(__DIR__.'/../assets/css/metiers.css') ?>" rel="stylesheet">
 
+    <!-- Commun au site et au back office : confirmations, messages, photo de profil, badge « Nouveau » -->
+    <link href="app/Views/front/assets/css/commun.css?v=<?= @filemtime(__DIR__.'/../assets/css/commun.css') ?>" rel="stylesheet">
+
+    <!-- Cookies et confidentialité -->
+    <link href="app/Views/front/assets/css/cookies.css?v=<?= @filemtime(__DIR__.'/../assets/css/cookies.css') ?>" rel="stylesheet">
+
     <!-- Mode sombre (toutes les pages du front office) -->
     <link href="app/Views/front/assets/css/theme-sombre.css?v=<?= @filemtime(__DIR__.'/../assets/css/theme-sombre.css') ?>" rel="stylesheet">
     <script src="app/Views/front/assets/js/theme-sombre.js"></script>

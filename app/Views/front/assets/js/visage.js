@@ -318,7 +318,7 @@
       var statut = form.querySelector('[data-biometrie-statut]');
       var confirme = false;
       form.addEventListener('submit', function (e) {
-        if (confirme) return;
+        if (confirme || e.defaultPrevented) return;   // P4 : formulaire invalide (ex : code OTP manquant) -> pas de biométrie
         e.preventDefault();
         verifier(form.getAttribute('data-csrf'), form.getAttribute('data-biometrie'), {})
           .then(function () { confirme = true; if (statut) statut.textContent = 'Identité confirmée ✓'; form.submit(); })

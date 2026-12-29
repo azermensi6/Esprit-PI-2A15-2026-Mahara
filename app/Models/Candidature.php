@@ -260,6 +260,8 @@ class Candidature extends Model
         if ($maj->rowCount() > 0) {
             Historique::paiement((int) $c['id_paiement'], 'bloque', 'libere', $idClient, 'Livraison confirmée par le client : paiement versé à l\'étudiant');
         }
+        // P4 · séquestre : un litige ouvert sur cette mission est clos (le client a validé le travail)
+        Litige::fermerSiOuvert($idCandidature, 'en_faveur_etudiant', 'Le client a confirmé la livraison : paiement libéré.', $idClient);
         self::db()->prepare("UPDATE mission SET statut = 'terminee' WHERE id_mission = :m AND statut = 'en_cours'")
             ->execute(['m' => $c['id_mission']]);
         Notification::envoyer((int) $c['id_etudiant'], 'paiement', '💸 Paiement libéré pour « ' . $c['titre'] . ' » : bravo pour votre mission !',

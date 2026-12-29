@@ -15,7 +15,7 @@ $prix = fn(float $p) => $p == 0 ? 'Gratuite' : rtrim(rtrim(number_format($p, 2, 
             <div class="row">
               <div>
                 <h2>Formations</h2>
-                <p>P5 · Formations · <?= count($formations) ?> formation(s)<?= $categorie !== null ? ' en « ' . e($categorie->getNom()) . ' »' : ' proposées aux étudiants' ?></p>
+                <p>Formations · <?= count($formations) ?> formation(s)<?= $categorie !== null ? ' en « ' . e($categorie->getNom()) . ' »' : ' proposées aux étudiants' ?></p>
               </div>
               <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="index.php?page=dashboard">Tableau de bord</a></li><li class="breadcrumb-item active" aria-current="page">Formations</li></ol></nav>
             </div>

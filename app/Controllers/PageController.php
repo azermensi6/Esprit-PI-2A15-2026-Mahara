@@ -2,6 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Models\ImageRealisation;
+use App\Services\ClientIA;
+use App\Services\SmtpMailer;
+
 /**
  * Front office : pages simples (accueil, erreur 404).
  * L'accueil s'adapte au visiteur : présentation des 3 espaces pour un visiteur,
@@ -15,30 +19,6 @@ class PageController extends Controller
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
         return (int) $stmt->fetchColumn();
-    }
-
-    /** Chiffres publics affichés dans le bandeau de l'accueil */
-    private function statsPubliques(): array
-    {
-        return [
-            'etudiants'  => $this->compter("SELECT COUNT(*) FROM utilisateur WHERE role = 'etudiant' AND statut = 'actif'"),
-            'missions'   => $this->compter("SELECT COUNT(*) FROM mission WHERE statut = 'ouverte'"),
-            'offres'     => $this->compter(
-                "SELECT COUNT(*) FROM offre_emploi o JOIN entreprise e ON e.id_entreprise = o.id_entreprise
-                 WHERE e.statut = 'verifiee' AND (o.date_limite IS NULL OR o.date_limite >= CURDATE())"
-            ),
-            'formations' => $this->compter('SELECT COUNT(*) FROM formation'),
-        ];
-    }
-
-    /** Nombre de missions ouvertes par ville : [ville => nombre] (carte 3D du hero) */
-    private function missionsParVille(): array
-    {
-        return $this->db->query(
-            "SELECT ville, COUNT(*) AS n FROM mission
-             WHERE statut = 'ouverte' AND ville IS NOT NULL AND ville <> ''
-             GROUP BY ville ORDER BY n DESC"
-        )->fetchAll(\PDO::FETCH_KEY_PAIR);
     }
 
     /**
@@ -168,14 +148,36 @@ class PageController extends Controller
         }
         $user = currentUser();
 
+        // Catégories qui ont au moins une mission ouverte, les plus fournies d'abord (raccourcis de la liste)
+        $moduleMissions = new MissionController();
+        $nbParCategorie = $moduleMissions->nbOuvertesParCategorie();
+        $categories = array_filter(array_map(
+            fn(array $c): array => ['id' => (int) $c['id_categorie'], 'nom' => $c['nom'], 'nb' => $nbParCategorie[(int) $c['id_categorie']] ?? 0],
+            $moduleMissions->categories()
+        ), fn(array $c): bool => $c['nb'] > 0);
+        usort($categories, fn(array $a, array $b): int => $b['nb'] <=> $a['nb']);
+
         $this->renderFront('accueil', [
             'user'        => $user,
-            'stats'       => $this->statsPubliques(),
-            'missions'    => (new MissionController())->recentes(3),
-            'villesMissions' => $this->missionsParVille(),
+            'missions'    => $moduleMissions->recentes(5),
+            'categories'  => array_slice($categories, 0, 6),
+            'galerie'     => ImageRealisation::galerie(6),
+            // Formations et stages : pour les étudiants et les visiteurs
+            'formations'  => in_array($user['role'] ?? null, [null, 'etudiant'], true) ? (new FormationController())->aVenir(3) : [],
+            'offres'      => in_array($user['role'] ?? null, [null, 'etudiant'], true) ? (new OffreController())->recentesPubliques(3) : [],
             'derniereMission' => $this->compter("SELECT COALESCE(MAX(id_mission), 0) FROM mission WHERE statut = 'ouverte'"),
             'espace'      => $user ? $this->espaceMembre($user) : null,
             'flash'       => takeFlash(),
+        ]);
+    }
+
+    /** index.php?page=confidentialite : politique de confidentialité, selon les services réellement configurés */
+    public function confidentialite(): void
+    {
+        $config = new SmtpMailer();
+        $this->renderFront('confidentialite', [
+            'serviceIA' => (new ClientIA())->disponible() ? (string) parse_url($config->configValue('MAHARA_IA_URL'), PHP_URL_HOST) : null,
+            'emails'    => $config->configured(),
         ]);
     }
 

@@ -36,18 +36,29 @@ $err = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color:#a
     <!-- Form Start -->
     <section class="section">
         <div class="container">
-            <div class="card profile-card" style="max-width:820px;margin:0 auto 24px">
-                <span class="avatar avatar-lg"><?= e(mb_substr($user->getPrenom(), 0, 1) . mb_substr($user->getNom(), 0, 1)) ?></span>
+            <div class="card profile-card photo-profil" style="max-width:820px;margin:0 auto 24px">
+                <?= avatar($user->getId(), $user->getPrenom(), $user->getNom()) ?>
                 <div>
                     <h3><?= e($user->getPrenom() . ' ' . $user->getNom()) ?></h3>
                     <span class="badge"><?= e($roles[$user->getRole()] ?? $user->getRole()) ?></span>
                     <span class="badge badge-outline"><?= e($statuts[$user->getStatut()] ?? $user->getStatut()) ?></span>
                     <small class="text-muted" style="display:block;margin-top:6px">Membre depuis le <?= e(dateFr($user->getDateInscription())) ?></small>
+<?php $aPhoto = App\Models\PhotoProfil::pour($user->getId()) !== null; ?>
+                    <form action="index.php?page=profil" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                        <input type="hidden" name="action_photo" value="changer">
+                        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+                        <label for="photo" class="btn btn-primary btn-sm"><?= $aPhoto ? 'Changer la photo' : 'Ajouter une photo' ?></label>
+<?php if ($aPhoto): ?>
+                        <button type="submit" name="action_photo" value="retirer" class="btn btn-outline btn-sm" data-confirm="Retirer votre photo ? Vos initiales seront affichées à la place.">Retirer</button>
+<?php endif; ?>
+                    </form>
+                    <small class="text-muted" id="photo-statut" role="status" style="display:block;margin-top:8px">JPG, PNG ou WEBP · 2 Mo maximum · visible par les autres membres</small>
                 </div>
             </div>
 
             <?php if (!empty($flash)): ?>
-                <p role="status" style="max-width:820px;margin:0 auto 16px;background:#e7f6ec;color:#1e7a43;border-radius:10px;padding:10px 14px;font-weight:600"><?= e($flash['message']) ?></p>
+                <p role="status" class="alert alert-<?= $flash['type'] === 'success' ? 'success' : 'danger' ?>" style="max-width:820px;margin:0 auto 16px"><?= e($flash['message']) ?></p>
             <?php endif; ?>
 
             <form id="form-profil" class="card form-card" action="index.php?page=profil" method="post" novalidate data-mdp-min="<?= (int) $mdpMin ?>">
@@ -79,6 +90,7 @@ $err = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color:#a
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 <?php require_once __DIR__ . '/includes/scripts.php'; ?>
+<script src="app/Views/front/assets/js/photo-profil.js"></script>
 </body>
 
 </html>

@@ -3,6 +3,8 @@ $pageTitle = 'Mahara | Facture';
 $currentPage = 'mes-paiements';
 
 $facture = $facture ?? [];
+$historique = $historique ?? [];   // P4 · séquestre : bloqué -> libéré / remboursé
+$flash = $flash ?? null;
 
 $e = fn($value) => htmlspecialchars(
     (string) ($value ?? ''),
@@ -96,6 +98,9 @@ $netEtudiant  = ($facture['montant_net_etudiant'] ?? null) ?: ((float) ($facture
 <section class="section">
     <div class="container">
 
+<?php if ($flash): ?>
+        <div class="alert alert-info" role="status" style="max-width:850px;margin:0 auto"><?= $e($flash['message']) ?></div>
+<?php endif; ?>
         <div class="invoice">
 
             <div class="invoice-header">
@@ -192,6 +197,22 @@ $netEtudiant  = ($facture['montant_net_etudiant'] ?? null) ?: ((float) ($facture
 <?php endif; ?>
             </p>
 <?php endif; ?>
+<?php if ($historique !== []): ?>
+            <!-- P4 · séquestre : suivi de l'argent (bloqué chez Mahara -> libéré à l'étudiant / remboursé au client) -->
+            <h3 style="margin-top:28px">Suivi du paiement (séquestre)</h3>
+            <ol class="p4-timeline" style="margin-top:10px;padding-left:20px;font-size:14px">
+<?php foreach ($historique as $h): ?>
+                <li><strong><?= $e(App\Models\Historique::transition($h)) ?></strong>
+                    · <?= $e(date('d/m/Y H:i', strtotime($h['date_action']))) ?>
+                    · <?= $e(App\Models\Historique::acteur($h)) ?>
+<?php if (!empty($h['raison'])): ?>
+                    <br><span class="text-muted"><?= $e($h['raison']) ?></span>
+<?php endif; ?>
+                </li>
+<?php endforeach; ?>
+            </ol>
+<?php endif; ?>
+
             <p style="text-align:center;margin-top:30px">
                 Merci d'avoir utilisé Mahara !
             </p>
@@ -204,9 +225,13 @@ $netEtudiant  = ($facture['montant_net_etudiant'] ?? null) ?: ((float) ($facture
         </div>
 
         <div class="invoice-actions">
-            <button type="button" class="btn btn-primary"
+            <!-- P4 · vrai fichier PDF généré par le serveur (App\Services\FacturePdf) -->
+            <a href="index.php?page=facture-pdf&amp;id=<?= (int) $facture['id_paiement'] ?>" class="btn btn-primary">
+                ⬇ Télécharger la facture PDF
+            </a>
+            <button type="button" class="btn btn-outline"
                     data-print>
-                Télécharger / Imprimer en PDF
+                Imprimer
             </button>
 
             <a href="index.php?page=mes-paiements"

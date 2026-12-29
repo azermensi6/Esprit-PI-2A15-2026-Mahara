@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\ImageRealisation;
 use App\Models\Confiance;
 use App\Models\Tunisie;
 
@@ -74,7 +75,7 @@ class TalentController extends Controller
         }
 
         $stmt = $this->db->prepare(
-            'SELECT r.titre, r.lien, r.date_realisation, c.nom AS competence FROM realisation r
+            'SELECT r.id_realisation, r.titre, r.lien, r.date_realisation, c.nom AS competence FROM realisation r
              JOIN competence c ON c.id_competence = r.id_competence WHERE r.id_etudiant = :id ORDER BY r.date_realisation DESC, r.id_realisation DESC LIMIT 12'
         );
         $stmt->execute(['id' => $id]);
@@ -84,6 +85,7 @@ class TalentController extends Controller
             'confiance'    => Confiance::pour($id),
             'avis'         => Confiance::avis($id),
             'realisations' => $stmt->fetchAll(),
+            'images'       => ImageRealisation::deLEtudiant($id),
             'recompenses'  => (new PortfolioController())->recompenses($id),
             'estMoi'       => $user['id'] === $id,
         ]);

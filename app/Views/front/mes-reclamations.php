@@ -62,7 +62,7 @@ $badges = ['en_attente' => '', 'en_cours' => 'badge-orange', 'resolue' => 'badge
                         <?php endif; ?>
                         <?php foreach ($reclamations as $r): /** @var App\Models\Reclamation $r */ ?>
                         <tr>
-                            <td><strong><?= $r->isAutomatique() ? '<span title="Créée automatiquement par Mahara (délai dépassé)">🤖</span> ' : '' ?><?= e($r->getSujet()) ?></strong><small><?= e(mb_strimwidth($r->getDescription(), 0, 90, '…')) ?></small></td>
+                            <td><strong><?= $r->isAutomatique() ? '<span title="Créée automatiquement par Mahara (délai dépassé)">🤖</span> ' : '' ?><?= e($r->getSujet()) ?></strong><small><?= e(mb_strimwidth($r->getDescription(), 0, 90, '…')) ?></small><?php if ($r->getLienPieceJointe() !== null): ?><br><a href="<?= e($r->getLienPieceJointe()) ?>" class="reclamation-piece" title="Ouvrir la pièce jointe">📎 <?= e($r->getNomPieceJointe()) ?></a><?php endif; ?></td>
                             <td>
                                 <span class="nowrap"><?= e($types[$r->getTypeProbleme()] ?? $r->getTypeProbleme()) ?></span>
                                 <?php if ($r->getLibelleElement() !== null): ?>
@@ -96,6 +96,7 @@ $badges = ['en_attente' => '', 'en_cours' => 'badge-orange', 'resolue' => 'badge
                     </tbody>
                 </table>
             </div>
+
         </div>
     </section>
     <!-- Table End -->

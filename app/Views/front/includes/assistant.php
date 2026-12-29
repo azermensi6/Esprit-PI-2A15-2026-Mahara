@@ -5,7 +5,7 @@ $aT = fn(string $fr, string $en): string => e($aEn ? $en : $fr);
 $aRole = currentUser()['role'] ?? '';
 $aSuggestions = [
     ''          => [['Comment ça marche ?', 'How does it work?'], ['Montre-moi des missions', 'Show me missions'], ['Quelles formations ?', 'Which courses?']],
-    'etudiant'  => [['Trouve-moi une mission', 'Find me a mission'], ['Où en sont mes candidatures ?', 'My applications status'], ['Je cherche un stage', 'I want an internship']],
+    'etudiant'  => [['Trouvez-moi une mission', 'Find me a mission'], ['Où en sont mes candidatures ?', 'My applications status'], ['Je cherche un stage', 'I want an internship']],
     'client'    => [['Comment publier une mission ?', 'How do I post a mission?'], ['Où en sont mes missions ?', 'My status'], ['Comment marche le paiement ?', 'How does payment work?']],
     'recruteur' => [['Comment publier une offre ?', 'How do I post a job offer?'], ['Comment vérifier mon entreprise ?', 'How is my company verified?']],
     'admin'     => [['Montre-moi des missions', 'Show me missions'], ['Montre-moi des offres', 'Show me job offers']],

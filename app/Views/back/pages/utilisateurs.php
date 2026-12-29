@@ -64,7 +64,7 @@ $actionUrl    = 'index.php?' . http_build_query(['page' => 'admin-utilisateurs']
                     <?php foreach ($utilisateurs as $u): /** @var App\Models\Utilisateur $u */ $id = $u->getId(); ?>
                     <tr>
                       <td class="text-muted"><?= $id ?></td>
-                      <td class="min-width"><strong><?= e($u->getPrenom() . ' ' . $u->getNom()) ?></strong><?= $id === $moi ? ' <small class="text-muted">(vous)</small>' : '' ?><br><small class="text-muted"><?= e($u->getEmail()) ?></small></td>
+                      <td class="min-width"><div style="display:flex;gap:12px;align-items:center"><?= avatar($id, $u->getPrenom(), $u->getNom(), 'avatar-liste') ?><div><strong><?= e($u->getPrenom() . ' ' . $u->getNom()) ?></strong><?= $id === $moi ? ' <small class="text-muted">(vous)</small>' : '' ?><br><small class="text-muted"><?= e($u->getEmail()) ?></small></div></div></td>
                       <td><span class="status-btn <?= $badgesRole[$u->getRole()] ?? '' ?>"><?= e($roles[$u->getRole()] ?? $u->getRole()) ?></span></td>
                       <td><span class="status-btn <?= $badgesStatut[$u->getStatut()] ?? '' ?>"><?= e($statuts[$u->getStatut()] ?? $u->getStatut()) ?></span></td>
                       <td>
