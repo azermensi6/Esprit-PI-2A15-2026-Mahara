@@ -18,6 +18,8 @@ class MigrationController extends Controller
         'reclamation-piece-jointe' => 'Réclamations : élément concerné et pièce jointe (capture d\'écran, facture, PDF)',
         'photo-profil' => 'Photo de profil des membres',
         'realisation-image' => 'Image des réalisations et galerie de la page d\'accueil',
+        'pass-etudiant' => 'Mahara Pass : lien personnel de chaque étudiant (QR code, carte NFC)',
+        'hebergement' => 'Hébergement en ligne (Vercel) : sessions et fichiers dans la base (inutile avec XAMPP)',
         'p4-paiements-avances' => 'Paiement sécurisé : code OTP, journal de sécurité, anti-doublon, date limite de livraison (après le script ci-dessus)',
     ];
 

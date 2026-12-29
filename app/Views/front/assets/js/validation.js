@@ -137,7 +137,7 @@
     // Pièce jointe facultative : PDF ou image, taille maximale (vérifié aussi en PHP : FichierPrive::recevoir)
     var champ = document.getElementById('piece_jointe');
     var f = !remb && champ && champ.files ? champ.files[0] : null;
-    var max = champ ? Number(champ.dataset.tailleMax || 5242880) : 5242880;
+    var max = champ ? Number(champ.dataset.tailleMax || 4194304) : 4194304;
     erreur('piece_jointe', !f ? ''
       : !/\.(pdf|jpe?g|png|webp)$/i.test(f.name) ? 'Formats acceptés : PDF, JPG, PNG ou WEBP.'
       : f.size > max ? 'Le fichier ne doit pas dépasser ' + Math.round(max / 1048576) + ' Mo.'
@@ -274,15 +274,15 @@
     });
   }
 
-  // « J'ai livré » : description obligatoire, fichier facultatif (PDF, image ou ZIP, 5 Mo maximum) — vérifié aussi en PHP
+  // « J'ai livré » : description obligatoire, fichier facultatif (PDF, image ou ZIP, 4 Mo maximum) — vérifié aussi en PHP
   validerTous('.js-form-livraison', function (val, erreur, form) {
     erreur('description_livraison', longueur(val('description_livraison'), 10, 1000) ? '' : 'Décrivez ce que vous avez livré en 10 à 1000 caractères.');
     var champ = form.elements.fichier_livraison;
     var f = champ && champ.files ? champ.files[0] : null;
-    var max = champ ? Number(champ.dataset.tailleMax || 5242880) : 5242880;
+    var max = champ ? Number(champ.dataset.tailleMax || 4194304) : 4194304;
     erreur('fichier_livraison', !f ? ''
       : !/\.(pdf|jpe?g|png|webp|zip)$/i.test(f.name) ? 'Formats acceptés : PDF, JPG, PNG, WEBP ou ZIP.'
-      : f.size > max ? 'Le fichier ne doit pas dépasser 5 Mo.'
+      : f.size > max ? 'Le fichier ne doit pas dépasser 4 Mo.'
       : '');
   });
 

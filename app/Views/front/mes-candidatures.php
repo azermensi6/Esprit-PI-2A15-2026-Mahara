@@ -132,7 +132,7 @@ $labelsPaiement = App\Models\Paiement::STATUTS;   // jointure candidature -> pai
                                             <div class="form-group">
                                                 <label for="liv-fichier-<?= (int) $c['id_candidature'] ?>">Fichier (facultatif)</label>
                                                 <input id="liv-fichier-<?= (int) $c['id_candidature'] ?>" type="file" name="fichier_livraison" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp,.zip" data-taille-max="<?= (int) App\Models\Livrable::TAILLE_MAX ?>">
-                                                <small class="text-muted">PDF, image ou ZIP · 5 Mo maximum</small>
+                                                <small class="text-muted">PDF, image ou ZIP · 4 Mo maximum</small>
                                                 <small class="form-erreur" data-erreur="fichier_livraison" role="alert"></small>
                                             </div>
                                             <button type="submit" name="livrer" data-confirm="Déclarer la mission livrée ? Le client devra confirmer pour libérer votre paiement." class="btn btn-primary btn-sm">Envoyer la livraison</button>

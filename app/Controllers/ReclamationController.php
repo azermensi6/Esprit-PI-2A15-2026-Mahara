@@ -58,7 +58,7 @@ class ReclamationController extends Controller
 
     /** Pièce jointe facultative (capture d'écran, facture, PDF) : dossier privé et taille maximale */
     public const DOSSIER_PIECES = __DIR__ . '/../../uploads/reclamations/';
-    public const TAILLE_PIECE   = 5 * 1024 * 1024;                // 5 Mo
+    public const TAILLE_PIECE   = 4 * 1024 * 1024;                // 4 Mo (Vercel refuse les envois de plus de 4,5 Mo)
 
     /** Règle métier anti-spam : nombre maximum de réclamations en attente par utilisateur */
     public const MAX_EN_ATTENTE = 3;

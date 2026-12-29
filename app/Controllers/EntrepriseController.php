@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Services\Stockage;
 use App\Models\Entreprise;
 use App\Models\OffreEmploi;
 
@@ -277,7 +278,7 @@ class EntrepriseController extends Controller
 
         // Nom de fichier aléatoire : impossible à deviner, et le nom choisi par l'utilisateur n'est jamais utilisé
         $nom = bin2hex(random_bytes(12)) . '.' . self::LOGO_TYPES[$type];
-        if (!move_uploaded_file($fichier['tmp_name'], self::dossierLogos() . '/' . $nom)) {
+        if (!Stockage::recevoir($fichier['tmp_name'], self::dossierLogos() . '/' . $nom)) {
             return [null, 'Le logo n\'a pas pu être enregistré, réessayez.'];
         }
         return [$nom, null];
@@ -319,10 +320,7 @@ class EntrepriseController extends Controller
         if ($nom === null || !preg_match('/^[a-f0-9]{24}\.(png|jpg|webp)$/', $nom)) {
             return;
         }
-        $chemin = dirname(__DIR__, 2) . '/' . Entreprise::DOSSIER_LOGOS . '/' . $nom;
-        if (is_file($chemin)) {
-            unlink($chemin);
-        }
+        Stockage::supprimer(dirname(__DIR__, 2) . '/' . Entreprise::DOSSIER_LOGOS . '/' . $nom);
     }
 
     // ==============================================================

@@ -35,7 +35,7 @@ Pour le back office, utilisez votre compte administrateur habituel.
 8. **Youssef** : formation « Créer un site responsive en 5 projets », forum, terminer, certificat, puis vérification publique du code.
 9. **Nadia** : offres, annuaire des talents trié par note de confiance.
 10. **Admin** : tableau de bord et vue en direct ; accepter le remboursement de Walid ; vérifier la carte de Salma, l'entreprise Voiles Commerce et l'organisme de Fethi ; activer les comptes de Ghada et Bilel ; historique des candidatures et journal de sécurité.
-11. **Coming soon : Mahara Pass** (10 à 15 secondes, animation seulement : la fonctionnalité n'existe pas encore).
+11. **Coming soon : Mahara Pass** (10 à 15 secondes). Une démo existe dans le site : cliquer sur le chapeau à côté de EN / FR (compte `rania@mahara.test`, ou sans compte pour le spécimen). La carte NFC et le code personnel de chaque étudiant n'existent pas encore.
     - Image : un téléphone scanne un QR code ou touche une carte NFC, un passeport Mahara s'ouvre, les pages montrent l'identité, les compétences, puis des tampons de missions réussies.
     - Voix : « Bientôt, chaque étudiant aura son Mahara Pass : un scan, et ses compétences vérifiées s'ouvrent comme un passeport. »
     - Texte à l'écran, visible pendant toute la scène : « Bientôt disponible ».

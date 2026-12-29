@@ -1,0 +1,11 @@
+# Fichiers privés : jamais servis, même si l'adresse est connue (code source, scripts SQL, mots de passe, historique git).
+# Seuls index.php, les styles, scripts et images du site restent accessibles.
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\.(?!well-known/) - [F]
+    RewriteRule ^(config|database|docs|docker|modules)(/|$) - [F,NC]
+    RewriteRule ^app(/|$)(?!Views/(front|back)/assets/) - [F,NC]
+    RewriteRule \.(sql|md|lock|log|ini|sh|txt|example)$ - [F,NC]
+    RewriteRule ^(Dockerfile(\.vercel)?|LICENSE|vercel\.json)$ - [F,NC]
+</IfModule>

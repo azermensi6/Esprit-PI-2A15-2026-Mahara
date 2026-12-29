@@ -19,7 +19,7 @@ class LivrableController extends Controller
         $livrable = $id > 0 ? Livrable::accessible($id, (int) $_SESSION['user_id'], isAdmin()) : null;
         $fichier  = $livrable['fichier'] ?? null;
 
-        if (!$fichier || !preg_match(Livrable::MOTIF_FICHIER, $fichier, $m) || !is_file(Livrable::DOSSIER . $fichier)) {
+        if (!$fichier || !preg_match(Livrable::MOTIF_FICHIER, $fichier, $m) || !\App\Services\Stockage::present(Livrable::DOSSIER . $fichier)) {
             http_response_code(404);
             exit('Fichier introuvable ou accès non autorisé.');
         }

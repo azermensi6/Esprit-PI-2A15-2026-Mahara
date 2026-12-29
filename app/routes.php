@@ -56,6 +56,9 @@ return [
     'missions'                => 'MissionController@liste',
     'publier-mission'         => 'MissionController@publier',
     'mes-missions'            => 'MissionController@mesMissions',
+    'mahara-pass'             => 'MaharaPassController',             // passeport de compétences (chapeau de la navbar, QR code, NFC)
+    'mahara-pass-reglage'     => 'MaharaPassController@reglage',     // activer, désactiver, changer le code
+    'fichier-public'          => 'FichierPublicController',          // en ligne : images publiques rangées dans la base
     'missions-live'           => 'PageController@missionsLive',      // JSON : missions en direct (hero de l'accueil)
     'mission-lieu'            => 'MissionLieuController@voir',       // Google Maps : lieu de la mission + ma position
 

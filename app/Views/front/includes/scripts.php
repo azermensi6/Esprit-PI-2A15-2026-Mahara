@@ -7,6 +7,8 @@
     <script src="app/Views/front/assets/js/validation.js"></script>
     <!-- Métiers avancés : captcha, confirmations, copier -->
     <script src="app/Views/front/assets/js/metiers.js"></script>
+    <!-- Mahara Pass (démo) -->
+    <script src="app/Views/front/assets/js/mahara-pass.js?v=<?= @filemtime(__DIR__.'/../assets/js/mahara-pass.js') ?>"></script>
 <?php if (isLoggedIn()): ?>
     <!-- Notifications en temps réel (cloche de la navbar) -->
     <script src="app/Views/front/assets/js/notifications.js"></script>

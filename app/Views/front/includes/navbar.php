@@ -61,6 +61,7 @@ $actionPrincipale = isLoggedIn() ? (['client' => 'publier-mission', 'recruteur' 
             </div>
             <div class="navbar-actions">
                 <a href="index.php?<?= e($retourLangue) ?>" class="navbar-outil" title="<?= e(t('nav.langue_titre')) ?>" lang="<?= langue() === 'fr' ? 'en' : 'fr' ?>"><?= langue() === 'fr' ? 'EN' : 'FR' ?></a>
+                <a href="index.php?page=mahara-pass" class="navbar-outil pass-chapeau js-pass" title="Mahara Pass" aria-label="<?= langue() === 'en' ? 'Open the Mahara Pass' : 'Ouvrir le Mahara Pass' ?>"><?php require __DIR__ . '/chapeau.php'; ?></a>
                 <a href="index.php?page=parametres" class="navbar-outil js-reglages" title="<?= e(t('nav.parametres')) ?>" aria-label="<?= e(t('nav.parametres')) ?>"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
 <?php if (isLoggedIn()): ?>
 <?php require __DIR__ . '/cloche.php'; ?>

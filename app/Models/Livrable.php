@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Stockage;
 use PDO;
 use PDOException;
 
@@ -15,7 +16,7 @@ use PDOException;
 class Livrable extends Model
 {
     public const DOSSIER    = __DIR__ . '/../../uploads/livrables/';
-    public const TAILLE_MAX = 5 * 1024 * 1024;                  // 5 Mo
+    public const TAILLE_MAX = 4 * 1024 * 1024;                  // 4 Mo (Vercel refuse les envois de plus de 4,5 Mo)
     /** Types acceptés, lus dans le CONTENU du fichier (finfo) => extension enregistrée */
     public const TYPES = [
         'application/pdf' => 'pdf',
@@ -107,7 +108,7 @@ class Livrable extends Model
             return [null, null, null];                             // le fichier est facultatif
         }
         if ($fichier['error'] === UPLOAD_ERR_INI_SIZE || $fichier['error'] === UPLOAD_ERR_FORM_SIZE || $fichier['size'] > self::TAILLE_MAX) {
-            return [null, null, 'Le fichier ne doit pas dépasser 5 Mo.'];
+            return [null, null, 'Le fichier ne doit pas dépasser 4 Mo.'];
         }
         if ($fichier['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($fichier['tmp_name'])) {
             return [null, null, 'L\'envoi du fichier a échoué. Réessayez.'];
@@ -120,7 +121,7 @@ class Livrable extends Model
         }
 
         $nom = bin2hex(random_bytes(16)) . '.' . self::TYPES[$type];
-        if (!is_dir(self::DOSSIER) || !move_uploaded_file($fichier['tmp_name'], self::DOSSIER . $nom)) {
+        if (!Stockage::recevoir($fichier['tmp_name'], self::DOSSIER . $nom)) {
             return [null, null, 'Impossible d\'enregistrer le fichier sur le serveur.'];
         }
 
@@ -136,15 +137,15 @@ class Livrable extends Model
     /** Supprime un fichier déposé (ex : la livraison a été refusée par le modèle après l'envoi) */
     public static function supprimerFichier(?string $nom): void
     {
-        if ($nom !== null && preg_match(self::MOTIF_FICHIER, $nom) && is_file(self::DOSSIER . $nom)) {
-            unlink(self::DOSSIER . $nom);
+        if ($nom !== null && preg_match(self::MOTIF_FICHIER, $nom)) {
+            Stockage::supprimer(self::DOSSIER . $nom);
         }
     }
 
     /** Taille lisible : « 1,2 Mo » / « 350 Ko » */
     public static function taille(?string $nom): string
     {
-        if ($nom === null || !preg_match(self::MOTIF_FICHIER, $nom) || !is_file(self::DOSSIER . $nom)) {
+        if ($nom === null || !preg_match(self::MOTIF_FICHIER, $nom) || !Stockage::present(self::DOSSIER . $nom)) {
             return '';
         }
         $octets = filesize(self::DOSSIER . $nom);

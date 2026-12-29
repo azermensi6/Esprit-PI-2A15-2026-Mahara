@@ -17,6 +17,7 @@ use PDOException;
  *
  * Mode test : si aucun serveur SMTP n'est configuré (.env), le code est affiché sur la page de paiement
  * avec un bandeau « mode test », pour pouvoir présenter le projet sur XAMPP sans email.
+ * Sur le site en ligne, ce mode est coupé (paiement refusé) sauf si MAHARA_OTP_TEST=1 est réglé exprès pour une démonstration.
  *
  * Toutes les comparaisons de dates se font avec NOW() de MySQL (pas d'écart de fuseau horaire entre PHP et la base).
  */
@@ -78,6 +79,11 @@ class PaiementOtp extends Model
         if ((int) $envois['heure'] >= self::ENVOIS_PAR_HEURE) {
             JournalSecurite::ajouter('otp_limite', $idUtilisateur, $idCandidature, self::ENVOIS_PAR_HEURE . ' codes déjà demandés dans l\'heure');
             return self::echec('Vous avez demandé ' . self::ENVOIS_PAR_HEURE . ' codes en une heure : réessayez plus tard.');
+        }
+
+        if (!Courriel::configure() && \configValeur('MAHARA_EN_LIGNE') === '1' && \configValeur('MAHARA_OTP_TEST') !== '1') {
+            JournalSecurite::ajouter('otp_envoi_echec', $idUtilisateur, $idCandidature, 'Site en ligne sans serveur email : code non créé');
+            return self::echec('L\'envoi d\'emails n\'est pas configuré sur ce site : le paiement est indisponible pour le moment.');
         }
 
         $code = str_pad((string) random_int(0, 10 ** self::LONGUEUR - 1), self::LONGUEUR, '0', STR_PAD_LEFT);

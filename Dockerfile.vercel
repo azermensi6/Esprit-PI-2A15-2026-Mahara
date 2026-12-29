@@ -1,0 +1,24 @@
+# Mahara sur Vercel : le même Apache + PHP que XAMPP, construit par Vercel à chaque déploiement.
+FROM php:8.5-apache
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libpng-dev libjpeg-dev libwebp-dev \
+ && docker-php-ext-configure gd --with-jpeg --with-webp \
+ && docker-php-ext-install -j"$(nproc)" pdo_mysql exif gd \
+ && rm -rf /var/lib/apt/lists/* \
+ && a2enmod rewrite headers \
+ && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+ENV APACHE_RUN_DIR=/tmp/mahara/run APACHE_LOCK_DIR=/tmp/mahara/lock APACHE_LOG_DIR=/tmp/mahara/log
+
+COPY docker/php.ini /usr/local/etc/php/conf.d/mahara.ini
+COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/demarrer.sh /usr/local/bin/demarrer-mahara
+COPY . /var/www/html
+RUN sed -i 's/\r$//' /usr/local/bin/demarrer-mahara \
+ && chmod +x /usr/local/bin/demarrer-mahara \
+ && rm -rf /var/www/html/uploads \
+ && ln -s /tmp/mahara/uploads /var/www/html/uploads
+
+EXPOSE 80
+CMD ["demarrer-mahara"]

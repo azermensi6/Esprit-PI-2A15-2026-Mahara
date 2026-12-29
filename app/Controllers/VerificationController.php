@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Services\Stockage;
+
 /**
  * Module P1 · métier avancé : vérification de la carte étudiante par OCR.
  *
@@ -163,7 +165,7 @@ class VerificationController extends Controller
         }
 
         $nom = bin2hex(random_bytes(16)) . '.' . self::TYPES[$type];
-        if (!is_dir(self::DOSSIER) || !move_uploaded_file($fichier['tmp_name'], self::DOSSIER . $nom)) {
+        if (!Stockage::recevoir($fichier['tmp_name'], self::DOSSIER . $nom)) {
             return [null, 'Impossible d\'enregistrer la photo sur le serveur.'];
         }
         return [$nom, null];
@@ -171,8 +173,8 @@ class VerificationController extends Controller
 
     private function supprimerImage(?string $fichier): void
     {
-        if ($fichier && preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $fichier) && is_file(self::DOSSIER . $fichier)) {
-            unlink(self::DOSSIER . $fichier);
+        if ($fichier && preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $fichier)) {
+            Stockage::supprimer(self::DOSSIER . $fichier);
         }
     }
 
@@ -256,7 +258,7 @@ class VerificationController extends Controller
         }
         $fichier = $stmt->fetchColumn();
 
-        if (!$fichier || !preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $fichier, $m) || !is_file(self::DOSSIER . $fichier)) {
+        if (!$fichier || !preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $fichier, $m) || !Stockage::present(self::DOSSIER . $fichier)) {
             http_response_code(404);
             exit;
         }

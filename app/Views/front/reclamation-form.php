@@ -13,7 +13,7 @@ $currentPage = 'mes-reclamations';
 $action = 'index.php?page=reclamation-form' . ($id > 0 ? '&id=' . $id : '');
 $motifsRemboursement = $motifsRemboursement ?? [];
 $pieceActuelle = $pieceActuelle ?? null;
-$taillePieceMax = $taillePieceMax ?? 5242880;
+$taillePieceMax = $taillePieceMax ?? 4194304;
 $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color:#a61b1b;font-weight:600">'
     . (isset($errors[$champ]) ? e($errors[$champ]) : '') . '</small>';
 ?>

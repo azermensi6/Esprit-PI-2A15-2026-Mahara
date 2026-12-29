@@ -6,17 +6,24 @@
  *   php database/demo/seed-demo.php retirer     supprime la démo, sans toucher aux autres données
  *
  * Tous les comptes de démo ont une adresse en @mahara.test (domaine réservé aux tests : aucun email ne part vers une vraie personne)
- * et le mot de passe ci-dessous. À NE JAMAIS installer sur un site en ligne.
+ * et le mot de passe ci-dessous. En ligne, database/deploiement/installer.php en choisit un autre, au hasard (MAHARA_DEMO_MDP).
  */
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-const MDP     = 'Demo-Mahara-2026';
 const DOMAINE = '@mahara.test';
 $racine = dirname(__DIR__, 2);
 require $racine . '/config/database.php';
+require $racine . '/app/Services/Stockage.php';
+define('MDP', configValeur('MAHARA_DEMO_MDP', 'Demo-Mahara-2026'));
+if (configValeur('MAHARA_EN_LIGNE') === '1') {
+    if (MDP === 'Demo-Mahara-2026') {
+        exit("Mot de passe de démonstration public : refusé en ligne. Utilisez database/deploiement/installer.php\n");
+    }
+    date_default_timezone_set('Africa/Tunis');
+}
 $db   = Database::getConnexion();
 $mode = $argv[1] ?? '';
 if (!in_array($mode, ['installer', 'retirer'], true)) {
@@ -71,9 +78,7 @@ function retirer(PDO $db, string $racine): void
     $db->exec("DELETE FROM utilisateur WHERE email LIKE '%" . DOMAINE . "'");   // le reste suit (ON DELETE CASCADE)
     $db->commit();
     foreach ($fichiers as $f) {
-        if (is_file($f)) {
-            unlink($f);
-        }
+        App\Services\Stockage::supprimer($f);
     }
 }
 
@@ -94,6 +99,10 @@ $copies = [];
 $fichier = function (string $source, string $dossier, int $longueur = 32) use ($racine, &$copies): string {
     $nom  = bin2hex(random_bytes(intdiv($longueur, 2))) . '.' . pathinfo($source, PATHINFO_EXTENSION);
     $dest = "$racine/uploads/$dossier/$nom";
+    if (App\Services\Stockage::enBase()) {
+        App\Services\Stockage::sauver("$dossier/$nom", (string) file_get_contents(__DIR__ . "/fichiers/$source")) || throw new RuntimeException("Fichier non enregistré : $source");
+        return $nom;
+    }
     if (!copy(__DIR__ . "/fichiers/$source", $dest)) {
         throw new RuntimeException("Copie impossible : $source");
     }

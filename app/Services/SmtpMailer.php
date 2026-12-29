@@ -5,16 +5,7 @@ final class SmtpMailer
 {
     public function configValue(string $key): string
     {
-        $value = getenv($key);
-        if ($value !== false && $value !== '') return $value;
-        $file = dirname(__DIR__, 2) . '/.env';
-        if (!is_file($file)) return '';
-        foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-            if (str_starts_with(trim($line), '#') || !str_contains($line, '=')) continue;
-            [$name, $raw] = explode('=', $line, 2);
-            if (trim($name) === $key) return trim(trim($raw), " \t\n\r\0\x0B\"'");
-        }
-        return '';
+        return \configValeur($key);                            // config/env.php : serveur, sinon fichier .env
     }
 
     public function configured(): bool

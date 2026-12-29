@@ -1,0 +1,13 @@
+# Jamais envoyé à Vercel : mots de passe, fichiers des membres, historique, données de démo
+.git
+.env
+.env.*
+.vercel
+.impeccable
+.claude
+acces-en-ligne.txt
+uploads
+docs
+modules
+database/demo
+database/deploiement

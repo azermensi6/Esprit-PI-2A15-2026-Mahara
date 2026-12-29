@@ -46,7 +46,7 @@ final class FichierPrive
         }
 
         $nom = bin2hex(random_bytes(16)) . '.' . $types[$type];
-        if (!is_dir($dossier) || !move_uploaded_file($fichier['tmp_name'], $dossier . $nom)) {
+        if (!Stockage::recevoir($fichier['tmp_name'], $dossier . $nom)) {
             return [null, null, 'Impossible d\'enregistrer le fichier sur le serveur.'];
         }
 
@@ -60,8 +60,8 @@ final class FichierPrive
 
     public static function supprimer(?string $nom, string $dossier): void
     {
-        if ($nom !== null && preg_match(self::MOTIF_NOM, $nom) && is_file($dossier . $nom)) {
-            unlink($dossier . $nom);
+        if ($nom !== null && preg_match(self::MOTIF_NOM, $nom)) {
+            Stockage::supprimer($dossier . $nom);
         }
     }
 
@@ -71,7 +71,7 @@ final class FichierPrive
      */
     public static function envoyer(?string $nom, string $dossier, string $nomAffiche, array $types = self::TYPES_DOCUMENTS): never
     {
-        if ($nom === null || !preg_match(self::MOTIF_NOM, $nom, $m) || !is_file($dossier . $nom) || !in_array($m[1], $types, true)) {
+        if ($nom === null || !preg_match(self::MOTIF_NOM, $nom, $m) || !Stockage::present($dossier . $nom) || !in_array($m[1], $types, true)) {
             http_response_code(404);
             exit('Fichier introuvable ou accès non autorisé.');
         }
@@ -92,7 +92,7 @@ final class FichierPrive
     /** Taille lisible : « 1,2 Mo » / « 350 Ko » ('' si le fichier n'existe plus) */
     public static function taille(?string $nom, string $dossier): string
     {
-        if ($nom === null || !preg_match(self::MOTIF_NOM, $nom) || !is_file($dossier . $nom)) {
+        if ($nom === null || !preg_match(self::MOTIF_NOM, $nom) || !Stockage::present($dossier . $nom)) {
             return '';
         }
         $octets = filesize($dossier . $nom);

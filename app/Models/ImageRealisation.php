@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\FichierPrive;
+use App\Services\Stockage;
 use PDOException;
 
 /**
@@ -24,7 +25,7 @@ class ImageRealisation extends Model
     /** Adresse de l'image, ou null (pas d'image ou fichier perdu) */
     public static function url(?string $nom): ?string
     {
-        return $nom !== null && preg_match(FichierPrive::MOTIF_NOM, $nom) && is_file(self::dossier() . $nom) ? self::DOSSIER . '/' . $nom : null;
+        return $nom !== null && preg_match(FichierPrive::MOTIF_NOM, $nom) && Stockage::present(self::dossier() . $nom) ? self::DOSSIER . '/' . $nom : null;
     }
 
     /** Vérifie et range l'image envoyée. Renvoie [nom du fichier ou null, message d'erreur ou null] */

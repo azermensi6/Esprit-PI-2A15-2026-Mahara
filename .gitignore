@@ -32,3 +32,9 @@ uploads/reclamations/*
 # Images des réalisations : fichiers des étudiants, jamais dans git, seul le .htaccess de protection est suivi
 uploads/realisations/*
 !uploads/realisations/.htaccess
+
+# Déploiement en ligne : mots de passe et liaison Vercel
+.env.*
+!.env.example
+.vercel
+acces-en-ligne.txt

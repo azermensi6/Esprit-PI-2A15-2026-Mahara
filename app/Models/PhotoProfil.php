@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\FichierPrive;
+use App\Services\Stockage;
 use PDOException;
 
 /**
@@ -34,7 +35,7 @@ class PhotoProfil extends Model
             } catch (PDOException) {
                 $nom = null;
             }
-            self::$cache[$idUtilisateur] = $nom !== null && preg_match(FichierPrive::MOTIF_NOM, $nom) && is_file(self::dossier() . $nom) ? $nom : null;
+            self::$cache[$idUtilisateur] = $nom !== null && preg_match(FichierPrive::MOTIF_NOM, $nom) && Stockage::present(self::dossier() . $nom) ? $nom : null;
         }
         return self::$cache[$idUtilisateur];
     }

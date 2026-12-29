@@ -29,6 +29,9 @@
     <link href="app/Views/front/assets/css/reglages-fenetre.css" rel="stylesheet">
     <script src="app/Views/front/assets/js/reglages-fenetre.js" defer></script>
 
+    <!-- Mahara Pass (démo) : chapeau de la barre et passeport -->
+    <link href="app/Views/front/assets/css/mahara-pass.css?v=<?= @filemtime(__DIR__.'/../assets/css/mahara-pass.css') ?>" rel="stylesheet">
+
     <!-- Paramètres d'affichage (thème, taille du texte, accessibilité, devise) appliqués AVANT l'affichage de la page -->
     <link href="app/Views/front/assets/css/parametres.css?v=<?= @filemtime(__DIR__.'/../assets/css/parametres.css') ?>" rel="stylesheet">
     <script src="app/Views/front/assets/js/parametres.js"></script>
