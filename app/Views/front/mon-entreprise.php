@@ -121,7 +121,12 @@ $err    = fn(string $champ) => '<small data-erreur="' . $champ . '" style="color
                     </div>
                     <div class="form-group">
                         <label for="ville">Ville</label>
-                        <input id="ville" name="ville" type="text" class="form-control" maxlength="60" placeholder="Ex. Sfax" value="<?= e($old['ville']) ?>">
+                        <select id="ville" name="ville" class="form-control">
+                            <option value="">-- Choisissez une ville --</option>
+                            <?php foreach (['Ariana', 'Béja', 'Ben Arous', 'Bizerte', 'Gabès', 'Gafsa', 'Jendouba', 'Kairouan', 'Kasserine', 'Kébili', 'Le Kef', 'Mahdia', 'La Manouba', 'Médenine', 'Monastir', 'Nabeul', 'Sfax', 'Sidi Bouzid', 'Siliana', 'Sousse', 'Tataouine', 'Tozeur', 'Tunis', 'Zaghouan'] as $ville): ?>
+                                <option value="<?= e($ville) ?>"<?= $old['ville'] === $ville ? ' selected' : '' ?>><?= e($ville) ?></option>
+                            <?php endforeach; ?>
+                        </select>
                         <?= $err('ville') ?>
                     </div>
                     <div class="form-group full">

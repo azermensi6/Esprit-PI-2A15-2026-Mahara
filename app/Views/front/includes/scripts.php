@@ -4,3 +4,4 @@
     <!-- Template Javascript -->
     <script src="app/Views/front/assets/js/main.js"></script>
     <script src="app/Views/front/assets/js/validation.js"></script>
+<?php require __DIR__ . '/assistant.php'; ?>

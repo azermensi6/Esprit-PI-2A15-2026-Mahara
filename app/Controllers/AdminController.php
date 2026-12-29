@@ -9,18 +9,26 @@ namespace App\Controllers;
 class AdminController extends Controller
 {
     /** Définit la page active et le titre, puis rend la vue app/Views/back/pages/{$view}.php */
-    private function afficher(string $page, string $title, string $view): void
+    private function afficher(string $page, string $title, string $view, array $data = []): void
     {
         $this->page  = $page;
         $this->title = $title . ' | Mahara Admin';
-        $this->render($view);
+        $this->render($view, $data);
     }
 
     // ---------- Général ----------
 
     public function dashboard(): void
     {
-        $this->afficher('dashboard', 'Tableau de bord', 'dashboard');
+        // Module P3 : entreprises en attente de vérification, avec leur nombre d'offres (jointure)
+        $entreprises = $this->db->query(
+            "SELECT e.id_entreprise, e.nom, e.secteur, e.ville, COUNT(o.id_offre) AS nb_offres
+             FROM entreprise e LEFT JOIN offre_emploi o ON o.id_entreprise = e.id_entreprise
+             WHERE e.statut = 'en_attente' GROUP BY e.id_entreprise ORDER BY e.id_entreprise DESC LIMIT 4"
+        )->fetchAll();
+        $nbEntreprises = (int) $this->db->query("SELECT COUNT(*) FROM entreprise WHERE statut = 'en_attente'")->fetchColumn();
+
+        $this->afficher('dashboard', 'Tableau de bord', 'dashboard', ['entreprises' => $entreprises, 'nbEntreprises' => $nbEntreprises]);
     }
 
     public function blankPage(): void

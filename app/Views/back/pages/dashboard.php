@@ -76,9 +76,14 @@
               <div class="list-row"><div><strong>Rédaction de 10 fiches produit</strong><small>Client : Épicerie Bio Ariana · 150 TND · Ariana</small></div><span class="status-btn warning-btn">Signalée</span></div>
             </div>
             <div class="card-style">
-              <div class="card-head"><h3>Entreprises à vérifier</h3><a href="index.php?page=admin-entreprises">Voir les 2</a></div>
-              <div class="list-row"><div><strong>Start-up Ariana</strong><small>Logiciels · Ariana · 1 offre en attente</small></div><a href="index.php?page=admin-entreprise-form" class="main-btn orange-btn btn-sm">Vérifier</a></div>
-              <div class="list-row"><div><strong>Studio Créatif Nabeul</strong><small>Design · Nabeul · aucune offre</small></div><a href="index.php?page=admin-entreprise-form" class="main-btn orange-btn btn-sm">Vérifier</a></div>
+              <!-- Module P3 : données réelles (voir AdminController::dashboard) -->
+              <div class="card-head"><h3>Entreprises à vérifier</h3><a href="index.php?page=admin-entreprises<?= $nbEntreprises > 0 ? '&amp;statut=en_attente' : '' ?>"><?= $nbEntreprises > 1 ? 'Voir les ' . $nbEntreprises : 'Voir la liste' ?></a></div>
+              <?php if ($entreprises === []): ?>
+              <p class="text-muted">Aucune entreprise en attente de vérification.</p>
+              <?php endif; ?>
+              <?php foreach ($entreprises as $ent): $nb = (int) $ent['nb_offres']; ?>
+              <div class="list-row"><div><strong><?= e($ent['nom']) ?></strong><small><?= e(implode(' · ', array_filter([$ent['secteur'], $ent['ville'], $nb === 0 ? 'aucune offre' : $nb . ($nb > 1 ? ' offres' : ' offre') . ' en attente']))) ?></small></div><a href="index.php?page=admin-entreprise-form&amp;id=<?= (int) $ent['id_entreprise'] ?>" class="main-btn orange-btn btn-sm">Vérifier</a></div>
+              <?php endforeach; ?>
               <div class="list-row"><div><strong>Formations à venir</strong><small>Initiation à Canva et Figma · 01/12/2026</small></div><a href="index.php?page=admin-formations" class="main-btn light-btn btn-sm">Formations</a></div>
             </div>
           </div>

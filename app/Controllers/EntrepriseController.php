@@ -389,23 +389,21 @@ class EntrepriseController extends Controller
 
             if ($errors === []) {
                 if ($entreprise === null) {
-                    $e->setStatut('en_attente');          // toute nouvelle entreprise est vérifiée par l'admin
+                    $e->setStatut('verifiee');            // vérification automatique : l'entreprise est visible tout de suite
                     $e->setIdRecruteur($idUser);           // le recruteur vient de la session, jamais du formulaire
                     $this->insert($e);
-                    setFlash('success', 'Entreprise enregistrée : elle sera visible après vérification par l\'équipe Mahara.');
+                    setFlash('success', 'Entreprise enregistrée et vérifiée : tes offres sont visibles.');
                 } else {
                     // Règle métier : une entreprise refusée, ou vérifiée dont le nom change, repasse en vérification
                     $nomChange    = mb_strtolower($old['nom']) !== mb_strtolower($entreprise->getNom());
                     $ancienStatut = $entreprise->getStatut();
                     $statut       = $ancienStatut;
                     if ($statut === 'refusee' || ($statut === 'verifiee' && $nomChange)) {
-                        $statut = 'en_attente';
+                        $statut = 'verifiee';             // re-vérifiée automatiquement
                     }
                     $e->setStatut($statut);
                     $this->update($e);
-                    setFlash('success', $statut !== $ancienStatut
-                        ? 'Entreprise modifiée : elle repasse en vérification.'
-                        : 'Entreprise modifiée.');
+                    setFlash('success', 'Entreprise modifiée.');
                 }
                 $this->redirect('mon-entreprise');
             }

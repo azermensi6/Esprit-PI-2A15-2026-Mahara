@@ -33,6 +33,11 @@ return [
     'mon-entreprise'          => 'EntrepriseController@monEntreprise',
     'publier-offre'           => 'OffreController@formulaire',
 
+    // ---------- Métier avancé · Assistant Mahara (chatbot : français, derja, voix) ----------
+    'assistant-message'       => 'AssistantController@message',        // JSON (POST) : question -> réponse
+    'assistant-cv'            => 'AssistantController@cv',             // JSON (POST) : amélioration du CV
+    'assistant-brouillon'     => 'AssistantController@brouillon',      // JSON (POST) : CV à partir du portfolio
+
     // ---------- P4 · Candidatures et paiements ----------
     'postuler'                => 'PageController@postuler',
     'mes-candidatures'        => 'PageController@mesCandidatures',
