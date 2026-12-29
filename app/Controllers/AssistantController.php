@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\Assistant;
+use App\Models\Derja;
 use App\Services\ClientIA;
 
 /**
@@ -131,9 +132,14 @@ class AssistantController extends Controller
         foreach (Assistant::pages($user['role']) as $page => $libelle) {
             $pages[] = "[[$page|$libelle]]";
         }
+        // Derja : la base est en français, on cherche donc avec les mots-clés traduits
+        $ecriture  = Derja::ecriture($question);
+        $recherche = $ecriture !== null ? Derja::versFrancais($question) : $question;
+        $derja = $ecriture === null ? '' : 'Le membre écrit en derja tunisienne : réponds en derja tunisienne (pas en arabe littéraire, ni en marocain, ni en égyptien), en lettres '
+            . ($ecriture === 'arabe' ? 'arabes' : 'latines avec les chiffres 3, 7, 9 et 5') . '. ';
         $donnees = [];
         foreach (['missions', 'offres', 'formations'] as $type) {
-            foreach (Assistant::$type($question) as $r) {
+            foreach (Assistant::$type($recherche) as $r) {
                 $lien = Assistant::lienElement($type, $r);
                 $donnees[] = '- ' . $type . ' : ' . Assistant::ligne($type, $r) . ' ' . '[[' . substr($lien['url'], strlen('index.php?page=')) . '|' . $lien['libelle'] . ']]';
             }
@@ -146,6 +152,7 @@ class AssistantController extends Controller
         return "Tu es l'assistant de Mahara, une plateforme tunisienne qui relie étudiants freelances, clients et recruteurs. "
             . 'Tu aides le membre à utiliser le site, trouver une mission, une offre ou une formation, écrire un message de candidature, une annonce ou un CV. '
             . 'Réponds dans la langue du membre, simplement, en 120 mots au plus sauf si un texte à rédiger est demandé. '
+            . $derja
             . "Tu ne peux ni postuler, ni payer, ni modifier un compte : propose la page où le membre le fait lui-même. "
             . "N'invente aucune mission, offre, formation ou règle : utilise seulement les données ci-dessous, sinon dis que tu ne sais pas. "
             . 'Pour proposer une page, recopie son code exact, par exemple [[missions|Voir les missions]] (3 au plus). '

@@ -2,6 +2,7 @@
    Mahara · Assistant (chatbot)
    - questions et CV envoyés en AJAX, sans recharger la page
    - réponses écrites avec textContent : aucun HTML interprété (anti XSS)
+   - assistant vocal : question dictée (SpeechRecognition) et réponse lue à voix haute (speechSynthesis)
    - la conversation reste affichée d'une page à l'autre (sessionStorage), effacée si le compte change
    ========================================================== */
 (function () {
@@ -45,9 +46,41 @@
       });
     }
 
+    /* ---------- Assistant vocal : lire une réponse ---------- */
+    var synthese = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window ? window.speechSynthesis : null;
+    var boutonLu = null, lecture = null;
+    if (synthese) synthese.getVoices();                                  // les voix se chargent en arrière-plan
+
+    function taire() {
+      lecture = null;                                                    // les événements de l'ancienne lecture sont ignorés
+      if (synthese) synthese.cancel();
+      if (boutonLu) { boutonLu.textContent = boite.dataset.ecouter; boutonLu.classList.remove('lit'); boutonLu = null; }
+    }
+    function lireReponse(texte, b) {
+      taire();
+      var langue = /[\u0600-\u06FF]/.test(texte) ? 'ar' : boite.dataset.langue;
+      var voix = synthese.getVoices(), court = langue.slice(0, 2);
+      var choix = voix.filter(function (v) { return /^ar[-_]TN/i.test(v.lang) && court === 'ar'; })[0]
+               || voix.filter(function (v) { return v.lang.slice(0, 2).toLowerCase() === court; })[0];
+      if (court === 'ar' && !choix) { erreur.textContent = boite.dataset.sansVoix; return; }
+      var u = new SpeechSynthesisUtterance(texte.replace(/\*\*|[«»#]/g, '').replace(/^\s*[-•]\s+/gm, '').replace(/\n+/g, '. '));
+      u.lang = choix ? choix.lang : langue;
+      if (choix) u.voice = choix;
+      u.onend = u.onerror = function () { if (lecture === u) taire(); };
+      lecture = u; boutonLu = b; b.textContent = boite.dataset.arreter; b.classList.add('lit');
+      synthese.speak(u);
+    }
+    function boutonEcouter(bulle, texte) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'assistant-copier assistant-ecouter'; b.textContent = boite.dataset.ecouter;
+      b.addEventListener('click', function () { erreur.textContent = ''; if (boutonLu === b) taire(); else lireReponse(texte, b); });
+      bulle.appendChild(b);
+    }
+
     function afficher(m) {
       var bulle = document.createElement('div');
       bulle.className = 'assistant-bulle' + (m.moi ? ' moi' : '');
+      bulle.dir = 'auto';                                              // arabe : de droite à gauche
       if (m.moi) bulle.textContent = m.texte; else mettreEnForme(bulle, m.texte);
       if (m.copier) {
         var c = document.createElement('button');
@@ -57,6 +90,7 @@
         });
         bulle.appendChild(c);
       }
+      if (!m.moi && !m.copier && synthese) boutonEcouter(bulle, m.texte);
       fil.appendChild(bulle);
       if (m.liens && m.liens.length) {
         var zone = document.createElement('div'); zone.className = 'assistant-liens';
@@ -74,6 +108,7 @@
       if (m.moi) fil.scrollTop = fil.scrollHeight;
       else fil.scrollTop = Math.max(0, bulle.offsetTop - fil.offsetTop - 12);   // longue réponse : on la lit depuis le début
       garder();
+      return bulle;
     }
 
     function envoyer(page, champs) {
@@ -94,30 +129,84 @@
         });
     }
     function attente() {
-      var a = document.createElement('p'); a.className = 'assistant-attente'; a.textContent = '…'; fil.appendChild(a); fil.scrollTop = fil.scrollHeight; return a;
+      var a = document.createElement('p'); a.className = 'assistant-attente'; a.setAttribute('aria-label', '…');
+      for (var i = 0; i < 3; i++) a.appendChild(document.createElement('span'));
+      fil.appendChild(a); fil.scrollTop = fil.scrollHeight; return a;
     }
 
-    function demander(texte) {
+    function demander(texte, vocal) {
       texte = texte.trim();
       if (!texte || occupe) return;
       var s = $('[data-suggestions]'); if (s) s.remove();
       ajouter({ moi: true, texte: texte });
-      champ.value = '';
+      champ.value = ''; ajuster();
       var a = attente();
       envoyer('assistant-message', { message: texte }).then(function (d) {
         a.remove();
-        if (d) ajouter({ texte: d.reponse, liens: d.liens }); else champ.value = texte;    // rien n'est perdu en cas de panne
-        champ.focus();
+        if (!d) champ.value = texte;                                     // rien n'est perdu en cas de panne
+        else {
+          var b = ajouter({ texte: d.reponse, liens: d.liens }).querySelector('.assistant-ecouter');
+          if (vocal && b && !fenetre.hidden) lireReponse(d.reponse, b);   // question parlée : réponse parlée
+        }
+        if (!vocal) champ.focus();
       });
     }
+
+    /* ---------- Assistant vocal : dicter une question (Chrome et Edge ; bouton caché ailleurs) ---------- */
+    var Reconnaissance = window.SpeechRecognition || window.webkitSpeechRecognition, reco = null;
+    var zoneVoix = $('[data-voix]'), micro = $('[data-micro-assistant]'), choixLangue = $('[data-langue-voix]'), etat = $('[data-etat-voix]');
+
+    function ecouter() {
+      if (reco) { reco.stop(); return; }                                 // 2e clic : fin de la dictée
+      if (occupe) return;
+      taire();
+      erreur.textContent = '';
+      var r = new Reconnaissance(), entendu = '', probleme = '', avant = champ.value;
+      r.lang = choixLangue.value;
+      r.interimResults = true;                                           // le texte s'écrit pendant que l'on parle
+      r.onstart = function () { micro.classList.add('ecoute'); micro.setAttribute('aria-pressed', 'true'); etat.textContent = boite.dataset.parlez; };
+      r.onresult = function (e) {
+        entendu = Array.prototype.map.call(e.results, function (x) { return x[0].transcript; }).join('');
+        champ.value = entendu.slice(0, 1000); ajuster();
+      };
+      r.onerror = function (e) { probleme = e.error; };
+      r.onend = function () {
+        reco = null;
+        micro.classList.remove('ecoute'); micro.setAttribute('aria-pressed', 'false'); etat.textContent = '';
+        if (probleme === 'aborted') { champ.value = avant; return; }
+        if (probleme && probleme !== 'no-speech') {
+          champ.value = avant;
+          erreur.textContent = /not-allowed|audio-capture/.test(probleme) ? boite.dataset.microRefuse : boite.dataset.microPanne;
+          return;
+        }
+        if (entendu.trim()) demander(entendu.slice(0, 1000), true); else erreur.textContent = boite.dataset.microVide;
+      };
+      reco = r;
+      try { r.start(); } catch (e) { reco = null; erreur.textContent = boite.dataset.microPanne; }
+    }
+    if (Reconnaissance) {
+      zoneVoix.hidden = micro.hidden = false;
+      choixLangue.value = boite.dataset.langue;
+      try { var l = localStorage.getItem('mahara-voix'); if (/^(fr-FR|ar-TN|en-US)$/.test(l)) choixLangue.value = l; } catch (e) { /* navigation privée */ }
+      choixLangue.addEventListener('change', function () { try { localStorage.setItem('mahara-voix', choixLangue.value); } catch (e) { /* navigation privée */ } });
+      micro.addEventListener('click', ecouter);
+    }
+    window.addEventListener('pagehide', taire);
+
+    /* Le champ grandit avec le texte, jusqu'à 4 lignes environ */
+    function ajuster() { champ.style.height = 'auto'; champ.style.height = Math.min(champ.scrollHeight, 110) + 'px'; }
+    champ.addEventListener('input', ajuster);
 
     function onglet(nom) {
       boite.querySelectorAll('[data-onglet]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.onglet === nom)); });
       fil.hidden = formChat.hidden = nom !== 'discussion';
       formCv.hidden = nom !== 'cv';
+      zoneVoix.hidden = nom !== 'discussion' || !Reconnaissance;
+      if (nom === 'cv') { taire(); if (reco) reco.abort(); }
       erreur.textContent = '';
     }
     function ouvrir(oui, focus) {
+      if (!oui) { taire(); if (reco) reco.abort(); }
       fenetre.hidden = !oui;
       bouton.setAttribute('aria-expanded', String(oui));
       if (focus) (oui ? champ : bouton).focus();

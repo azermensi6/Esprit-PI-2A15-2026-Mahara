@@ -81,6 +81,14 @@ class Assistant extends Model
 
     /* ---------- Pages autorisées ---------- */
 
+    /** La page existe-t-elle dans app/routes.php ? L'assistant ne propose jamais une page absente du site. */
+    public static function pageExiste(string $page): bool
+    {
+        static $routes = null;
+        $routes ??= require __DIR__ . '/../routes.php';
+        return isset($routes[$page]);
+    }
+
     /** @return array<string, string> page => libellé, pour ce rôle ('' = visiteur) */
     public static function pages(string $role): array
     {
@@ -89,13 +97,15 @@ class Assistant extends Model
         $pages = [];
         foreach ($groupes as $g) {
             foreach (self::PAGES[$g] ?? [] as $page => $libelles) {
-                $pages[$page] = $libelles[$i];
+                if (self::pageExiste($page)) {
+                    $pages[$page] = $libelles[$i];
+                }
             }
         }
         return $pages;
     }
 
-    private static function liens(array $voulues, string $role): array
+    public static function liens(array $voulues, string $role): array
     {
         $pages = self::pages($role);
         $liens = [];
@@ -222,6 +232,11 @@ class Assistant extends Model
     /** @return array{0: string, 1: array} texte et liens */
     public static function reponseIntegree(string $question, ?array $user): array
     {
+        // Question en derja (lettres latines ou arabes) : réponse en derja
+        $ecriture = Derja::ecriture($question);
+        if ($ecriture !== null) {
+            return Derja::reponse($question, $ecriture, $user);
+        }
         $q    = ' ' . self::simplifier($question) . ' ';
         $en   = langue() === 'en';
         $role = $user['role'] ?? '';
@@ -239,6 +254,12 @@ class Assistant extends Model
             }
         }
 
+        // Postes accessibles (module P3) : la page des offres a déjà le filtre
+        if ($a(['accessib', 'handicap', 'disab'])) {
+            return [$en ? 'The job offers page has a filter for accessible positions.' : 'La page des offres a un filtre « Postes accessibles », pour les personnes en situation de handicap.',
+                [['url' => 'index.php?page=offres&accessible=1', 'libelle' => $en ? 'Accessible jobs' : 'Postes accessibles']]];
+        }
+
         // Une procédure (« comment… ») passe avant une recherche
         $procedure = $a(['comment', 'how', 'pourquoi', 'why', 'c est quoi']);
         if (!$procedure) {
@@ -248,7 +269,7 @@ class Assistant extends Model
             }
         }
         foreach (self::AIDE as [$mots, $fr, $anglais, $pages]) {
-            if ($a($mots)) {
+            if ($a($mots) && array_filter($pages, self::pageExiste(...))) {   // sujet ignoré si aucune de ses pages n'existe
                 return [$en ? $anglais : $fr, array_slice(self::liens($pages, $role), 0, 3)];
             }
         }

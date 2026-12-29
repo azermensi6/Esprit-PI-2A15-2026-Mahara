@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+require_once __DIR__ . '/../../config/env.php';
+
 /**
  * Appel d'un service d'intelligence artificielle (format « chat completions », accepté par
  * Gemini, OpenAI, Groq, Ollama en local…). Le service se choisit dans .env, sans toucher au code :
@@ -18,10 +20,9 @@ final class ClientIA
 
     public function __construct()
     {
-        $config = new SmtpMailer();                         // même lecture du fichier .env que les emails
-        $this->url    = $config->configValue('MAHARA_IA_URL');
-        $this->cle    = $config->configValue('MAHARA_IA_CLE');
-        $this->modele = $config->configValue('MAHARA_IA_MODELE');
+        $this->url    = \configValeur('MAHARA_IA_URL');
+        $this->cle    = \configValeur('MAHARA_IA_CLE');
+        $this->modele = \configValeur('MAHARA_IA_MODELE');
     }
 
     /** Une clé est obligatoire, sauf pour un modèle installé sur l'ordinateur (localhost) */
